@@ -1,0 +1,84 @@
+<?php
+require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/../src/layout.php';
+$u = require_login();
+$p = plan_data();
+// Datos compactos del plan para el navegador
+$plan = [
+    'dias' => array_map(fn($d) => [
+        'n' => $d['n'], 't' => $d['titulo'], 's' => $d['subtitulo'], 'dur' => $d['duracion'], 'p' => $d['prioridad'],
+        'obj' => $d['objetivo'], 'wu' => $d['calentamiento'], 'k' => $d['claves'], 'fin' => $d['finisher'], 'fr' => $d['frase'],
+        'ex' => array_map(fn($x) => [$x['nombre'], $x['musculo'], $x['series'], $x['reps'], $x['rir'], $x['tempo'], $x['descanso'], $x['tecnica'], $x['alternativa']], $d['ejercicios']),
+    ], $p['dias']),
+    'sem' => array_map(fn($w) => [$w['semana'], $w['fase'], $w['detalle'], $w['intensidad']], $p['progresion']),
+];
+page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
+?>
+<main>
+<div class="wrap hero" id="inicio">
+  <div>
+    <div class="eyebrow">Hola, <?= e($u['nombre']) ?></div>
+    <h1>Seis semanas.<span>Cada serie cuenta.</span></h1>
+    <p class="lead">Elige la semana y el día, anota kg y reps de cada serie y márcala como hecha. Tu progreso se guarda en tu cuenta.</p>
+    <div class="cta"><a class="btn gold" href="#plan">Entrenar hoy</a><a class="btn" href="generador.php">Generar una rutina</a></div>
+  </div>
+  <div class="panel stat-card" aria-live="polite">
+    <div class="ring-row">
+      <div class="ring">
+        <svg width="112" height="112" viewBox="0 0 112 112" role="img" id="ringSvg" aria-label="Progreso de la semana">
+          <circle cx="56" cy="56" r="48" fill="none" stroke="var(--surface-2)" stroke-width="10"></circle>
+          <circle id="ringArc" cx="56" cy="56" r="48" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 302" transform="rotate(-90 56 56)"></circle>
+        </svg>
+        <div class="v"><b id="ringPct" class="num">0%</b><small id="ringWk">SEMANA 1</small></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+        <div class="eyebrow" id="heroPhase"></div>
+        <div style="font-size:14px;color:#D4D4D8" id="heroPhaseTxt"></div>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b class="num" id="kSets">0</b><span>SERIES HECHAS</span></div>
+      <div class="kpi"><b class="num" id="kVol">0</b><span>KG MOVIDOS</span></div>
+      <div class="kpi"><b class="num" id="kDays">0/6</b><span>DÍAS LISTOS</span></div>
+    </div>
+    <div class="save-state" id="saveState"><i></i><span>Cargando tu progreso…</span></div>
+  </div>
+</div>
+
+<section id="plan">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="eyebrow">Plan semanal</div><h2>Entrena semana a semana</h2></div>
+      <p class="mut">El campo de kg te muestra lo que levantaste en esa serie la semana anterior.</p>
+    </div>
+    <div class="weeks" id="weeks" role="group" aria-label="Semana"></div>
+    <div class="panel phase" id="phase"></div>
+    <div class="days" id="days" role="group" aria-label="Día"></div>
+    <div class="session">
+      <div><div class="panel session-head" id="sessHead"></div><div class="exlist" id="exList"></div></div>
+      <aside class="panel side" id="side"></aside>
+    </div>
+  </div>
+</section>
+
+<section id="progreso">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="eyebrow">Progreso</div><h2>Tu curva de 6 semanas</h2></div>
+      <p class="mut">Kilos totales movidos por semana (peso × reps de las series marcadas) y qué días completaste.</p>
+    </div>
+    <div class="prog">
+      <div class="panel chart"><div class="eyebrow" style="margin-bottom:12px">Volumen semanal (kg)</div><div id="chart"></div></div>
+      <div class="panel heat">
+        <div class="eyebrow" style="margin-bottom:12px">Días completados</div>
+        <div class="heat-grid" id="heat"></div>
+        <div class="legend"><span><i style="background:var(--gold)"></i>Completo</span><span><i style="background:#6B5413"></i>En curso</span><span><i style="background:var(--surface-2)"></i>Pendiente</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
+<script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
+<script src="assets/app.js?v=1"></script>
+<?php page_end();

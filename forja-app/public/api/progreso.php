@@ -1,0 +1,46 @@
+<?php
+// GET  → todo el progreso del usuario {"w1": {...}, ...}
+// POST → guarda una semana: {"semana": 1..6, "sets": {...}} con cabecera X-CSRF
+require __DIR__ . '/../../src/bootstrap.php';
+$u = current_user();
+if (!$u) json_out(['error' => 'Inicia sesión de nuevo.'], 401);
+$uid = (int)$u['id'];
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $st = db()->prepare('SELECT semana, datos FROM progreso WHERE usuario_id = ?');
+    $st->execute([$uid]);
+    $out = new stdClass();
+    foreach ($st as $row) $out->{'w' . $row['semana']} = json_decode($row['datos']) ?: new stdClass();
+    json_out(['progreso' => $out]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['error' => 'Método no permitido'], 405);
+csrf_check($_SERVER['HTTP_X_CSRF'] ?? null);
+
+$raw = file_get_contents('php://input');
+if (strlen($raw) > 200000) json_out(['error' => 'Datos demasiado grandes'], 413);
+$in = json_decode($raw, true);
+$semana = (int)($in['semana'] ?? 0);
+$sets = $in['sets'] ?? null;
+if ($semana < 1 || $semana > 6 || !is_array($sets)) json_out(['error' => 'Datos inválidos'], 422);
+
+// Limpia: claves "dia|ejercicio|serie" y valores {kg, r, ok} acotados
+$clean = [];
+foreach ($sets as $k => $v) {
+    if (!is_string($k) || !preg_match('/^\d{1,2}\|\d{1,2}\|\d{1,2}$/', $k) || !is_array($v)) continue;
+    $clean[$k] = [
+        'kg' => mb_substr(preg_replace('/[^0-9.,]/', '', (string)($v['kg'] ?? '')), 0, 7),
+        'r' => mb_substr(preg_replace('/[^0-9]/', '', (string)($v['r'] ?? '')), 0, 3),
+        'ok' => !empty($v['ok']),
+    ];
+}
+$json = json_encode((object)$clean, JSON_UNESCAPED_UNICODE);
+$pdo = db();
+$st = $pdo->prepare('SELECT 1 FROM progreso WHERE usuario_id = ? AND semana = ?');
+$st->execute([$uid, $semana]);
+if ($st->fetchColumn()) {
+    $pdo->prepare('UPDATE progreso SET datos = ?, actualizado = ? WHERE usuario_id = ? AND semana = ?')->execute([$json, now(), $uid, $semana]);
+} else {
+    $pdo->prepare('INSERT INTO progreso (usuario_id, semana, datos, actualizado) VALUES (?, ?, ?, ?)')->execute([$uid, $semana, $json, now()]);
+}
+json_out(['ok' => true]);
