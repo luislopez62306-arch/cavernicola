@@ -11,6 +11,28 @@
   const S = { week: 1, day: 1, prog: {} }; // prog["w1"]["d1|i|j"] = {kg, r, ok}
   const isDeload = w => /descarga/i.test(SEM[w-1][1]);
   const setsFor = (w, s) => isDeload(w) ? Math.max(1, Math.ceil(s/2)) : s;
+  // Cómo cambia cada ejercicio con la semana: reps, variante, serie extra y ejercicio añadido
+  const REPS_OFF = [2,1,0,0,-1,0];
+  const shiftReps = (r, off) => off ? r.replace(/\d+/g, m => String(Math.max(3, parseInt(m,10)+off))) : r;
+  function exFor(w, d){
+    const off = REPS_OFF[w-1] || 0, deload = isDeload(w), out = [];
+    d.ex.forEach((x, i) => {
+      let [name, mus, series, reps, rir, tempo, rest, tec, alt] = x, tag = '', note = '';
+      const variant = w === 4 && i >= 2 && alt && alt !== '—';
+      if (variant) { tag = 'VARIANTE'; note = 'Variante de esta semana (antes: ' + name + '). Cambia el ángulo para estimular fibras nuevas.'; [name, alt] = [alt, name]; }
+      let n = setsFor(w, series);
+      if (w === 4 && i === 0 && !deload) { n += 1; tag = tag || '+1 SERIE'; note = note || 'Semana de sobrecarga: una serie más que en la semana 3.'; }
+      if (deload) { rir = '3–4'; } else if (w === 1) { rir = '2–3'; }
+      if (w === 3 && i < 2) note = note || 'Si llegaste al tope del rango en todas las series, sube 2,5–5 % de peso.';
+      if (w === 5 && i === d.ex.length-1) { tag = tag || 'DROP SET'; note = note || 'Última serie a RIR 0 y al terminar baja 25 % el peso y haz otra al fallo técnico.'; }
+      out.push({ i, name, mus, n, reps: deload ? reps : shiftReps(reps, off), rir, tempo, rest, tec, alt, tag, note });
+    });
+    if ((w === 4 || w === 5) && d.ex.length > 1) {
+      const src = d.ex.find((x, i) => i > 0 && x[8] && x[8] !== '—') || d.ex[1];
+      out.push({ i: d.ex.length, name: src[8] && src[8] !== '—' ? src[8] : src[0], mus: src[1], n: 3, reps: shiftReps(src[3], REPS_OFF[w-1]), rir: w === 5 ? '0–1' : '1–2', tempo: src[5], rest: src[6], tec: 'Ejercicio añadido esta semana para sumar volumen al músculo de este día. Misma técnica que ' + src[0].toLowerCase() + ', carga moderada.', alt: src[0], tag: 'AÑADIDO', note: '' });
+    }
+    return out;
+  }
   const wk = w => (S.prog['w'+w] = S.prog['w'+w] || {});
   const key = (d,i,j) => d+'|'+i+'|'+j;
 
@@ -47,7 +69,7 @@
   // ---------- metrics ----------
   function dayStats(w, d){
     const day = PLAN[d-1]; let tot = 0, done = 0, vol = 0;
-    day.ex.forEach((x, i) => { const n = setsFor(w, x[2]); for (let j = 0; j < n; j++) { tot++; const v = wk(w)[key(d,i,j)]; if (v && v.ok) { done++; vol += (parseFloat(v.kg)||0) * (parseInt(v.r)||0); } } });
+    exFor(w, day).forEach(x => { const i = x.i; for (let j = 0; j < x.n; j++) { tot++; const v = wk(w)[key(d,i,j)]; if (v && v.ok) { done++; vol += (parseFloat(v.kg)||0) * (parseInt(v.r)||0); } } });
     return { tot, done, vol };
   }
   function weekStats(w){ let tot=0,done=0,vol=0,days=0; for (let d=1; d<=PLAN.length; d++){ const s = dayStats(w,d); tot+=s.tot; done+=s.done; vol+=s.vol; if (s.tot && s.done===s.tot) days++; } return {tot,done,vol,days}; }
@@ -109,15 +131,27 @@
     head.append(ey,h,sub,chips,obj);
 
     const list = $('#exList'); list.replaceChildren();
-    d.ex.forEach((x, i) => {
-      const [name, mus, series, reps, rir, tempo, rest, tec, alt] = x;
-      const n = setsFor(w, series);
+    // Calentamiento primero
+    const wuCard = el('article','panel wu'); wuCard.append(el('div','eyebrow','Primero: calentamiento'));
+    const wuList = el('div','wu-list');
+    d.wu.forEach((t, idx) => {
+      const k = key(d.n, 90, idx), on = !!(wk(w)[k]||{}).ok;
+      const b = el('button','wu-item'); b.type='button'; b.setAttribute('aria-pressed', String(on));
+      b.append(el('span','wu-n', String(idx+1)), el('span','wu-t', t), (()=>{ const c = el('span','wu-c'); c.append(checkSvg()); return c; })());
+      b.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; wk(w)[k] = {ok}; persist(w); b.setAttribute('aria-pressed', String(ok)); });
+      wuList.append(b);
+    });
+    wuCard.append(wuList); list.append(wuCard);
+    const ch = exFor(w, d).filter(x => x.tag || x.note);
+    if (ch.length) { const cw = el('div','chg'); cw.append(el('b',null,'CAMBIA ESTA SEMANA')); ch.forEach(x => cw.append(el('span',null,x.name + (x.tag ? ' · ' + x.tag.toLowerCase() : '')))); list.append(cw); }
+    exFor(w, d).forEach(X => {
+      const { i, name, mus, n, reps, rir, tempo, rest, tec, alt } = X;
       const card = el('article','panel ex');
       const top = el('div','ex-top'); const num = el('div','ex-n', String(i+1).padStart(2,'0'));
       const info = el('div'); info.style.minWidth='0';
-      info.append(el('div','ex-name',name), el('span','mtag',mus.toUpperCase()));
+      info.append(el('div','ex-name',name), el('span','mtag',mus.toUpperCase())); if (X.tag) info.append(el('span','chip gold vtag',X.tag));
       top.append(num, info);
-      const rx = el('div','rx'); rx.append(el('span','big',n+' × '+reps), el('span',null,'RIR '+(isDeload(w)?'3–4':rir)), el('span',null,'Tempo '+tempo), el('span',null,'Descanso '+rest));
+      const rx = el('div','rx'); rx.append(el('span','big',n+' × '+reps), el('span',null,'RIR '+rir), el('span',null,'Tempo '+tempo), el('span',null,'Descanso '+rest));
       const tcx = el('p','ex-tec',tec); const al = el('p','ex-alt','Alternativa: '+alt);
       const sets = el('div','sets'); let allOk = true;
       for (let j = 0; j < n; j++) {
@@ -136,15 +170,14 @@
         row.append(lb, kg, rp, tk); sets.append(row);
       }
       if (allOk) card.classList.add('complete');
-      card.append(top, rx, tcx, al, sets);
+      card.append(top, rx, tcx); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, sets);
       list.append(card);
     });
     if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'FINISHER FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
 
     const side = $('#side'); side.replaceChildren();
-    const wu = el('ol'); d.wu.forEach(t => wu.append(el('li',null,t)));
     const ks = el('ul'); d.k.forEach(t => ks.append(el('li',null,t)));
-    side.append(el('div','eyebrow','Calentamiento'), wu, el('div','eyebrow','Claves de la sesión'), ks, el('p','quote','“'+d.fr+'”'));
+    side.append(el('div','eyebrow','Claves de la sesión'), ks, el('p','quote','“'+d.fr+'”'));
   }
 
   function refreshCounts(){ renderHero(); renderWeeks(); renderDays(); renderProgress();
