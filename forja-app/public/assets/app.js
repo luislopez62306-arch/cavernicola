@@ -1,4 +1,7 @@
 (function(){
+  const cssv = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  const CL = { line:cssv('--line'), mut:cssv('--mut'), fg:cssv('--fg'), gold:cssv('--gold'), ice:cssv('--ice'), goldDim:'#8D6D1B' };
+  const FONT_D = cssv('--display'), FONT_M = cssv('--mono');
   const DATA = JSON.parse(document.getElementById('plan-data').textContent);
   const PLAN = DATA.dias, SEM = DATA.sem;
   const $ = s => document.querySelector(s);
@@ -102,7 +105,7 @@
     const chips = el('div','chips');
     chips.append(el('span','chip',d.dur), el('span','chip',d.ex.length+' ejercicios'), el('span','chip num',st.done+'/'+st.tot+' series'));
     if (d.p) chips.append(el('span','chip gold','PRIORIDAD'));
-    const obj = el('p',null,d.obj); obj.style.cssText='font-size:14px;color:#D4D4D8';
+    const obj = el('p',null,d.obj); obj.style.cssText='font-size:14px;color:#D6D4CE';
     head.append(ey,h,sub,chips,obj);
 
     const list = $('#exList'); list.replaceChildren();
@@ -159,12 +162,12 @@
     const mk = (t, a) => { const n = document.createElementNS(ns,t); for (const k in a) n.setAttribute(k,a[k]); return n; };
     const nice = (() => { const raw = max/4, p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; })();
     const top = nice*4, y = v => pt + (H-pt-pb) * (1 - v/top);
-    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:'#2C2C31','stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#A6A6AE','font-family':'Inter, sans-serif'}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
+    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:CL.line,'stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:CL.mut,'font-family':FONT_M}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
     vals.forEach((v,i) => {
-      const x = pl + 8 + i*bw, bh = Math.max(0, (H-pt-pb) - (y(v)-pt)), col = isDeload(i+1) ? '#7FB6FF' : (i+1===S.week ? '#D9A21B' : '#8A6A16');
+      const x = pl + 8 + i*bw, bh = Math.max(0, (H-pt-pb) - (y(v)-pt)), col = isDeload(i+1) ? CL.ice : (i+1===S.week ? CL.gold : CL.goldDim);
       svg.append(mk('rect',{x, y:y(v), width:bw-16, height:Math.max(bh, v>0?2:0), rx:5, fill:col}));
-      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:'#F4F4F5','font-family':'Oswald, sans-serif'}); lab.textContent = 'S'+(i+1); svg.append(lab);
-      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:'#F4F4F5','font-family':'Inter, sans-serif'}); vt.textContent = fmt(v); svg.append(vt); }
+      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:CL.fg,'font-family':FONT_D}); lab.textContent = 'S'+(i+1); svg.append(lab);
+      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:CL.fg,'font-family':FONT_M}); vt.textContent = fmt(v); svg.append(vt); }
     });
     $('#chart').replaceChildren(svg);
     if (max <= 1) { const p = el('p','mut','Aún no hay series marcadas. Marca tu primera serie en el plan y aquí aparecerá tu volumen.'); p.style.cssText='font-size:13px;margin-top:10px'; $('#chart').append(p); }

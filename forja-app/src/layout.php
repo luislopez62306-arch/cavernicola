@@ -10,13 +10,13 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title><?= e($title) ?> · <?= $name ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=2">
 </head>
 <body>
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
-    <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>">FORJA<b>·</b>HIPERTROFIA</a>
+    <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>"><svg width="30" height="22" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="4" height="10" rx="1"/><rect x="5" y="2" width="4" height="18" rx="1"/><rect x="9" y="10" width="12" height="2"/><rect x="21" y="2" width="4" height="18" rx="1"/><rect x="26" y="6" width="4" height="10" rx="1"/></svg><span>FORJA<b>·</b>HIPERTROFIA</span></a>
     <ul>
       <?php foreach ($links as $href => $label): ?>
         <li><a href="<?= e($href) ?>"><?= e($label) ?></a></li>
@@ -28,7 +28,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
         <li><a href="salir.php">Salir</a></li>
       <?php else: ?>
         <li><a href="entrar.php">Entrar</a></li>
-        <li><a href="registro.php" style="color:var(--gold)">Crear cuenta</a></li>
+        <li><a class="cta-link" href="registro.php">Crear cuenta</a></li>
       <?php endif; ?>
     </ul>
   </div>
@@ -38,7 +38,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 
 function page_end(): void {
     ?>
-<footer><div class="wrap"><?= e(cfg('app_name', 'Forja Hipertrofia')) ?> · Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</div></footer>
+<footer><div class="wrap"><span><?= e(cfg('app_name', 'Forja Hipertrofia')) ?></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
 </body>
 </html>
 <?php
@@ -49,7 +49,7 @@ function render_rutina(array $r): void {
     ?>
     <div class="panel gen-meta">
       <div class="eyebrow">Rutina</div>
-      <h3 style="font-size:26px"><?= e($r['nombre'] ?? 'Rutina') ?></h3>
+      <h3 style="font-size:34px"><?= e($r['nombre'] ?? 'Rutina') ?></h3>
       <p class="mut"><?= e($r['resumen'] ?? '') ?></p>
     </div>
     <?php foreach (($r['dias'] ?? []) as $i => $d): ?>

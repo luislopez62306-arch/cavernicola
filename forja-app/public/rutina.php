@@ -9,7 +9,7 @@ if (!$row) { http_response_code(404); }
 page_start('Rutina', $u);
 ?>
 <main>
-<section style="border-top:0">
+<section class="first" style="padding-block:56px">
   <div class="wrap gen-out">
     <p><a href="generador.php">← Volver al generador</a></p>
     <?php if (!$row): ?>

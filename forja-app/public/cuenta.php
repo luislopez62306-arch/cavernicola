@@ -7,9 +7,9 @@ $lim = (int)cfg('free_monthly_routines', 3);
 page_start('Cuenta', $u);
 ?>
 <main>
-<section style="border-top:0">
+<section class="first" style="padding-block:56px">
   <div class="wrap" style="display:flex;flex-direction:column;gap:20px">
-    <div><div class="eyebrow">Cuenta</div><h2><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
+    <div><div class="eyebrow">Cuenta</div><h2 style="margin-top:10px"><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
     <div class="pricing">
       <div class="panel price<?= $pro ? '' : ' pro' ?>">
         <h3>Gratis <?= $pro ? '' : '· tu plan' ?></h3>

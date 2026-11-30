@@ -2,46 +2,88 @@
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
 $u = current_user();
-page_start('Hipertrofia con método', $u, ['#funciones' => 'Funciones', '#precios' => 'Precios']);
+$p = plan_data();
+$dia1 = $p['dias'][0];
+$nEj = array_sum(array_map(fn($d) => count($d['ejercicios']), $p['dias']));
+$nSeries = array_sum(array_map(fn($d) => array_sum(array_column($d['ejercicios'], 'series')), $p['dias']));
+page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funciones' => 'Funciones', '#metodo' => 'Método', '#precios' => 'Precios']);
 ?>
 <main>
-<div class="wrap hero">
-  <div>
-    <div class="eyebrow">Entrenamiento de hipertrofia con método</div>
-    <h1>Seis semanas.<span>Cada serie cuenta.</span></h1>
-    <p class="lead">Rutinas con técnica de élite, registro de cada serie y progresión semana a semana. Genera tu plan según tus días, tu nivel, tu músculo prioritario y tus lesiones.</p>
-    <div class="cta">
-      <?php if ($u): ?>
-        <a class="btn gold" href="app.php">Ir a mi plan</a>
-      <?php else: ?>
-        <a class="btn gold" href="registro.php">Crear cuenta gratis</a>
-        <a class="btn" href="entrar.php">Ya tengo cuenta</a>
-      <?php endif; ?>
+<div class="hero-bg">
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow">Hipertrofia con método · 6 semanas</div>
+      <h1 style="margin-top:14px">Seis semanas.<span>Cada serie cuenta.</span></h1>
+      <p class="lead">Rutinas con técnica de élite, registro de cada serie y progresión semana a semana. Genera tu plan según tus días, tu nivel, tu músculo prioritario y tus lesiones.</p>
+      <div class="cta">
+        <?php if ($u): ?>
+          <a class="btn gold" href="app.php">Ir a mi plan</a>
+        <?php else: ?>
+          <a class="btn gold" href="registro.php">Crear cuenta gratis</a>
+          <a class="btn ghost" href="entrar.php">Ya tengo cuenta</a>
+        <?php endif; ?>
+      </div>
     </div>
-  </div>
-  <div class="panel stat-card">
-    <div class="eyebrow">Así se ve un día</div>
-    <h3 style="font-size:26px">Día 1 · Pecho pesado</h3>
-    <div class="rx"><span class="big">4 × 6–8</span><span>RIR 1–2</span><span>Tempo 3-1-1</span><span>3 min</span></div>
-    <p class="ex-tec">Press inclinado con barra a 30°. Escápulas retraídas; baja la barra a la clavícula con los codos a ~60°.</p>
-    <div class="kpis">
-      <div class="kpi"><b>6</b><span>SEMANAS</span></div>
-      <div class="kpi"><b>37</b><span>EJERCICIOS</span></div>
-      <div class="kpi"><b>122</b><span>SERIES/SEM</span></div>
+    <div class="panel sheet" aria-label="Ejemplo de un día de entrenamiento">
+      <div class="sheet-top">
+        <div><div class="eyebrow">Día 1 · semana 3</div><h3 style="margin-top:8px"><?= e($dia1['titulo']) ?></h3></div>
+        <span class="chip gold">PRIORIDAD</span>
+      </div>
+      <div class="sheet-rows">
+        <?php foreach (array_slice($dia1['ejercicios'], 0, 4) as $i => $x): ?>
+          <div class="sheet-row">
+            <div><b><?= e($x['nombre']) ?></b><small><?= (int)$x['series'] ?> × <?= e($x['reps']) ?> · RIR <?= e($x['rir']) ?> · <?= e($x['tempo']) ?></small></div>
+            <div class="boxes" aria-hidden="true">
+              <?php for ($k = 0; $k < (int)$x['series']; $k++): ?><i class="<?= $i === 0 || ($i === 1 && $k < 2) ? 'on' : '' ?>"></i><?php endfor; ?>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <p class="small mut">Marca cada serie y anota el peso. La app te recuerda lo que levantaste la semana anterior.</p>
     </div>
   </div>
 </div>
+
+<div class="wrap strip" aria-label="El plan en cifras">
+  <div><b>6</b><span>Semanas</span></div>
+  <div><b><?= $nEj ?></b><span>Ejercicios</span></div>
+  <div><b><?= $nSeries ?></b><span>Series por semana</span></div>
+  <div><b>2×</b><span>Frecuencia por músculo</span></div>
+</div>
+
+<section id="como">
+  <div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Cómo funciona</div><h2>Tres pasos, sin vueltas</h2></div></div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Crea tu cuenta</h3><p>Con tu correo y una contraseña. Es gratis y tu progreso queda guardado.</p></div>
+      <div class="step"><div class="n">2</div><h3>Entrena y registra</h3><p>Elige la semana y el día. Anota kg y reps y marca cada serie al terminarla.</p></div>
+      <div class="step"><div class="n">3</div><h3>Supera la semana anterior</h3><p>Ves tu volumen y tus días completados. Cuando llegas al tope del rango, subes el peso.</p></div>
+    </div>
+  </div>
+</section>
 
 <section id="funciones">
   <div class="wrap">
     <div class="sec-head"><div><div class="eyebrow">Funciones</div><h2>Todo lo que necesitas para crecer</h2></div></div>
     <div class="features">
-      <div class="panel feature"><h3>Plan semana a semana</h3><p>Seis semanas con fases de adaptación, acumulación, progresión, sobrecarga, pico y descarga. Las series se ajustan solas en la semana de descarga.</p></div>
-      <div class="panel feature"><h3>Registro de cada serie</h3><p>Anota kg y reps. La app te muestra lo que levantaste la semana anterior para que siempre sepas qué superar.</p></div>
-      <div class="panel feature"><h3>Progreso visible</h3><p>Kilos movidos por semana y días completados, guardados en tu cuenta y disponibles en cualquier dispositivo.</p></div>
-      <div class="panel feature"><h3>Generador de rutinas</h3><p>Elige días, nivel, músculo prioritario y lesión. Cada ejercicio trae técnica, tempo, RIR, descanso y alternativa.</p></div>
-      <div class="panel feature"><h3>Coach IA</h3><p>Una rutina diseñada a tu medida por inteligencia artificial, siguiendo las reglas del método.</p></div>
-      <div class="panel feature"><h3>Adaptado a lesiones</h3><p>Si te molesta la rodilla, el hombro o la zona lumbar, el plan cambia los ejercicios que cargan esa zona.</p></div>
+      <div class="feature"><h3>Plan semana a semana</h3><p>Fases de adaptación, acumulación, progresión, sobrecarga, pico y descarga. En la descarga, las series bajan solas a la mitad.</p></div>
+      <div class="feature"><h3>Registro de cada serie</h3><p>Kilos y repeticiones por serie, con tu marca anterior a la vista para saber qué superar.</p></div>
+      <div class="feature"><h3>Progreso visible</h3><p>Kilos movidos por semana y días completados, guardados en tu cuenta y disponibles en cualquier dispositivo.</p></div>
+      <div class="feature"><h3>Generador de rutinas</h3><p>Elige días, nivel, músculo prioritario y lesión. Cada ejercicio trae técnica, tempo, RIR, descanso y alternativa.</p></div>
+      <div class="feature"><h3>Coach IA</h3><p>Una rutina diseñada a tu medida por inteligencia artificial, siguiendo las reglas del método.</p></div>
+      <div class="feature"><h3>Adaptado a lesiones</h3><p>Si te molesta la rodilla, el hombro o la zona lumbar, el plan cambia los ejercicios que cargan esa zona.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="metodo">
+  <div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Método</div><h2>Las reglas detrás de cada rutina</h2></div><p>Cuatro ideas que se repiten en todos los planes de la app.</p></div>
+    <div class="metodo">
+      <div><div class="k">RIR</div><h3>Reps en reserva</h3><p>Cuántas repeticiones te quedaban antes del fallo. Casi siempre entrenas entre 1 y 2.</p></div>
+      <div><div class="k">3-1-1</div><h3>Tempo</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza.</p></div>
+      <div><div class="k">+5%</div><h3>Doble progresión</h3><p>Cuando completas todas las series en el tope del rango, subes 2,5–5 % de peso.</p></div>
+      <div><div class="k">7×</div><h3>Finisher FST-7</h3><p>Siete series con 30–45 s de descanso en el músculo prioritario, desde la semana 2.</p></div>
     </div>
   </div>
 </section>
@@ -63,5 +105,12 @@ page_start('Hipertrofia con método', $u, ['#funciones' => 'Funciones', '#precio
     </div>
   </div>
 </section>
+
+<div class="band">
+  <div class="wrap">
+    <h2>Tu semana 1 empieza hoy</h2>
+    <a class="btn" href="<?= $u ? 'app.php' : 'registro.php' ?>"><?= $u ? 'Ir a mi plan' : 'Crear cuenta gratis' ?></a>
+  </div>
+</div>
 </main>
 <?php page_end();

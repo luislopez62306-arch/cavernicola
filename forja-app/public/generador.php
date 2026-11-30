@@ -41,7 +41,7 @@ $opt = fn(string $name, string $val, string $label) => '<option value="' . e($va
 page_start('Generador', $u);
 ?>
 <main>
-<section style="border-top:0">
+<section class="first" style="padding-block:56px">
   <div class="wrap">
     <div class="sec-head">
       <div><div class="eyebrow">Generador</div><h2>Crea una rutina nueva</h2></div>

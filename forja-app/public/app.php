@@ -15,10 +15,10 @@ $plan = [
 page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
 ?>
 <main>
-<div class="wrap hero" id="inicio">
+<div class="hero-bg"><div class="wrap hero" id="inicio">
   <div>
     <div class="eyebrow">Hola, <?= e($u['nombre']) ?></div>
-    <h1>Seis semanas.<span>Cada serie cuenta.</span></h1>
+    <h1 style="margin-top:12px">Seis semanas.<span>Cada serie cuenta.</span></h1>
     <p class="lead">Elige la semana y el día, anota kg y reps de cada serie y márcala como hecha. Tu progreso se guarda en tu cuenta.</p>
     <div class="cta"><a class="btn gold" href="#plan">Entrenar hoy</a><a class="btn" href="generador.php">Generar una rutina</a></div>
   </div>
@@ -33,7 +33,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
         <div class="eyebrow" id="heroPhase"></div>
-        <div style="font-size:14px;color:#D4D4D8" id="heroPhaseTxt"></div>
+        <div style="font-size:15px;color:#D6D4CE" id="heroPhaseTxt"></div>
       </div>
     </div>
     <div class="kpis">
@@ -43,7 +43,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
     </div>
     <div class="save-state" id="saveState"><i></i><span>Cargando tu progreso…</span></div>
   </div>
-</div>
+</div></div>
 
 <section id="plan">
   <div class="wrap">
