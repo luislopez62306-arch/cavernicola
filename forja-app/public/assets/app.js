@@ -1,31 +1,59 @@
 (function(){
-  const cssv = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
-  const CL = { line:cssv('--line'), mut:cssv('--mut'), fg:cssv('--fg'), gold:cssv('--gold'), ice:cssv('--ice'), goldDim:'#8D6D1B' };
-  const FONT_D = cssv('--display'), FONT_M = cssv('--mono');
   const DATA = JSON.parse(document.getElementById('plan-data').textContent);
-  const PLAN = DATA.dias, SEM = DATA.sem;
+  const BASE_PLAN = DATA.dias, SEM = DATA.sem; let PLAN = BASE_PLAN; let CUSTOM = null;
   const $ = s => document.querySelector(s);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
   // ---------- state ----------
-  const S = { week: 1, day: 1, prog: {} }; // prog["w1"]["d1|i|j"] = {kg, r, ok}
+  const S = { week: 1, day: 1, prog: {}, over: {} }; // prog["w1"]["d1|i|j"] = {kg, r, ok}
+
   const isDeload = w => /descarga/i.test(SEM[w-1][1]);
   const setsFor = (w, s) => isDeload(w) ? Math.max(1, Math.ceil(s/2)) : s;
   // Cómo cambia cada ejercicio con la semana: reps, variante, serie extra y ejercicio añadido
+  const VAR_WHY = {
+    'Máquina de press convergente':['Hammer Strength: brazos independientes y trayectoria más abierta.','Cada pecho trabaja por separado y se estira más abajo; el lado fuerte ya no compensa al débil.'],
+    'Elevaciones laterales en polea':['Laterales con mancuerna: la carga es mayor en la parte alta del recorrido.','La polea cargaba abajo; la mancuerna carga arriba. El deltoides recibe estímulo en otro punto de la curva.'],
+    'Press francés con barra Z':['Press francés en polea con tensión constante en todo el recorrido.','Tras 3 semanas con barra, la polea alivia los codos y no pierde tensión arriba.'],
+    'Extensión de tríceps sobre la cabeza en polea':['Una mancuerna a dos manos sobre la cabeza: la carga cae más en el estiramiento.','Cambia la curva de resistencia; el estiramiento es lo que más hipertrofia la cabeza larga.'],
+    'Prensa de piernas, pies bajos':['Hack en máquina: espalda apoyada y torso más vertical.','Más cuádriceps y menos cadera, con otro ángulo de rodilla que la prensa.'],
+    'Sentadilla búlgara':['Zancadas caminando: mismo patrón unilateral, más dinámico.','Menos exigencia de equilibrio, más fatiga metabólica y estímulo nuevo para glúteo y cuádriceps.'],
+    'Curl femoral sentado':['Curl femoral acostado: cadera extendida en lugar de flexionada.','Cambia el punto de máxima tensión del femoral y trabaja otras fibras.'],
+    'Pantorrilla de pie':['Pantorrilla en prensa: misma elevación con la espalda libre de carga.','Puedes subir peso con seguridad y llegar más cerca del fallo.'],
+    'Remo en máquina con apoyo en el pecho':['Remo sentado en polea: rango más largo y tensión continua.','La polea no pierde tensión al estirar el dorsal.'],
+    'Pullover en polea':['Pullover con mancuerna: la carga máxima cae en el estiramiento.','Justo donde la polea suelta tensión; el dorsal se estira bajo carga.'],
+    'Face pull':['Pájaros con mancuernas: aíslan el deltoides posterior.','El trapecio medio deja de robar trabajo y el hombro posterior recibe más tensión.'],
+    'Curl inclinado con mancuernas':['Curl bayesiano en polea: el brazo queda por detrás del cuerpo con tensión constante.','Estira más la cabeza larga del bíceps que las mancuernas.'],
+    'Curl martillo':['Martillo en polea con cuerda: misma posición neutra con resistencia constante.','Menos inercia y tensión continua en braquial y antebrazo.'],
+    'Cruces en polea de abajo hacia arriba':['Aperturas inclinadas con mancuerna: la carga cae en el estiramiento.','La polea carga la contracción; la mancuerna carga el pecho estirado.'],
+    'Press militar en máquina':['Press militar con mancuernas: más rango y control de cada hombro.','Obliga a estabilizar y recluta más fibras que la máquina.'],
+    'Elevaciones laterales con mancuernas':['Laterales en máquina: tensión constante desde el primer centímetro.','Puedes llevar la serie al fallo sin trampas de balanceo.'],
+    'Pushdown de tríceps con cuerda':['Pushdown con barra V: agarre fijo que permite más carga.','Cambia el ángulo de muñeca y el reclutamiento de la cabeza lateral.'],
+    'Hip thrust':['Hip thrust en máquina: mismo patrón con carga más cómoda.','Menos fatiga en cadera y menos logística; llegas más cerca del fallo en el glúteo.'],
+    'Prensa a una pierna':['Zancada inversa: de empuje guiado a patrón libre.','Más estiramiento de glúteo y control de cadera.'],
+    'Sentadilla en Smith con talones elevados':['Sentadilla ciclista con mancuernas: torso vertical y rodilla adelante.','Otra carga y otro ángulo para el vasto medial del cuádriceps.'],
+    'Pantorrilla sentado':['Pantorrilla en prensa: rodilla casi extendida.','Pasas de trabajar sóleo a un trabajo más global del gemelo.'],
+    'Remo con mancuerna a una mano':['Remo unilateral en máquina: el torso va apoyado.','Subes la carga y todo el trabajo se enfoca en dorsal, no en estabilizar.'],
+    'Pájaros en máquina (reverse peck deck)':['Pájaros en polea cruzada: recorrido más libre.','Tensión constante para el hombro posterior y otro ángulo de trabajo.'],
+    'Curl con barra':['Curl con barra Z: antebrazos en posición más natural.','Menos estrés en muñeca y codo, más foco en el bíceps.'],
+    'Superserie: curl en polea + extensión de tríceps en polea':['Curl y extensión con mancuernas en superserie.','Carga libre con más rango y trabajo independiente de cada brazo.']
+  };
   const REPS_OFF = [2,1,0,0,-1,0];
   const shiftReps = (r, off) => off ? r.replace(/\d+/g, m => String(Math.max(3, parseInt(m,10)+off))) : r;
   function exFor(w, d){
     const off = REPS_OFF[w-1] || 0, deload = isDeload(w), out = [];
     d.ex.forEach((x, i) => {
-      let [name, mus, series, reps, rir, tempo, rest, tec, alt] = x, tag = '', note = '';
+      let [name, mus, series, reps, rir, tempo, rest, tec, alt] = x, tag = x[9] ? 'MEJORA' : '', note = '';
+      const ov = S.over[d.n+'|'+i]; if (ov) { if (ov.n) series = ov.n; if (ov.reps) reps = ov.reps; }
       const variant = w === 4 && i >= 2 && alt && alt !== '—';
-      if (variant) { tag = 'VARIANTE'; note = 'Variante de esta semana (antes: ' + name + '). Cambia el ángulo para estimular fibras nuevas.'; [name, alt] = [alt, name]; }
+      let vr = null;
+      if (variant) { const w2 = VAR_WHY[name] || ['Cambia el ángulo y el equipo para estimular fibras distintas.','Un estímulo nuevo evita que el cuerpo se adapte y la progresión se estanque.']; tag = 'VARIANTE'; vr = { from: name, to: alt, why: w2[1] }; tec = w2[0]; [name, alt] = [alt, name]; }
+      if (ov && ov.swap && alt && alt !== '—') { [name, alt] = [alt, name]; if (vr) vr = null; tag = tag || 'ALTERNATIVA'; }
       let n = setsFor(w, series);
       if (w === 4 && i === 0 && !deload) { n += 1; tag = tag || '+1 SERIE'; note = note || 'Semana de sobrecarga: una serie más que en la semana 3.'; }
       if (deload) { rir = '3–4'; } else if (w === 1) { rir = '2–3'; }
       if (w === 3 && i < 2) note = note || 'Si llegaste al tope del rango en todas las series, sube 2,5–5 % de peso.';
       if (w === 5 && i === d.ex.length-1) { tag = tag || 'DROP SET'; note = note || 'Última serie a RIR 0 y al terminar baja 25 % el peso y haz otra al fallo técnico.'; }
-      out.push({ i, name, mus, n, reps: deload ? reps : shiftReps(reps, off), rir, tempo, rest, tec, alt, tag, note });
+      out.push({ i, name, mus, n, reps: deload || (ov && ov.reps) ? reps : shiftReps(reps, off), rir, tempo, rest, tec, alt, tag, note, vr });
     });
     if ((w === 4 || w === 5) && d.ex.length > 1) {
       const src = d.ex.find((x, i) => i > 0 && x[8] && x[8] !== '—') || d.ex[1];
@@ -36,22 +64,36 @@
   const wk = w => (S.prog['w'+w] = S.prog['w'+w] || {});
   const key = (d,i,j) => d+'|'+i+'|'+j;
 
+  function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? CUSTOM.dias : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
+
   // ---------- guardado en el servidor ----------
-  const timers = {};
-  let loaded = false;
+  let loaded = false; const timers = {}; let planTimer = null;
   function setSave(txt, ok){ const n = $('#saveState'); n.classList.toggle('ok', !!ok); n.querySelector('span').textContent = txt; }
+  async function post(body){
+    const r = await fetch('api/progreso.php', { method:'POST', headers:{'Content-Type':'application/json','X-CSRF':window.FORJA_CSRF}, body: JSON.stringify(body) });
+    if (r.status === 401) { setSave('Tu sesión venció. Vuelve a entrar para guardar.', false); throw new Error('401'); }
+    if (!r.ok) throw new Error(r.status);
+  }
   function persist(w){
     if (!loaded) return;
-    setSave('Guardando…', false);
-    clearTimeout(timers[w]);
+    setSave('Guardando…', false); clearTimeout(timers[w]);
     timers[w] = setTimeout(async () => {
-      try {
-        const r = await fetch('api/progreso.php', { method:'POST', headers:{'Content-Type':'application/json','X-CSRF':window.FORJA_CSRF}, body: JSON.stringify({semana:w, sets: wk(w)}) });
-        if (r.status === 401) { setSave('Tu sesión venció. Vuelve a entrar para guardar.', false); return; }
-        if (!r.ok) throw new Error(r.status);
-        setSave('Guardado en tu cuenta', true);
-      } catch(e) { setSave('No se pudo guardar. Revisa tu conexión; se reintentará con tu próximo cambio.', false); }
+      try { await post({ semana: w, sets: wk(w) }); setSave('Guardado en tu cuenta', true); }
+      catch(e) { setSave('No se pudo guardar. Revisa tu conexión; se reintentará con tu próximo cambio.', false); }
     }, 600);
+  }
+  function persistPlan(){
+    if (!loaded) return;
+    setSave('Guardando…', false); clearTimeout(planTimer);
+    planTimer = setTimeout(async () => {
+      try { await post({ semana: 0, plan: { custom: CUSTOM, over: S.over } }); setSave('Guardado en tu cuenta', true); }
+      catch(e) { setSave('No se pudo guardar tu rutina. Revisa tu conexión.', false); }
+    }, 600);
+  }
+  async function persistAllClear(){
+    if (!loaded) return;
+    try { for (let w = 1; w <= 6; w++) await post({ semana: w, sets: {} }); await post({ semana: 0, plan: { custom: CUSTOM, over: S.over } }); setSave('Guardado en tu cuenta', true); }
+    catch(e) { setSave('No se pudo guardar el cambio de rutina. Revisa tu conexión.', false); }
   }
   function persistState(){ try { localStorage.setItem('forja-pos', JSON.stringify({week:S.week, day:S.day})); } catch(e){} }
   async function initStore(){
@@ -60,8 +102,11 @@
     try {
       const r = await fetch('api/progreso.php', { headers:{'Accept':'application/json'} });
       if (r.status === 401) { location.href = 'entrar.php'; return; }
-      const d = await r.json();
-      S.prog = d.progreso || {};
+      const d = await r.json(); const prog = d.progreso || {};
+      const p0 = prog.w0; delete prog.w0;
+      S.prog = prog;
+      if (p0 && typeof p0 === 'object') { S.over = p0.over || {}; setPlan(p0.custom); }
+      if (S.day > PLAN.length) S.day = 1;
       loaded = true; setSave('Guardado en tu cuenta', true); renderAll();
     } catch(e) { setSave('No se pudo cargar tu progreso. Recarga la página.', false); }
   }
@@ -102,8 +147,10 @@
     const [n, fase, det] = SEM[S.week-1];
     const t = el('span','tag','S'+n+' · '+fase.toUpperCase()); const p = el('p',null,det); p.style.fontSize='14px';
     ph.append(t, p);
+    if (CUSTOM) { const bar = el('div','mine'); bar.append(el('b',null,'TU RUTINA · '+CUSTOM.nombre)); const rb = el('button','link','Volver al plan original'); rb.type='button'; rb.addEventListener('click', () => { setPlan(null); S.over = {}; S.prog = {}; persistAllClear(); renderAll(); }); bar.append(rb); ph.append(bar); }
     if (isDeload(S.week)) { const q = el('p','mut','Las series ya están reducidas a la mitad en esta semana.'); q.style.fontSize='13px'; ph.append(q); }
   }
+
 
   function renderDays(){
     const box = $('#days'); box.replaceChildren();
@@ -118,6 +165,44 @@
 
   const checkSvg = () => { const ns='http://www.w3.org/2000/svg', s=document.createElementNS(ns,'svg'); s.setAttribute('width','20'); s.setAttribute('height','20'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none'); s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width','2.6'); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round'); s.setAttribute('aria-hidden','true'); const p=document.createElementNS(ns,'path'); p.setAttribute('d','M5 12l5 5 9-10'); s.append(p); return s; };
 
+  // ---------- mapa muscular ----------
+  const MUS_KEYS = [['pecho','pecho'],['deltoides','hombro'],['hombro','hombro'],['bíceps','biceps'],['braquial','biceps'],['tríceps','triceps'],['cuádriceps','cuadriceps'],['femoral','femoral'],['glúteo','gluteo'],['dorsal','dorsal'],['espalda','dorsal'],['trapecio','trapecio'],['romboides','trapecio'],['gastrocnemio','pantorrilla'],['sóleo','pantorrilla'],['pantorrilla','pantorrilla'],['abdomen','abs']];
+  const MUS_LABEL = { pecho:'Pecho', hombro:'Hombros', biceps:'Bíceps', triceps:'Tríceps', cuadriceps:'Cuádriceps', femoral:'Femoral', gluteo:'Glúteo', dorsal:'Dorsal', trapecio:'Trapecio', pantorrilla:'Pantorrillas', abs:'Abdomen' };
+  const SIL = [['circle',{cx:50,cy:19,r:12}],['rect',{x:44,y:30,width:12,height:12,rx:4}],['rect',{x:33,y:42,width:34,height:70,rx:14}],['rect',{x:13,y:46,width:14,height:72,rx:7}],['rect',{x:73,y:46,width:14,height:72,rx:7}],['rect',{x:35,y:108,width:14.5,height:128,rx:7}],['rect',{x:50.5,y:108,width:14.5,height:128,rx:7}]];
+  const FRONT = [['hombro','ellipse',{cx:29,cy:52,rx:9,ry:8}],['hombro','ellipse',{cx:71,cy:52,rx:9,ry:8}],
+    ['pecho','path',{d:'M38 49 Q50 45 50 51 L50 73 Q41 77 36 69 Q34 58 38 49Z'}],['pecho','path',{d:'M62 49 Q50 45 50 51 L50 73 Q59 77 64 69 Q66 58 62 49Z'}],
+    ['biceps','ellipse',{cx:20,cy:71,rx:5.5,ry:13}],['biceps','ellipse',{cx:80,cy:71,rx:5.5,ry:13}],
+    ['abs','rect',{x:42,y:77,width:16,height:31,rx:6}],
+    ['cuadriceps','path',{d:'M36 114 Q33 152 40 184 L48 184 Q51 148 49 114Z'}],['cuadriceps','path',{d:'M64 114 Q67 152 60 184 L52 184 Q49 148 51 114Z'}],
+    ['pantorrilla','ellipse',{cx:42,cy:210,rx:6,ry:19}],['pantorrilla','ellipse',{cx:58,cy:210,rx:6,ry:19}]];
+  const BACK = [['trapecio','path',{d:'M50 36 L36 48 Q50 64 64 48Z'}],
+    ['hombro','ellipse',{cx:29,cy:52,rx:9,ry:8}],['hombro','ellipse',{cx:71,cy:52,rx:9,ry:8}],
+    ['dorsal','path',{d:'M37 60 Q49 66 49 100 L42 103 Q33 82 37 60Z'}],['dorsal','path',{d:'M63 60 Q51 66 51 100 L58 103 Q67 82 63 60Z'}],
+    ['triceps','ellipse',{cx:20,cy:71,rx:5.5,ry:13}],['triceps','ellipse',{cx:80,cy:71,rx:5.5,ry:13}],
+    ['gluteo','ellipse',{cx:42,cy:118,rx:8.5,ry:8}],['gluteo','ellipse',{cx:58,cy:118,rx:8.5,ry:8}],
+    ['femoral','path',{d:'M36 128 Q33 158 40 184 L48 184 Q51 156 49 128Z'}],['femoral','path',{d:'M64 128 Q67 158 60 184 L52 184 Q49 156 51 128Z'}],
+    ['pantorrilla','ellipse',{cx:42,cy:210,rx:6,ry:19}],['pantorrilla','ellipse',{cx:58,cy:210,rx:6,ry:19}]];
+  function bodyMap(list){
+    const on = new Set();
+    list.forEach(x => { const m = x.mus.toLowerCase(); MUS_KEYS.forEach(([k,g]) => { if (m.includes(k)) on.add(g); }); });
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 210 240'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Mapa muscular: '+[...on].map(g => MUS_LABEL[g]).join(', '));
+    const draw = (parent, shapes, cls) => shapes.forEach(([g, tag, a]) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); n.setAttribute('class', cls + (g && on.has(g) ? ' on' : '')); parent.append(n); });
+    const f = document.createElementNS(ns,'g'), b = document.createElementNS(ns,'g'); b.setAttribute('transform','translate(110,0)'); f.setAttribute('transform','translate(0,0)');
+    [f,b].forEach(g => draw(g, SIL.map(s => [null, s[0], s[1]]), 'sil'));
+    draw(f, FRONT.map(([g,tag,a]) => [g,tag,a]), 'mz'); draw(b, BACK.map(([g,tag,a]) => [g,tag,a]), 'mz');
+    svg.append(f, b);
+    const wrap = el('div','sh-fig'); wrap.append(svg);
+    const cap = el('div','sh-cap'); cap.append(el('span',null,'FRENTE'), el('span',null,'ESPALDA')); wrap.append(cap);
+    const tags = el('div','sh-tags'); [...on].forEach(g => tags.append(el('span',null,MUS_LABEL[g]))); wrap.append(tags);
+    return wrap;
+  }
+  function updateHead(){
+    const d = PLAN[S.day-1], st = dayStats(S.week, d.n);
+    const a = document.querySelector('#sessHead .shS'), v = document.querySelector('#sessHead .shV'), bar = document.querySelector('#sessHead .sh-bar i');
+    if (a) a.textContent = st.done+'/'+st.tot; if (v) v.textContent = fmt(st.vol); if (bar) bar.style.width = (st.tot ? st.done/st.tot*100 : 0)+'%';
+  }
+
   function renderSession(){
     const d = PLAN[S.day-1], w = S.week, st = dayStats(w, d.n);
     const head = $('#sessHead'); head.replaceChildren();
@@ -125,10 +210,15 @@
     const h = el('h3',null,d.t); h.style.fontSize='30px';
     const sub = el('div',null,d.s); sub.style.cssText='color:var(--gold);font-weight:600';
     const chips = el('div','chips');
-    chips.append(el('span','chip',d.dur), el('span','chip',d.ex.length+' ejercicios'), el('span','chip num',st.done+'/'+st.tot+' series'));
-    if (d.p) chips.append(el('span','chip gold','PRIORIDAD'));
-    const obj = el('p',null,d.obj); obj.style.cssText='font-size:14px;color:#D6D4CE';
-    head.append(ey,h,sub,chips,obj);
+    chips.append(el('span','chip',SEM[w-1][1])); if (d.p) chips.append(el('span','chip gold','PRIORIDAD'));
+    const obj = el('p',null,d.obj); obj.style.cssText='font-size:14px;color:#D4D4D8';
+    const ghost = el('div','sh-ghost','D'+d.n); ghost.setAttribute('aria-hidden','true');
+    const main = el('div','sh-main');
+    const stats = el('div','sh-stats');
+    [['DURACIÓN', d.dur, ''],['EJERCICIOS', String(exFor(w,d).length), ''],['SERIES', st.done+'/'+st.tot, 'shS'],['KG MOVIDOS', fmt(st.vol), 'shV']].forEach(([k,val,c]) => { const s = el('div','sh-stat'); s.append(el('b', c, val), el('span',null,k)); stats.append(s); });
+    const bar = el('div','sh-bar'); const bi = el('i'); bi.style.width = (st.tot ? st.done/st.tot*100 : 0)+'%'; bar.append(bi);
+    main.append(ey,h,sub,chips,obj,stats,bar);
+    head.append(ghost, main, bodyMap(exFor(w,d)));
 
     const list = $('#exList'); list.replaceChildren();
     // Calentamiento primero
@@ -143,7 +233,7 @@
     });
     wuCard.append(wuList); list.append(wuCard);
     const ch = exFor(w, d).filter(x => x.tag || x.note);
-    if (ch.length) { const cw = el('div','chg'); cw.append(el('b',null,'CAMBIA ESTA SEMANA')); ch.forEach(x => cw.append(el('span',null,x.name + (x.tag ? ' · ' + x.tag.toLowerCase() : '')))); list.append(cw); }
+    if (ch.length) { const cw = el('div','chg'); cw.append(el('b',null,'CAMBIA ESTA SEMANA')); ch.forEach(x => cw.append(el('span',null,x.name + (x.vr ? ' (antes: ' + x.vr.from + ')' : (x.tag ? ' · ' + x.tag.toLowerCase() : ''))))); list.append(cw); }
     exFor(w, d).forEach(X => {
       const { i, name, mus, n, reps, rir, tempo, rest, tec, alt } = X;
       const card = el('article','panel ex');
@@ -166,11 +256,30 @@
         const upd = (patch) => { wk(w)[k] = Object.assign({}, wk(w)[k] || {}, patch); persist(w); };
         kg.addEventListener('input', () => upd({kg: kg.value.trim()}));
         rp.addEventListener('input', () => upd({r: rp.value.trim()}));
-        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); });
+        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); if (ok) startRest(parseRest(rest)); });
         row.append(lb, kg, rp, tk); sets.append(row);
       }
       if (allOk) card.classList.add('complete');
-      card.append(top, rx, tcx); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, sets);
+      card.append(top, rx);
+      if (X.vr) { const vb = el('div','variant'); [['ANTES',X.vr.from],['AHORA',X.vr.to],['POR QUÉ',X.vr.why]].forEach(([k,v]) => { const r = el('div','vrow'); r.append(el('b',null,k), el('span',null,v)); vb.append(r); }); card.append(vb); }
+      const ed = el('div','edit'); ed.append(el('span',null,'AJUSTAR'));
+      const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {};
+      const mkF = (lab, ph, val, cb, w) => { const l = el('label'); l.append(el('span',null,lab)); const inp = el('input'); inp.value = val || ''; inp.placeholder = ph; inp.inputMode = w; inp.setAttribute('aria-label', name+': '+lab); inp.addEventListener('change', () => cb(inp.value.trim())); l.append(inp); return l; };
+      const setOv = (patch) => { const k = d.n+'|'+i, o = Object.assign({}, S.over[k] || {}, patch); if (!o.n) delete o.n; if (!o.reps) delete o.reps; if (!o.swap) delete o.swap; if (!o.tech) delete o.tech; if (o.n || o.reps || o.swap || o.tech) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
+      if (i < d.ex.length) {
+        ed.append(mkF('Series', String(bs[2]), ovr.n, v => { const n = parseInt(v,10); setOv({ n: n >= 1 && n <= 10 ? n : 0 }); }, 'numeric'),
+                  mkF('Reps', String(bs[3]), ovr.reps, v => setOv({ reps: v.slice(0,12) }), 'text'));
+        const sel = el('select'); sel.setAttribute('aria-label', name+': técnica de intensidad'); const o0 = el('option',null,'Sin técnica'); o0.value=''; sel.append(o0);
+        TECH_ORDER.forEach(k => { const o = el('option',null,TECH[k][0]); o.value = k; if (ovr.tech === k) o.selected = true; sel.append(o); });
+        sel.addEventListener('change', () => setOv({ tech: sel.value }));
+        const tl = el('label'); tl.append(el('span',null,'Técnica'), sel); ed.append(tl);
+        if (bs[8] && bs[8] !== '—') { const sb = el('button','link', ovr.swap ? 'Volver al ejercicio original' : 'Cambiar por la alternativa'); sb.type='button'; sb.addEventListener('click', () => setOv({ swap: !ovr.swap })); ed.append(sb); }
+        if (ovr.n || ovr.reps || ovr.swap || ovr.tech) { const rb = el('button','link','Restaurar todo'); rb.type='button'; rb.addEventListener('click', () => { delete S.over[d.n+'|'+i]; persistPlan(); renderAll(); }); ed.append(rb); }
+        card.append(ed);
+      }
+      if (ovr.tech && TECH[ovr.tech]) { const tb = el('div','tech'); tb.append(el('b',null,'TÉCNICA · '+TECH[ovr.tech][0].toUpperCase()), el('span',null,TECH[ovr.tech][2])); card.append(tb); }
+      { const sp = exSpark(d.n, i); if (sp) card.append(sp); }
+      card.append(tcx); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, sets);
       list.append(card);
     });
     if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'FINISHER FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
@@ -180,10 +289,40 @@
     side.append(el('div','eyebrow','Claves de la sesión'), ks, el('p','quote','“'+d.fr+'”'));
   }
 
+  const TECH = {
+    fst7:['FST-7','7 series de 8–12 reps con 30–45 s de descanso','Úsala al final del último ejercicio de un músculo. Haz 7 series de 8–12 repeticiones con carga moderada, descansando solo 30–45 s y buscando bombeo y estiramiento en cada una. No es para ir al fallo.','Semana 2 en adelante · nivel intermedio o avanzado'],
+    drop:['Drop set','Baja el peso y sigue sin descansar','Haz la serie hasta el fallo técnico, baja 20–30 % del peso sin descansar y continúa hasta el fallo otra vez. Repite 1–3 caídas. Solo en la última serie del ejercicio.','Mejor en máquinas y poleas, donde cambiar el peso es rápido'],
+    rp:['Rest-pause','Serie al fallo, pausa corta y más reps','Llega al fallo, descansa 15–20 s con el mismo peso y haz 3–5 repeticiones más. Repite 2–3 veces. Cuenta como una sola serie.','Para compuestos y aislamiento con buen control; evita en ejercicios con riesgo si fallas'],
+    ss:['Superserie','Dos ejercicios seguidos sin descanso','Haz el ejercicio A y pasa directo al B. Descansa 60–90 s al terminar el par. Funciona con músculos opuestos (bíceps y tríceps) o con dos ejercicios del mismo músculo.','Ahorra tiempo y sube el volumen; baja un poco el peso respecto a hacerlos por separado'],
+    parc:['Series cortitas (parciales)','Repeticiones parciales tras el fallo','Después del fallo con rango completo, sigue con 5–8 repeticiones cortas en el tramo más difícil, normalmente el estirado. Mantén la tensión, sin rebotar.','Ideal en aislamiento: curl, laterales, extensiones, aperturas'],
+    comp:['Series completas','Rango completo y controlado','Recorrido entero del movimiento, 3 s bajando, 1 s de pausa en el estiramiento y 1 s subiendo. Es la forma base: úsala siempre que no elijas otra técnica.','Base de todo el plan'],
+    neg:['Negativas (excéntricas)','Baja muy lento, sube con ayuda o más fácil','Baja el peso en 4–5 s con una carga algo mayor a la que subes normalmente, y sube con ayuda de un compañero, de la otra mano o de la máquina. Haz 3–5 repeticiones y para antes del fallo total.','Requiere compañero o máquina; deja 48–72 h de recuperación del músculo'],
+    pos:['Positivas (concéntricas)','Enfócate en subir con fuerza máxima','Baja controlado en 2 s y sube con toda la fuerza sin rebotar ni usar impulso. Con peso exigente, de 4 a 8 repeticiones. Aprieta el músculo 1 s arriba.','Para ganar fuerza en los compuestos'],
+    exp:['Explosivas','Sube lo más rápido posible','Baja controlado y sube con la intención de mover la carga lo más rápido posible, sin soltarla. Usa 60–75 % de tu máximo, 4–6 repeticiones y descansos largos de 2–3 min.','Recluta fibras rápidas; no uses cargas que te obliguen a sacrificar la técnica']
+  };
+  const TECH_ORDER = ['fst7','drop','rp','ss','parc','comp','neg','pos','exp'];
+  (function(){ const box = $('#techList'); TECH_ORDER.forEach(k => { const [n, s, h, u] = TECH[k]; const c = el('article','panel tch'); c.append(el('div','eyebrow',s), el('h3',null,n), el('p',null,h), el('small',null,'CUÁNDO: '+u)); box.append(c); }); })();
+  function parseRest(s){ const m = String(s).match(/(\d+(?:[,.]\d+)?)\s*(?:[–-]\s*\d+(?:[,.]\d+)?\s*)?(min|s)/i); if (!m) return 90; const v = parseFloat(m[1].replace(',','.')); return Math.round(/min/i.test(m[2]) ? v*60 : v); }
+  let restLeft = 0, restTick = null;
+  function drawRest(){ $('#restT').textContent = Math.floor(restLeft/60)+':'+String(restLeft%60).padStart(2,'0'); }
+  function startRest(sec){ restLeft = sec; $('#restBar').hidden = false; drawRest(); clearInterval(restTick);
+    restTick = setInterval(() => { restLeft--; if (restLeft <= 0) { clearInterval(restTick); $('#restT').textContent = '¡Listo!'; try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){} setTimeout(() => { if (restLeft <= 0) $('#restBar').hidden = true; }, 4000); } else drawRest(); }, 1000); }
+  $('#restSkip').addEventListener('click', () => { clearInterval(restTick); restLeft = 0; $('#restBar').hidden = true; });
+  $('#restAdd').addEventListener('click', () => { if ($('#restBar').hidden) return; restLeft += 30; if (!restTick || restLeft === 30) startRest(restLeft); else drawRest(); });
+  $('#btnPrint').addEventListener('click', () => { try { window.print(); } catch(e){} });
+  function exSpark(dn, i){
+    const pts = []; let best = null;
+    for (let w = 1; w <= 6; w++) { let mx = 0; Object.keys(wk(w)).forEach(k => { const p = k.split('|'); if (+p[0]===dn && +p[1]===i) { const v = wk(w)[k]; if (v && v.ok) { const kg = parseFloat(String(v.kg).replace(',','.'))||0; if (kg > mx) mx = kg; if (kg && (!best || kg > best.kg)) best = { kg, r: v.r, w }; } } }); pts.push(mx); }
+    if (!best) return null;
+    const box = el('div','spark'); box.append(el('span',null,'TU MEJOR: '+best.kg+' kg × '+(best.r||'?')+' · S'+best.w));
+    const mxv = Math.max(...pts), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns,'svg'); svg.setAttribute('viewBox','0 0 120 28'); svg.setAttribute('width','120'); svg.setAttribute('height','28'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Kilos máximos por semana: '+pts.map((v,k)=>'S'+(k+1)+' '+v).join(', '));
+    pts.forEach((v,k) => { const h = mxv ? Math.max(2, v/mxv*24) : 2, r = document.createElementNS(ns,'rect'); r.setAttribute('x', k*20+3); r.setAttribute('y', 26-h); r.setAttribute('width', 14); r.setAttribute('height', h); r.setAttribute('rx', 2); r.setAttribute('fill', v ? '#E3AE2B' : '#2B2B2F'); svg.append(r); });
+    box.append(svg); return box;
+  }
   function refreshCounts(){ renderHero(); renderWeeks(); renderDays(); renderProgress();
     const d = PLAN[S.day-1]; const cards = document.querySelectorAll('#exList .ex');
-    d.ex.forEach((x,i) => { const n = setsFor(S.week,x[2]); let ok = true; for (let j=0;j<n;j++){ const v = wk(S.week)[key(d.n,i,j)]; if (!v||!v.ok) ok=false; } if (cards[i]) cards[i].classList.toggle('complete', ok); });
-    const st = dayStats(S.week, d.n); const c = document.querySelector('#sessHead .chip.num'); if (c) c.textContent = st.done+'/'+st.tot+' series';
+    exFor(S.week, d).forEach((x,idx) => { let ok = true; for (let j=0;j<x.n;j++){ const v = wk(S.week)[key(d.n,x.i,j)]; if (!v||!v.ok) ok=false; } if (cards[idx]) cards[idx].classList.toggle('complete', ok); });
+    updateHead();
   }
 
   // ---------- render: progress ----------
@@ -195,12 +334,12 @@
     const mk = (t, a) => { const n = document.createElementNS(ns,t); for (const k in a) n.setAttribute(k,a[k]); return n; };
     const nice = (() => { const raw = max/4, p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; })();
     const top = nice*4, y = v => pt + (H-pt-pb) * (1 - v/top);
-    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:CL.line,'stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:CL.mut,'font-family':FONT_M}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
+    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:'#2C2C31','stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#A6A6AE','font-family':'IBM Plex Mono, monospace'}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
     vals.forEach((v,i) => {
-      const x = pl + 8 + i*bw, bh = Math.max(0, (H-pt-pb) - (y(v)-pt)), col = isDeload(i+1) ? CL.ice : (i+1===S.week ? CL.gold : CL.goldDim);
+      const x = pl + 8 + i*bw, bh = Math.max(0, (H-pt-pb) - (y(v)-pt)), col = isDeload(i+1) ? '#7FB6FF' : (i+1===S.week ? '#D9A21B' : '#8A6A16');
       svg.append(mk('rect',{x, y:y(v), width:bw-16, height:Math.max(bh, v>0?2:0), rx:5, fill:col}));
-      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:CL.fg,'font-family':FONT_D}); lab.textContent = 'S'+(i+1); svg.append(lab);
-      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:CL.fg,'font-family':FONT_M}); vt.textContent = fmt(v); svg.append(vt); }
+      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:'#F4F4F5','font-family':'Big Shoulders Display, sans-serif'}); lab.textContent = 'S'+(i+1); svg.append(lab);
+      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:'#F4F4F5','font-family':'IBM Plex Mono, monospace'}); vt.textContent = fmt(v); svg.append(vt); }
     });
     $('#chart').replaceChildren(svg);
     if (max <= 1) { const p = el('p','mut','Aún no hay series marcadas. Marca tu primera serie en el plan y aquí aparecerá tu volumen.'); p.style.cssText='font-size:13px;margin-top:10px'; $('#chart').append(p); }
@@ -213,7 +352,285 @@
     });
   }
 
-  function renderAll(){ renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
+  function updTotals(){ let e = 0, s = 0; PLAN.forEach(d => { e += d.ex.length; d.ex.forEach(x => s += (S.over[d.n+'|'+d.ex.indexOf(x)]||{}).n || x[2]); }); const E = document.getElementById('stE'), S2 = document.getElementById('stS'); if (E) E.textContent = e; if (S2) S2.textContent = s; }
+  function renderAll(){ updTotals(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
+
+  // ---------- generator ----------
+  const POOL = {
+    pecho:[['Press inclinado con barra a 30°','Pecho superior','c','Escápulas retraídas; baja la barra a la clavícula con los codos a ~60°.','Smith inclinado'],
+           ['Press plano con mancuernas','Pecho medio','c','Pausa de 1 s abajo con el pecho estirado; no choques las mancuernas arriba.','Press plano en máquina'],
+           ['Fondos con torso inclinado','Pecho inferior','a','Torso adelante y codos algo abiertos; baja hasta sentir el estiramiento.','Press declinado en máquina'],
+           ['Cruces en polea de abajo hacia arriba','Pecho superior','i','Poleas bajas, sube hacia el mentón y aprieta 1 s.','Aperturas inclinadas con mancuerna'],
+           ['Aperturas en peck deck','Pecho','i','Codos ligeramente flexionados; abre hasta estirar y junta sin chocar.','Cruces en polea alta']],
+    espalda:[['Dominadas lastradas','Dorsal ancho','c','Baja con los brazos extendidos; lleva el pecho a la barra deprimiendo escápulas.','Jalón al pecho pesado'],
+           ['Remo con barra','Espalda media','c','Torso a ~45°, espalda neutra; tira al ombligo y aprieta 1 s.','Remo en T con apoyo'],
+           ['Remo con apoyo en el pecho','Dorsal · romboides','a','Lleva el codo hacia la cadera y deja estirar las escápulas adelante.','Remo sentado en polea'],
+           ['Jalón al pecho, agarre neutro','Dorsal ancho','a','Inclínate apenas atrás; codos a las costillas, estira completo arriba.','Dominadas neutras asistidas'],
+           ['Pullover en polea','Dorsal (aislado)','i','Brazos casi rectos, cadera atrás; estira arriba y lleva la cuerda a los muslos.','Pullover con mancuerna']],
+    hombro:[['Press militar sentado con mancuernas','Deltoides anterior y lateral','c','Respaldo a 80°, antebrazos verticales; baja a la altura de las orejas.','Press de hombro en máquina'],
+           ['Elevación lateral en polea a una mano','Deltoides lateral','i','Cable por detrás del cuerpo; sube con el codo hasta la altura del hombro.','Laterales con mancuerna'],
+           ['Pájaros en máquina','Deltoides posterior','i','Brazos casi rectos; empuja hacia afuera sin juntar escápulas.','Pájaros con mancuernas'],
+           ['Elevaciones laterales con mancuernas','Deltoides lateral','i','Inclínate un poco adelante y lidera con el codo; rest-pause en la última serie.','Laterales en máquina']],
+    cuadriceps:[['Sentadilla libre o hack','Cuádriceps · glúteo','c','Por debajo del paralelo, rodillas siguiendo los pies, abdomen firme.','Péndulo o Smith'],
+           ['Prensa de piernas, pies bajos','Cuádriceps','c','Pies bajos a la anchura de la cadera; baja sin despegar la pelvis.','Hack en máquina'],
+           ['Sentadilla búlgara','Cuádriceps · glúteo','a','Torso erguido, paso corto; baja vertical con la rodilla por delante del pie.','Zancadas caminando'],
+           ['Extensión de cuádriceps','Cuádriceps','i','Aprieta 1 s arriba y baja en 3 s; sin balancear la cadera.','Sissy squat asistida']],
+    femoral:[['Peso muerto rumano','Femoral · glúteo','c','Cadera atrás, barra pegada a las piernas, espalda neutra.','Rumano con mancuernas'],
+           ['Curl femoral acostado','Femoral','i','Cadera pegada al banco; bajada de 3 s y contracción completa.','Curl femoral sentado'],
+           ['Hip thrust','Glúteo mayor','a','Barbilla al pecho, tibias verticales arriba; pausa de 1 s.','Hip thrust en máquina'],
+           ['Curl femoral sentado','Femoral','i','Inclínate adelante para estirar más el femoral; controla la subida.','Curl femoral acostado']],
+    biceps:[['Curl inclinado con mancuernas','Bíceps (cabeza larga)','i','Banco a 45–60°, brazos colgando atrás; sin balanceo.','Curl bayesiano en polea'],
+           ['Curl con barra Z','Bíceps','i','Codos fijos a los costados; bajada controlada.','Curl en máquina predicador'],
+           ['Curl martillo','Braquial · antebrazo','i','Agarre neutro, codos pegados.','Curl martillo en polea']],
+    triceps:[['Press francés con barra Z','Tríceps (cabeza larga)','i','Baja la barra por detrás de la cabeza; codos al techo.','Press francés en polea'],
+           ['Extensión sobre la cabeza en polea','Tríceps (cabeza larga)','i','Codos junto a las orejas; estiramiento completo atrás.','Extensión con mancuerna'],
+           ['Pushdown con cuerda','Tríceps (cabeza lateral)','i','Abre la cuerda abajo y bloquea 1 s; codos fijos.','Pushdown con barra V']],
+    pantorrilla:[['Pantorrilla de pie','Gastrocnemio','i','Pausa de 2 s abajo en estiramiento total; sin rebote.','Pantorrilla en prensa'],
+           ['Pantorrilla sentado','Sóleo','i','Rodilla a 90°; pausa de 2 s abajo.','Pantorrilla en prensa']]
+  };
+  const SPLITS = {
+    3:[['Full body A',['cuadriceps','pecho','espalda','hombro','femoral','biceps','triceps']],['Full body B',['femoral','espalda','pecho','cuadriceps','hombro','triceps','pantorrilla']],['Full body C',['cuadriceps','pecho','espalda','hombro','femoral','biceps','pantorrilla']]],
+    4:[['Torso A',['pecho','espalda','hombro','biceps','triceps']],['Pierna A',['cuadriceps','femoral','pantorrilla']],['Torso B',['espalda','pecho','hombro','triceps','biceps']],['Pierna B',['femoral','cuadriceps','pantorrilla']]],
+    5:[['Empuje',['pecho','hombro','triceps']],['Tirón',['espalda','biceps','hombro']],['Pierna',['cuadriceps','femoral','pantorrilla']],['Torso',['pecho','espalda','hombro','biceps','triceps']],['Pierna y brazos',['femoral','cuadriceps','biceps','triceps']]],
+    6:[['Empuje A',['pecho','hombro','triceps']],['Tirón A',['espalda','biceps','hombro']],['Pierna A',['cuadriceps','femoral','pantorrilla']],['Empuje B',['pecho','hombro','triceps']],['Tirón B',['espalda','biceps','hombro']],['Pierna B',['femoral','cuadriceps','pantorrilla']]]
+  };
+  const SWAP = {
+    rodilla:{'Sentadilla libre o hack':['Prensa 45° con rango limitado (hasta 90°)','Cuádriceps','c','Para a 90° de flexión, sin rebote; empuja con todo el pie.','Prensa horizontal'],'Sentadilla búlgara':['Puente de glúteo a una pierna','Glúteo','a','Tibia vertical arriba y pelvis nivelada; pausa de 1 s.','Hip thrust ligero'],'Extensión de cuádriceps':['Extensión de cuádriceps en rango corto','Cuádriceps','i','Solo en el tramo sin dolor (90°→45°), carga ligera, sin bloqueo.','Isométrico en prensa 3×30 s']},
+    hombro:{'Press militar sentado con mancuernas':['Press en máquina con agarre neutro','Deltoides anterior','c','Recorrido hasta la barbilla; sin dolor en la parte de adelante del hombro.','Elevación frontal con disco ligera'],'Fondos con torso inclinado':['Press declinado en máquina','Pecho inferior','a','Recorrido controlado, escápulas atrás.','Cruces en polea alta'],'Press inclinado con barra a 30°':['Press inclinado con mancuernas, agarre neutro','Pecho superior','c','Codos a 45°, baja solo hasta donde no moleste.','Press inclinado en máquina']},
+    lumbar:{'Remo con barra':['Remo con apoyo en el pecho','Espalda media','c','Pecho apoyado; tira al abdomen sin cargar la zona lumbar.','Remo sentado en polea'],'Peso muerto rumano':['Curl femoral nórdico asistido','Femoral','c','Cadera extendida, baja lento con ayuda de banda.','Curl femoral acostado'],'Sentadilla libre o hack':['Prensa de piernas, pies bajos','Cuádriceps','c','Pelvis pegada al respaldo; no redondees abajo.','Hack en máquina']}
+  };
+  const PRIO_MAP = { brazos:['biceps','triceps'] };
+  const G = { dias:5, nivel:'intermedio' };
+
+  POOL.abs=[['Elevación de piernas colgado','Abdomen','i','Cuelga sin balancear; sube las rodillas curvando la pelvis, no solo las piernas.','Elevación de rodillas en banco'],
+    ['Crunch en polea alta','Abdomen','i','Arrodillado, redondea la columna llevando los codos hacia las rodillas; no tires con los brazos.','Crunch en máquina'],
+    ['Rueda abdominal','Abdomen','i','Costillas hacia la pelvis y cadera bajo control; llega hasta donde no se hunda la zona lumbar.','Plancha larga']];
+  const LEGS = ['cuadriceps','femoral','pantorrilla'];
+  const WEAK_MAP = { brazos:['biceps','triceps'] };
+  const META = {
+    masa:{ label:'Ganar masa', t:'Volumen limpio: superávit pequeño y progresión de cargas cada semana.',
+      notas:['Superávit de 250–400 kcal y 2 g de proteína por kilo; sube 0,25–0,5 % de tu peso por semana.'] },
+    bajar:{ label:'Bajar de peso', t:'Pierdes grasa sin perder músculo: cargas altas, descansos cortos y cardio suave.',
+      notas:['Déficit de 300–500 kcal (más es perder músculo) y proteína de 2–2,2 g por kilo.','Mantén las cargas: si bajan mucho, el déficit es demasiado agresivo.','Camina 8–10 mil pasos y suma 2–3 sesiones de 25 min de cardio suave, lejos de los días de pierna pesada.','Meta realista: perder 0,5–0,75 % de tu peso corporal por semana.'] },
+    classic:{ label:'Classic Physique', t:'Proporción estética: hombros anchos, cintura estrecha y piernas completas hasta la pantorrilla.',
+      notas:['Classic Physique premia la simetría: hombros anchos, dorsal en V, cintura pequeña y piernas completas hasta las pantorrillas.','Abdomen con crunch y elevación de piernas, sin cargar oblicuos; practica el vacío abdominal en ayunas.','Controla el peso corporal respecto a tu estatura: busca masa limpia, no volumen en cintura.','Practica poses (frontal, lateral, espalda) 5 min al terminar.'] },
+    mens:{ label:"Men's Physique", t:'V-taper: hombros, dorsal, pecho superior, brazos y abdomen; piernas a mantenimiento.',
+      notas:["Men's Physique se compite en shorts largos que cubren las piernas: se prioriza la parte superior y las piernas quedan a mantenimiento.",'Hombro lateral y dorsal ancho dan la V; pecho superior y brazos completan el torso.','Abdomen con crunch y elevación de piernas; evita lateralizaciones con carga que engrosan la cintura.','Mantén las piernas con una sola sesión pesada de compuestos por día de pierna; no las descuides por salud y simetría.'] }
+  };
+  const WEAK_LABEL = { pecho:'Pecho', espalda:'Espalda', hombro:'Hombros', brazos:'Brazos', cuadriceps:'Cuádriceps', femoral:'Femoral y glúteo', pantorrilla:'Pantorrillas', abs:'Abdomen' };
+
+  function rx(type, lvl, meta){
+    const base = { c:{s:4,r:'6–8',rir:'1–2',t:'3-1-1',d:'2,5–3 min'}, a:{s:3,r:'8–12',rir:'1',t:'3-1-1',d:'2 min'}, i:{s:3,r:'12–15',rir:'0–1',t:'2-1-1',d:'60 s'} }[type];
+    const o = Object.assign({}, base);
+    if (lvl==='principiante'){ o.s = Math.max(2,o.s-1); o.rir = type==='i' ? '1–2' : '2–3'; }
+    if (meta==='bajar'){ o.d = type==='c' ? '2 min' : type==='a' ? '90 s' : '45 s'; if (type==='a') o.r = '10–14'; if (type==='i') o.r = '15–20'; }
+    return o;
+  }
+  function localRoutine(opts){
+    const meta = opts.meta || 'masa', weak = opts.weak || [];
+    const weakM = weak.flatMap(k => WEAK_MAP[k] || [k]);
+    const prios = PRIO_MAP[opts.prio] || [opts.prio];
+    const used = {}, pick = (m, pref) => { const list = POOL[m]; const opts2 = list.filter(x => pref.includes(x[2])); const arr = opts2.length ? opts2 : list; used[m] = (used[m]||0); const x = arr[used[m] % arr.length]; used[m]++; return x; };
+    const mk = (x, r, extra) => Object.assign({nombre:x[0], musculo:x[1], series:r.s, reps:r.r, rir:r.rir, tempo:r.t, descanso:r.d, tecnica:x[3], alternativa:x[4]}, extra||{});
+    const days = SPLITS[opts.dias].map(([nombre, muscles], di) => {
+      const order = muscles.slice().sort((a,b) => (prios.includes(b)?1:0) - (prios.includes(a)?1:0));
+      const ex = [];
+      order.forEach(m => {
+        const big = ['pecho','espalda','cuadriceps','femoral'].includes(m), isP = prios.includes(m);
+        let slots = big ? (isP ? ['c','a','i'] : ['c','a']) : (isP ? ['c','i','i'] : ['i']);
+        if (m==='hombro' && !isP) slots.splice(0,1,'i');
+        if (meta==='mens' && LEGS.includes(m) && !isP && !weakM.includes(m)) slots = m==='pantorrilla' ? [] : ['c'];
+        if (meta==='classic' && m==='pantorrilla') slots = ['i','i'];
+        slots.forEach(t => { let x = pick(m, [t]); const sw = (SWAP[opts.les]||{})[x[0]]; if (sw) x = sw; ex.push(mk(x, rx(x[2], opts.nivel, meta))); });
+      });
+      const main = ex.slice(0, opts.dias<=3 ? 8 : 7);
+      // puntos a mejorar: un ejercicio extra por músculo débil en los días donde se entrena
+      weakM.forEach(m => { if (m !== 'abs' && muscles.includes(m) && !prios.includes(m) && POOL[m]) {
+        const free = POOL[m].filter(x => !main.some(e => e.nombre === x[0])); const x0 = free.find(y => y[2]==='i') || free[0];
+        if (x0) { const x = (SWAP[opts.les]||{})[x0[0]] || x0; main.push(mk(x, Object.assign(rx('i', opts.nivel, meta), {s:3}), {mejora:true})); } else { const e = main.find(y => POOL[m].some(z => z[0] === y.nombre)); if (e) { e.series += 1; e.mejora = true; } } } });
+      if (weakM.includes('abs') || ((meta==='mens' || meta==='classic' || meta==='bajar') && di%2===0)) {
+        used.abs = (used.abs||0) + 1; const x = POOL.abs[used.abs % POOL.abs.length];
+        main.push(mk(x, {s:3, r:'12–20', rir:'1', t:'2-1-2', d:'45 s'}, {mejora: weakM.includes('abs')}));
+      }
+      const pm = order.find(m => prios.includes(m));
+      let finisher = '';
+      if (meta==='bajar') finisher = /pierna/i.test(nombre) ? 'Cierra con 10 min de bici suave para soltar las piernas.' : 'Cardio de cierre: 15–20 min de caminadora inclinada (6–7 km/h, 8–10 %) o 8 rondas de 30 s fuerte y 60 s suave.';
+      else if (pm && opts.nivel !== 'principiante') { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso. Desde la semana 2.'; }
+      return { nombre, ejercicios: main, finisher };
+    });
+    const notas = ['Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 %.','Semana 1 con RIR 2–3; descarga cada 5–6 semanas con la mitad de las series.'].concat(META[meta].notas);
+    if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): cada uno suma un ejercicio extra de 3 series en sus días, marcado como MEJORA.');
+    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':'el '+opts.les === 'el rodilla' ? 'la rodilla' : opts.les)+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
+    const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
+    return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas };
+  }
+  function fixLesNote(r, les){ r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla').replace('el hombro','el hombro')); return r; }
+
+  function renderRoutine(r){
+    const out = $('#genOut'); out.replaceChildren();
+    const meta = el('div','panel gen-meta');
+    const t = el('h3',null,String(r.nombre||'Rutina')); t.style.fontSize='26px';
+    meta.append(el('div','eyebrow','Rutina generada'), t, el('p','mut',String(r.resumen||'')));
+    const actions = el('div','cta'); actions.style.marginTop='6px';
+    const copy = el('button','btn','Copiar rutina'); copy.type='button';
+    copy.addEventListener('click', async () => { const txt = toText(r); try { await navigator.clipboard.writeText(txt); copy.textContent='Copiada'; } catch(e) { copy.textContent='No se pudo copiar'; } setTimeout(()=>copy.textContent='Copiar rutina',1800); });
+    const use = el('button','btn gold','Usar como mi plan'); use.type='button'; use.addEventListener('click', () => adoptRoutine(r, use));
+    actions.append(use, copy); meta.append(actions); out.append(meta);
+    (r.dias||[]).forEach((d, i) => {
+      const box = el('div','panel gday'); const h = el('h3',null,'Día '+(i+1)+' · '+String(d.nombre||'')); box.append(h);
+      const wrap = el('div','tbl'); const tb = el('table'); const hr = el('tr'); ['#','EJERCICIO','MÚSCULO','SERIES×REPS','RIR','TEMPO','DESCANSO'].forEach(x => hr.append(el('th',null,x))); tb.append(hr);
+      (d.ejercicios||[]).forEach((x, k) => { const tr = el('tr'); tr.append(el('td','num',String(k+1)));
+        const c = el('td','ex-c'); const nb = el('b',null,String(x.nombre||'')); if (x.mejora) nb.append(el('span','chip gold vtag','MEJORA')); c.append(nb, el('small',null,String(x.tecnica||'')), el('small',null,'Alternativa: '+String(x.alternativa||''))); tr.append(c);
+        tr.append(el('td',null,String(x.musculo||'')), el('td','num',String(x.series||'')+' × '+String(x.reps||'')), el('td','num',String(x.rir||'')), el('td','num',String(x.tempo||'')), el('td',null,String(x.descanso||''))); tb.append(tr); });
+      wrap.append(tb); box.append(wrap);
+      if (d.finisher) { const f = el('div','fin'); f.style.marginTop='12px'; f.append(el('b',null,'FINISHER'), document.createTextNode(String(d.finisher))); box.append(f); }
+      out.append(box);
+    });
+    if (r.notas && r.notas.length) { const n = el('div','panel gen-meta'); n.append(el('div','eyebrow','Notas del coach')); const ul = el('ul'); ul.style.cssText='margin:0;padding-left:18px;font-size:14px;color:#D4D4D8;display:flex;flex-direction:column;gap:4px'; r.notas.forEach(x => ul.append(el('li',null,String(x)))); n.append(ul); out.append(n); }
+  }
+  function toText(r){ let s = r.nombre+'\n'+(r.resumen||'')+'\n'; (r.dias||[]).forEach((d,i)=>{ s += '\nDÍA '+(i+1)+' · '+d.nombre+'\n'; (d.ejercicios||[]).forEach((x,k)=>{ s += (k+1)+'. '+x.nombre+' ('+x.musculo+') '+x.series+'×'+x.reps+' · RIR '+x.rir+' · Tempo '+x.tempo+' · '+x.descanso+'\n   '+x.tecnica+' | Alt: '+x.alternativa+'\n'; }); if (d.finisher) s += 'Finisher: '+d.finisher+'\n'; }); (r.notas||[]).forEach(n=> s+='\n- '+n); return s; }
+
+  function opts(){ return { dias: G.dias, nivel: G.nivel, prio: $('#gPrio').value, les: $('#gLes').value, meta: $('#gMeta').value, weak: G.weak || [] }; }
+  document.querySelectorAll('.seg').forEach(seg => {
+    const k = seg.dataset.k;
+    const sync = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(G[k])===b.dataset.v)));
+    seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G[k] = k==='dias' ? parseInt(b.dataset.v) : b.dataset.v; sync(); });
+    sync();
+  });
+  $('#genForm').addEventListener('submit', e => { e.preventDefault(); const o = opts(); const r = localRoutine(o); r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla')); renderRoutine(r); $('#genStatus').className='status'; $('#genStatus').textContent = 'Rutina generada con las reglas del método.'; });
+
+
+  // ---------- cuestionario ----------
+  const QZ = [
+    { id:'anios', t:'¿Cuánto llevas entrenando con pesas de forma constante?', h:'Cuenta solo el tiempo que entrenaste con regularidad.', o:[['0','Menos de 1 año','Estás aprendiendo los patrones'],['1','De 1 a 3 años','Ya dominas lo básico'],['3','Más de 3 años','Años de constancia']] },
+    { id:'prog', t:'¿Cómo va tu progreso de cargas en los ejercicios principales?', h:'Press, sentadilla, remo… los que más pesan.', o:[['0','Subo peso o reps casi cada semana','Progreso rápido'],['1','Subo cada 2–4 semanas','Progreso moderado'],['2','Llevo meses estancado','Necesitas más estímulo']] },
+    { id:'meta', t:'¿Cuál es tu objetivo principal?', h:'Define cómo se arma toda la rutina.', o:[['bajar','Bajar de peso y marcar','Cargas altas, descansos cortos y cardio'],['masa','Ganar masa muscular','Volumen y progresión de cargas'],['classic','Classic Physique','Proporción: hombros, cintura y piernas'],['mens',"Men's Physique",'Torso en V; piernas a mantenimiento']] },
+    { id:'dias', t:'¿Cuántos días por semana puedes entrenar?', h:'Elige los que de verdad vas a cumplir.', o:[['3','3 días','Full body'],['4','4 días','Torso / pierna'],['5','5 días','Empuje, tirón, pierna'],['6','6 días','Empuje / tirón / pierna ×2']] },
+    { id:'weak', multi:true, t:'¿Qué puntos quieres mejorar?', h:'Elige hasta 3. Cada uno recibe un ejercicio extra; el primero es tu prioridad.', o:[['pecho','Pecho',''],['espalda','Espalda',''],['hombro','Hombros',''],['brazos','Brazos',''],['cuadriceps','Cuádriceps',''],['femoral','Femoral y glúteo',''],['pantorrilla','Pantorrillas',''],['abs','Abdomen','']] },
+    { id:'les', t:'¿Tienes alguna molestia?', h:'Cambiamos los ejercicios que cargan esa zona.', o:[['ninguna','Ninguna',''],['rodilla','Rodilla',''],['hombro','Hombro',''],['lumbar','Zona lumbar','']] }
+  ];
+  const WEAK_TIP = {
+    pecho:'Press inclinado con pausa en el estiramiento; pecho superior primero en la sesión.',
+    espalda:'Dorsal con jalones y pullover; remos con pausa de 1 s y codos hacia la cadera.',
+    hombro:'Laterales dos veces por semana con series cercanas al fallo; deltoides posterior con reps altas.',
+    brazos:'Bíceps estirado (inclinado) y tríceps de cabeza larga sobre la cabeza.',
+    cuadriceps:'Extensión y prensa con pies bajos; baja profundo y controla 3 s.',
+    femoral:'Curl femoral y rumano con bajada lenta; hip thrust con pausa arriba.',
+    pantorrilla:'Pausa de 2 s en el estiramiento; entrénalas con descansos cortos.',
+    abs:'Crunch en polea y elevaciones de piernas; sin cargar oblicuos.'
+  };
+  const Z = { step: 0, ans: {} };
+  function profile(){
+    const a = Z.ans, score = (parseInt(a.anios)||0) + (parseInt(a.prog)||0);
+    const nivel = a.anios === '0' ? 'principiante' : score >= 4 ? 'avanzado' : 'intermedio';
+    return { nivel, meta: a.meta || 'masa', dias: parseInt(a.dias) || 4, weak: a.weak || [], les: a.les || 'ninguna' };
+  }
+  const NIVEL_WHY = {
+    principiante:'Llevas menos de un año: te conviene técnica, progresión simple y sin finishers hasta la semana 3.',
+    intermedio:'Ya dominas lo básico y aún progresas: te corresponde más volumen y los finishers FST-7 desde la semana 2.',
+    avanzado:'Muchos años y poco margen de progreso: necesitas más volumen, técnicas de intensidad y variantes cada pocas semanas.'
+  };
+  function renderQuiz(){
+    const box = $('#quiz'); box.replaceChildren();
+    if (Z.step >= QZ.length) return renderProfile(box);
+    const q = QZ[Z.step], cur = Z.ans[q.id];
+    const bar = el('div','qbar'); const fill = el('i'); fill.style.width = (Z.step/QZ.length*100)+'%'; bar.append(fill);
+    box.append(el('div','eyebrow','Pregunta '+(Z.step+1)+' de '+QZ.length), bar, el('h3','qt',q.t), el('p','mut qh',q.h));
+    const grid = el('div','qopts'); grid.setAttribute('role','group'); grid.setAttribute('aria-label',q.t);
+    q.o.forEach(([v, l, d]) => {
+      const b = el('button','opt'); b.type='button';
+      const on = q.multi ? (cur||[]).includes(v) : cur === v; b.setAttribute('aria-pressed', String(on));
+      b.append(el('b',null,l)); if (d) b.append(el('small',null,d));
+      b.addEventListener('click', () => {
+        if (q.multi) { const arr = (Z.ans[q.id] = Z.ans[q.id] || []); const i = arr.indexOf(v); if (i >= 0) arr.splice(i,1); else if (arr.length < 3) arr.push(v); }
+        else Z.ans[q.id] = v;
+        renderQuiz();
+      });
+      grid.append(b);
+    });
+    box.append(grid);
+    const nav = el('div','qnav');
+    const back = el('button','btn','Atrás'); back.type='button'; back.disabled = Z.step === 0; back.addEventListener('click', () => { Z.step--; renderQuiz(); });
+    const next = el('button','btn gold', Z.step === QZ.length-1 ? 'Ver mi perfil' : 'Siguiente'); next.type='button';
+    next.disabled = !q.multi && !Z.ans[q.id];
+    next.addEventListener('click', () => { Z.step++; renderQuiz(); try { $('#quiz').scrollIntoView({block:'nearest'}); } catch(e){} });
+    nav.append(back, next); box.append(nav);
+  }
+  function renderProfile(box){
+    const p = profile(), M = META[p.meta];
+    box.append(el('div','eyebrow','Tu perfil'));
+    const h = el('h3','qt',p.nivel+' · '+M.label+' · '+p.dias+' días'); box.append(h);
+    const cards = el('div','pcards');
+    const c1 = el('div','pcard'); c1.append(el('b',null,'Tu nivel'), el('p',null,NIVEL_WHY[p.nivel]));
+    const c2 = el('div','pcard'); c2.append(el('b',null,'Tu estrategia: '+M.label), el('p',null,M.t));
+    const ul = el('ul'); M.notas.slice(0,3).forEach(n => ul.append(el('li',null,n))); c2.append(ul);
+    const c3 = el('div','pcard'); c3.append(el('b',null,'Puntos a mejorar'));
+    if (!p.weak.length) c3.append(el('p',null,'No marcaste ninguno: el volumen se reparte parejo.'));
+    else { const u3 = el('ul'); p.weak.forEach((k,i) => { const li = el('li'); li.append(el('strong',null,WEAK_LABEL[k]+(i===0 && k!=='pantorrilla' && k!=='abs' ? ' (prioridad)' : '')+': '), document.createTextNode(WEAK_TIP[k])); u3.append(li); }); c3.append(u3); }
+    cards.append(c1,c2,c3); box.append(cards);
+    const nav = el('div','qnav');
+    const redo = el('button','btn','Repetir cuestionario'); redo.type='button'; redo.addEventListener('click', () => { Z.step = 0; Z.ans = {}; renderQuiz(); });
+    const go = el('button','btn gold','Generar mi rutina y llevarla a mi plan'); go.type='button'; go.id='qGo'; go.addEventListener('click', () => applyProfile(p));
+    nav.append(redo, go); box.append(nav);
+  }
+  function toPlanDay(d, i, r){
+    const ex = (d.ejercicios||[]).map(x => [String(x.nombre), String(x.musculo), Math.max(1, Math.min(10, parseInt(x.series,10)||3)), String(x.reps), String(x.rir), String(x.tempo), String(x.descanso), String(x.tecnica||''), String(x.alternativa||'—'), x.mejora ? 1 : 0]);
+    const first = ex[0] ? ex[0][0].toLowerCase() : 'el primer ejercicio';
+    const grp = []; ex.forEach(x => { const m = x[1].toLowerCase(); MUS_KEYS.forEach(([k,g]) => { if (m.includes(k) && !grp.includes(g)) grp.push(g); }); });
+    const WU = { pecho:'Aperturas con banda y 2×10 flexiones lentas', hombro:'Rotaciones externas con banda 2×15 y face pull ligero', dorsal:'Jalón ligero 2×12 con retracción de escápulas', trapecio:'Encogimientos sin peso y retracciones escapulares', biceps:'Curl ligero 1×15', triceps:'Extensión ligera de tríceps 1×15', cuadriceps:'Sentadilla con peso corporal 2×12 y movilidad de cadera', femoral:'Buenos días con barra vacía 2×12', gluteo:'Puente de glúteo 2×15', pantorrilla:'Elevaciones de talón 2×15', abs:'Plancha 2×30 s' };
+    const wu = ['5 min de cardio suave'].concat(grp.slice(0,3).map(g => WU[g]).filter(Boolean), ['Aproximación a '+first+': 40 %×10 · 60 %×6 · 80 %×3']);
+    return { n:i+1, t:String(d.nombre||'Día '+(i+1)).toUpperCase(), s:grp.slice(0,4).map(g => MUS_LABEL[g]).join(' · '), dur:'≈ '+(15 + ex.length*9)+' min', p:i===0,
+      obj:'Hoy trabajas '+grp.map(g => MUS_LABEL[g].toLowerCase()).join(', ')+'. Anota peso y reps y busca superar tus marcas de la semana anterior.',
+      wu,
+      k:[ex[0] ? ex[0][7] : 'Controla la bajada y anota cada serie.','Anota peso y reps y supéralos cada semana.','Deja entre 1 y 3 repeticiones en reserva según la semana.'],
+      fr:'La constancia gana a la motivación.', fin:String(d.finisher||''), ex };
+  }
+  function adoptRoutine(r, btn){
+    const hasData = Object.values(S.prog).some(w => w && Object.keys(w).length);
+    if (hasData && btn && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Esto reemplaza tu registro actual. Pulsa otra vez para confirmar'; return; }
+    S.prog = {}; S.over = {}; S.week = 1; S.day = 1;
+    setPlan({ nombre: String(r.nombre||'Rutina'), dias: (r.dias||[]).map((d,i) => toPlanDay(d,i,r)) });
+    persistAllClear(); renderAll();
+    $('#plan').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  function applyProfile(p){
+    G.dias = p.dias; G.nivel = p.nivel; G.weak = p.weak.slice();
+    const opt = ['pecho','espalda','hombro','cuadriceps','femoral','brazos'];
+    const first = p.weak.find(k => opt.includes(k)) || ({classic:'hombro', mens:'hombro', bajar:'cuadriceps', masa:'pecho'})[p.meta];
+    $('#gPrio').value = first; $('#gLes').value = p.les; $('#gMeta').value = p.meta;
+    document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(G[seg.dataset.k])===b.dataset.v))));
+    const r = localRoutine(opts()); r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla'));
+    renderRoutine(r); adoptRoutine(r, document.getElementById('qGo'));
+  }
+  renderQuiz();
+
+  // ---------- tips ----------
+  const TIPS = [
+    ['Técnica','Controla la bajada en 3 segundos: la fase excéntrica es la que más estímulo de crecimiento genera.'],
+    ['Progresión','Anota cada serie. Lo que no se mide no progresa: tu objetivo es superar la semana anterior en peso o reps.'],
+    ['Técnica','Haz una pausa de 1 segundo con el músculo estirado. Las posiciones de estiramiento son clave para la hipertrofia.'],
+    ['Nutrición','Come 2 g de proteína por kilo de peso, repartidos en 4–5 comidas de 35–50 g.'],
+    ['Recuperación','Duerme 7–9 horas. Con menos de 6 horas, quita el finisher de ese día.'],
+    ['Esfuerzo','La mayoría de las series van a RIR 1–2. Ir al fallo en todo acumula fatiga sin más crecimiento.'],
+    ['Calentamiento','Haz series de aproximación (40 %, 60 %, 80 %) antes del primer ejercicio pesado. No cuentan como series efectivas.'],
+    ['Nutrición','En volumen, sube 0,25–0,5 % de tu peso por semana. Si no subes en dos semanas, añade 150 kcal.'],
+    ['Técnica','En las elevaciones laterales, sube con el codo, no con la mano, y detente a la altura del hombro.'],
+    ['Recuperación','Camina 8–10 mil pasos al día: mejora la recuperación sin quitarle energía a tus piernas.'],
+    ['Progresión','Si te estancas dos semanas en un ejercicio, cambia el rango de repeticiones o usa la alternativa.'],
+    ['Suplementos','La creatina monohidrato (5 g al día) es el suplemento con más evidencia para ganar fuerza y masa.'],
+    ['Técnica','En los presses, retrae y deprime las escápulas antes de bajar el peso. Protege el hombro y carga más el pecho.'],
+    ['Descarga','La semana de descarga no es perder el tiempo: es cuando se consolida lo que construiste.'],
+    ['Esfuerzo','Descansa lo suficiente en los compuestos (2–3 min). Descansar poco te roba repeticiones de calidad.'],
+    ['Mentalidad','Las piernas no crecen en la zona cómoda. Profundidad completa en cada repetición.']
+  ];
+  let tipIdx = Math.floor(Date.now()/86400000) % TIPS.length;
+  function showTip(){ const [c,t] = TIPS[tipIdx]; $('#tipCat').textContent = 'Consejo del día · '+c; $('#tipTxt').textContent = t; }
+  $('#tipNext').addEventListener('click', () => { tipIdx = (tipIdx+1) % TIPS.length; showTip(); });
+  const tl = $('#tipList'); TIPS.slice(0,8).forEach(([c,t]) => { const d = el('div','panel tip'); d.append(el('small',null,c.toUpperCase()), el('p',null,t)); tl.append(d); });
+  showTip();
+
+  // initial example routine so the generator shows what it does
+  renderRoutine(Object.assign(localRoutine({dias:5,nivel:'intermedio',prio:'hombro',les:'ninguna'}), {nombre:'Ejemplo · 5 días, prioridad hombros', resumen:'Rutina de ejemplo. Cambia las opciones y pulsa "Generar rutina".'}));
 
   initStore();
 })();

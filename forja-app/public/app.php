@@ -12,7 +12,7 @@ $plan = [
     ], $p['dias']),
     'sem' => array_map(fn($w) => [$w['semana'], $w['fase'], $w['detalle'], $w['intensidad']], $p['progresion']),
 ];
-page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
+page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#tecnicas' => 'Técnicas']);
 ?>
 <main>
 <div class="hero-bg"><div class="wrap hero" id="inicio">
@@ -51,6 +51,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
       <div><div class="eyebrow">Plan semanal</div><h2>Entrena semana a semana</h2></div>
       <p class="mut">El campo de kg te muestra lo que levantaste en esa serie la semana anterior.</p>
     </div>
+    <div class="toolrow"><button type="button" class="btn" id="btnPrint">Exportar o imprimir PDF</button><span class="mut small">Imprime el día que tienes abierto: elige "Guardar como PDF".</span></div>
     <div class="weeks" id="weeks" role="group" aria-label="Semana"></div>
     <div class="panel phase" id="phase"></div>
     <div class="days" id="days" role="group" aria-label="Día"></div>
@@ -77,8 +78,63 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso']);
     </div>
   </div>
 </section>
+<section id="perfil">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="eyebrow">03 · Cuestionario</div><h2>Descubre tu perfil</h2></div>
+      <p class="mut">Seis preguntas. Calculamos tu nivel, tu estrategia y tus puntos a mejorar, y armamos tu rutina.</p>
+    </div>
+    <div class="panel quiz" id="quiz" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="generador">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="eyebrow">04 · Generador</div><h2>Crea una rutina nueva</h2></div>
+      <p class="mut">Elige días, nivel, músculo prioritario y lesiones. Cada ejercicio sale con músculo, series, RIR, tempo, descanso, técnica y alternativa.</p>
+    </div>
+    <div class="gen">
+      <form class="panel" id="genForm">
+        <div class="field"><span id="lblDias">Días por semana</span><div class="seg" role="group" aria-labelledby="lblDias" data-k="dias"><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button></div></div>
+        <div class="field"><span id="lblNivel">Nivel</span><div class="seg" role="group" aria-labelledby="lblNivel" data-k="nivel"><button type="button" data-v="principiante">Principiante</button><button type="button" data-v="intermedio">Intermedio</button><button type="button" data-v="avanzado">Avanzado</button></div></div>
+        <div class="field"><label for="gMeta">Objetivo</label><select id="gMeta"><option value="masa">Ganar masa</option><option value="bajar">Bajar de peso</option><option value="classic">Classic Physique</option><option value="mens">Men's Physique</option></select></div>
+        <div class="field"><label for="gPrio">Músculo prioritario</label>
+          <select id="gPrio"><option value="pecho">Pecho</option><option value="espalda">Espalda</option><option value="hombro">Hombros</option><option value="cuadriceps">Cuádriceps</option><option value="femoral">Femoral y glúteo</option><option value="brazos">Brazos</option></select></div>
+        <div class="field"><label for="gLes">Lesión o molestia</label>
+          <select id="gLes"><option value="ninguna">Ninguna</option><option value="rodilla">Rodilla</option><option value="hombro">Hombro</option><option value="lumbar">Zona lumbar</option></select></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn gold" type="submit" id="genLocal">Generar rutina</button>
+          <button class="btn" type="button" id="genAI" hidden>Pedir al coach IA</button>
+          <div class="status" id="genStatus" role="status"></div>
+        </div>
+      </form>
+      <div class="gen-out" id="genOut"></div>
+    </div>
+  </div>
+</section>
+
+<section id="tecnicas">
+  <div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Técnicas de intensidad</div><h2>Cómo usar cada una</h2></div><p class="mut">Elige una técnica en cualquier ejercicio desde "Ajustar". Úsalas con medida: una o dos por sesión, en el último ejercicio de cada músculo.</p></div>
+    <div class="techs" id="techList"></div>
+  </div>
+</section>
+
+<section id="tips">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="eyebrow">06 · Tips del coach</div><h2>Detalles que construyen físico</h2></div>
+    </div>
+    <div class="tips">
+      <div class="tip-day"><div class="eyebrow" id="tipCat">Consejo del día</div><p id="tipTxt"></p><button class="btn" type="button" id="tipNext">Otro consejo</button></div>
+      <div class="tip-list" id="tipList"></div>
+    </div>
+  </div>
+</section>
 </main>
+<div class="rest" id="restBar" hidden role="timer"><span>DESCANSO</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
 <script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
 <script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
-<script src="assets/app.js?v=2"></script>
+<script src="assets/app.js?v=3"></script>
 <?php page_end();

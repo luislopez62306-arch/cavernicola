@@ -20,13 +20,31 @@ csrf_check($_SERVER['HTTP_X_CSRF'] ?? null);
 $raw = file_get_contents('php://input');
 if (strlen($raw) > 200000) json_out(['error' => 'Datos demasiado grandes'], 413);
 $in = json_decode($raw, true);
-$semana = (int)($in['semana'] ?? 0);
+$semana = (int)($in['semana'] ?? -1);
 $sets = $in['sets'] ?? null;
-if ($semana < 1 || $semana > 6 || !is_array($sets)) json_out(['error' => 'Datos inválidos'], 422);
+if ($semana < 0 || $semana > 6) json_out(['error' => 'Datos inválidos'], 422);
+if ($semana === 0) {
+    // Semana 0 = tu rutina personalizada y tus ajustes (series, reps, técnica, alternativa)
+    $plan = $in['plan'] ?? null;
+    if (!is_array($plan)) json_out(['error' => 'Datos inválidos'], 422);
+    $custom = $plan['custom'] ?? null;
+    if ($custom !== null) {
+        if (!is_array($custom) || !isset($custom['dias']) || !is_array($custom['dias']) || count($custom['dias']) < 1 || count($custom['dias']) > 7) json_out(['error' => 'Rutina inválida'], 422);
+        foreach ($custom['dias'] as $d) {
+            if (!is_array($d) || !isset($d['ex']) || !is_array($d['ex']) || count($d['ex']) > 14) json_out(['error' => 'Rutina inválida'], 422);
+        }
+    }
+    $over = $plan['over'] ?? [];
+    if (!is_array($over)) json_out(['error' => 'Datos inválidos'], 422);
+    $sets = ['custom' => $custom, 'over' => (object)$over];
+    $json = json_encode($sets, JSON_UNESCAPED_UNICODE);
+    if (strlen($json) > 150000) json_out(['error' => 'Datos demasiado grandes'], 413);
+    $sets = null;
+} elseif (!is_array($sets)) json_out(['error' => 'Datos inválidos'], 422);
 
 // Limpia: claves "dia|ejercicio|serie" y valores {kg, r, ok} acotados
 $clean = [];
-foreach ($sets as $k => $v) {
+foreach (($sets ?? []) as $k => $v) {
     if (!is_string($k) || !preg_match('/^\d{1,2}\|\d{1,2}\|\d{1,2}$/', $k) || !is_array($v)) continue;
     $clean[$k] = [
         'kg' => mb_substr(preg_replace('/[^0-9.,]/', '', (string)($v['kg'] ?? '')), 0, 7),
@@ -34,7 +52,7 @@ foreach ($sets as $k => $v) {
         'ok' => !empty($v['ok']),
     ];
 }
-$json = json_encode((object)$clean, JSON_UNESCAPED_UNICODE);
+if ($semana > 0) $json = json_encode((object)$clean, JSON_UNESCAPED_UNICODE);
 $pdo = db();
 $st = $pdo->prepare('SELECT 1 FROM progreso WHERE usuario_id = ? AND semana = ?');
 $st->execute([$uid, $semana]);
