@@ -45,14 +45,18 @@ def run(cmd):
 
 def probe(path):
     out = run(["ffprobe", "-v", "error", "-show_entries",
-               "stream=codec_type,width,height,r_frame_rate:format=duration",
+               "stream=codec_type,width,height,r_frame_rate:stream_side_data=rotation:format=duration",
                "-of", "json", path])
     d = json.loads(out)
     v = next((s for s in d["streams"] if s["codec_type"] == "video"), None)
     if not v:
         sys.exit(f"{path} no tiene video")
     n, den = v["r_frame_rate"].split("/")
-    return {"w": int(v["width"]), "h": int(v["height"]),
+    w, h = int(v["width"]), int(v["height"])
+    rot = next((int(sd.get("rotation", 0) or 0) for sd in v.get("side_data_list", [])), 0)
+    if abs(rot) % 180 == 90:  # iPhone vertical: ffmpeg la gira al decodificar
+        w, h = h, w
+    return {"w": w, "h": h,
             "fps": float(n) / float(den or 1),
             "audio": any(s["codec_type"] == "audio" for s in d["streams"]),
             "dur": float(d["format"]["duration"])}
@@ -103,9 +107,9 @@ def render_pieza(seg, info, src_in, src_dur, vel, W, H, fps, out, enc):
         af = "aresample=48000,aformat=channel_layouts=stereo"
         if vel != 1:
             af = atempo_chain(vel) + "," + af
-        cmd += ["-af", af, "-map", "0:v", "-map", "0:a"]
+        cmd += ["-af", af, "-map", "0:v:0", "-map", "0:a:0"]
     else:
-        cmd += ["-map", "0:v", "-map", "1:a"]
+        cmd += ["-map", "0:v:0", "-map", "1:a"]
     cmd += ["-t", f"{out_dur:.3f}"] + enc + ["-c:a", "pcm_s16le", out]
     run(cmd)
     return out_dur
@@ -198,8 +202,10 @@ def main():
         if tl.get("titulo") and fuente:
             ti = tl["titulo"]
             ini, fin = ti.get("inicio", 1), ti.get("inicio", 1) + ti.get("dur", 2.5)
+            # que el título quepa en el 80 % del ancho (serif ≈ 0.55 em por carácter)
+            fst = min(fs, int(W * 0.8 / (0.55 * max(1, len(ti["texto"])))))
             vf.append(
-                f"drawtext=fontfile={fuente}:text='{esc(ti['texto'])}':fontsize={fs}:fontcolor=white:"
+                f"drawtext=fontfile={fuente}:text='{esc(ti['texto'])}':fontsize={fst}:fontcolor=white:"
                 f"x=(w-text_w)/2:y=(h-text_h)/2:shadowcolor=black@0.4:shadowx=2:shadowy=2:"
                 f"alpha='if(lt(t,{ini}),0,if(lt(t,{ini}+0.5),(t-{ini})/0.5,if(lt(t,{fin}-0.5),1,if(lt(t,{fin}),({fin}-t)/0.5,0))))'")
         ff = tl.get("fundido_final", 1.5)

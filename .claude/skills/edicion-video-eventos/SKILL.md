@@ -28,10 +28,10 @@ Si el usuario ya respondió algo, no lo repitas. Si falta algo no crítico, prop
 Nunca montes material sin revisarlo. Corre:
 
 ```bash
-bash scripts/analizar_tomas.sh <carpeta_de_clips> <carpeta_salida>
+python3 scripts/analizar_tomas.py <carpeta_de_clips> -o <carpeta_salida>
 ```
 
-Genera por clip: resolución/fps/duración, una hoja de contacto (fotogramas) y una métrica de tambaleo. Mira las hojas de contacto con Read (son imágenes) y clasifica cada clip:
+Genera por clip: resolución/fps/duración, hoja de contacto, tambaleo (separado del paneo intencional), segundo con más tambaleo, nitidez y exposición. Umbrales calibrados: tambaleo < 0.15 estable, 0.15–0.35 estabilizar, > 0.35 dudoso. Tomas de iPhone en trípode o gimbal dan ~0.00–0.07. Si un clip ya viene editado (con texto o cortes), detecta sus cortes con `ffmpeg -vf "select=gt(scene\,0.25),showinfo"` y usa solo los tramos limpios. Mira las hojas de contacto con Read (son imágenes) y clasifica cada clip:
 
 | Estado | Criterio | Acción |
 |---|---|---|
