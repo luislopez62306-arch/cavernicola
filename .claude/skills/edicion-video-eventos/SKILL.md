@@ -65,7 +65,8 @@ El estándar de calidad son los reels de `references/referencias-reels.md`. Lée
 
    Dile al usuario cuál propones y por qué.
 2. **Entrega el timeline segundo a segundo antes de renderizar.** Para cada bloque indica tiempo, clips elegidos (de los que pasaron la revisión), velocidad, B/N o color, y audio (música o audio real). Si faltan tomas clave para la fórmula (clímax con confeti o chispas, reacción, detalles macro), avísalo y adapta la fórmula.
-3. **No pegues clips enteros uno tras otro: eso es un slideshow, no un reel.** Antes de escribir el timeline, verifica:
+3. **Primero decide la intensidad con el usuario/referencias: delicado o enérgico.** Las referencias de este usuario (yoyos, Gaby Ramos, Photoray) son **elegantes y delicadas**: cortes limpios de 1–2 s (1–2 beats a ~72 bpm), push-in suave (`empuje` ≤ 0.06), una rampa suave (≈0.85–1.4x, no 4x), B/N editorial, grade suave, música tranquila o balada, sin flashes. El modo enérgico (cortes de medio beat, `flash`, rampas fuertes) es solo para fiesta o beat drop (fórmula C) y solo si el usuario lo pide. Ante la duda, delicado.
+4. **No pegues clips enteros uno tras otro: eso es un slideshow, no un reel.** Antes de escribir el timeline, verifica:
    - Los planos duran 0.5–2 beats (`"beats": 0.5` es medio beat), salvo el hero shot y el cierre.
    - Alterna la energía: ráfagas de medios beats → rampa → respiro (B/N o hero de 1.5–2 beats) → otra ráfaga → cierre. Nunca dos bloques seguidos con el mismo ritmo.
    - El título va sobre el último plano antes del fundido, no encima del fundido.
@@ -76,19 +77,19 @@ El estándar de calidad son los reels de `references/referencias-reels.md`. Lée
    - Hay un hero shot con persona.
 
    Si un clip es largo, úsalo varias veces con distintos `in`, `zoom` y encuadre.
-4. **Aplica las reglas de oficio:**
+5. **Aplica las reglas de oficio:**
    - B/N solo con intención.
    - Detalles táctiles en los primeros 10 s.
    - 2–4 s de audio real.
    - Speed ramps en los recorridos.
    - Clímax en cámara lenta.
    - Tipografía mínima y logo solo al final.
-5. **Si el usuario manda otras referencias,** analízalas con el mismo método: tabla, desglose por segundos y rasgo distintivo. Añádelas a ese archivo.
-6. **Color y audio:**
+6. **Si el usuario manda otras referencias,** analízalas con el mismo método: tabla, desglose por segundos y rasgo distintivo. Añádelas a ese archivo.
+7. **Color y audio:**
    - Un solo look de color para todo el video, con piel natural.
    - Voces audibles bajo la música (ducking).
    - Audio normalizado: alrededor de -14 LUFS para redes, -16 a -18 LUFS para entregas largas.
-7. **Edición completa:** usa bloques cronológicos según `references/formatos.md`, aplicando las mismas reglas de calidad.
+8. **Edición completa:** usa bloques cronológicos según `references/formatos.md`, aplicando las mismas reglas de calidad.
 
 **Render (ver `references/timeline.md`):**
 1. `python3 scripts/beats.py cancion.mp3 -o beats.json` da el tempo, los beats, el `drop` y el `climax`. Elige `musica_inicio` para que el drop o el clímax caiga donde lo pide la fórmula.
