@@ -66,7 +66,9 @@ El estándar de calidad son los reels de `references/referencias-reels.md`. Lée
    Dile al usuario cuál propones y por qué.
 2. **Entrega el timeline segundo a segundo antes de renderizar.** Para cada bloque indica tiempo, clips elegidos (de los que pasaron la revisión), velocidad, B/N o color, y audio (música o audio real). Si faltan tomas clave para la fórmula (clímax con confeti o chispas, reacción, detalles macro), avísalo y adapta la fórmula.
 3. **No pegues clips enteros uno tras otro: eso es un slideshow, no un reel.** Antes de escribir el timeline, verifica:
-   - Los planos duran 1–2 beats (0.5–1.3 s), salvo el hero shot y el cierre.
+   - Los planos duran 0.5–2 beats (`"beats": 0.5` es medio beat), salvo el hero shot y el cierre.
+   - Alterna la energía: ráfagas de medios beats → rampa → respiro (B/N o hero de 1.5–2 beats) → otra ráfaga → cierre. Nunca dos bloques seguidos con el mismo ritmo.
+   - El título va sobre el último plano antes del fundido, no encima del fundido.
    - Hay al menos 3 macro detalles en los primeros 5 s. Si no hay tomas de detalle y el material es 4K, sácalas con acercamientos de `zoom` 2–3 y `encuadre_x/y` sobre el objeto (pastel, flores, papelería, argollas).
    - Hay al menos una rampa fuerte (3x o más que frena en el detalle).
    - Hay un plano en B/N intencional.

@@ -116,21 +116,24 @@ def render_pieza(seg, info, src_in, src_dur, vel, W, H, fps, out, enc):
 
 
 def duraciones_al_beat(segs, beats, offset):
-    """Convierte 'beats': n en duraciones que caen exactamente en beats de la música."""
+    """Convierte 'beats': n (admite 0.5, 1.5…) en duraciones que caen exactas en la rejilla de medios beats."""
     bs = [b - offset for b in beats if b - offset >= 0]
+    grid = []
+    for a0, b0 in zip(bs, bs[1:]):
+        grid += [a0, (a0 + b0) / 2]
+    grid.append(bs[-1])
     t, idx = 0.0, 0
     for s in segs:
         if "beats" in s:
-            # avanzar al beat más cercano al tiempo actual
-            while idx < len(bs) - 1 and bs[idx] < t - 0.05:
+            while idx < len(grid) - 1 and grid[idx] < t - 0.05:
                 idx += 1
-            fin = idx + int(s["beats"])
-            if fin < len(bs):
-                s["_dur"] = max(0.2, bs[fin] - t)
+            fin = idx + max(1, int(round(float(s["beats"]) * 2)))
+            if fin < len(grid):
+                s["_dur"] = max(0.15, grid[fin] - t)
                 idx = fin
             else:
                 periodo = (bs[-1] - bs[0]) / max(1, len(bs) - 1)
-                s["_dur"] = s["beats"] * periodo
+                s["_dur"] = float(s["beats"]) * periodo
         t += s.get("_dur", s.get("dur", 0)) if "rampa" not in s else sum(d / v for d, v in s["rampa"])
 
 
