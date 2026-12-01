@@ -11,7 +11,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <title><?= e($title) ?> · <?= $name ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <nav class="nav" aria-label="Principal">
@@ -79,3 +79,37 @@ function render_rutina(array $r): void {
         </ul></div>
     <?php endif;
 }
+
+/** Pantalla de acceso dividida: lado de marca + formulario. */
+function auth_open(string $eyebrow, string $titulo, string $sub): void {
+    ?>
+<main class="auth2">
+  <aside class="auth-brand" aria-hidden="true">
+    <div class="ghost">FORJA</div>
+    <div class="ab-body">
+      <div class="eyebrow">6 semanas · método</div>
+      <h2>Cada serie<br><span>cuenta.</span></h2>
+      <ul>
+        <li>Calentamiento antes de cada día</li>
+        <li>Progresión semanal: reps, series y variantes</li>
+        <li>Tu registro guardado en tu cuenta</li>
+      </ul>
+    </div>
+  </aside>
+  <section class="auth-form">
+    <div class="eyebrow"><?= e($eyebrow) ?></div>
+    <h1><?= e($titulo) ?></h1>
+    <p class="mut"><?= e($sub) ?></p>
+<?php
+}
+function auth_close(): void { ?>
+  </section>
+</main>
+<script>
+document.querySelectorAll('[data-eye]').forEach(function(b){
+  b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);var h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'Ocultar':'Ver';b.setAttribute('aria-pressed',h);});
+});
+var pw=document.getElementById('password'),m=document.getElementById('meter');
+if(pw&&m&&pw.autocomplete==='new-password'){pw.addEventListener('input',function(){var v=pw.value,sc=0;if(v.length>=8)sc++;if(v.length>=12)sc++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))sc++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))sc++;m.dataset.s=v?Math.max(1,sc):0;m.nextElementSibling.textContent=['','Débil','Aceptable','Buena','Fuerte'][v?Math.max(1,sc):0];});}
+</script>
+<?php }

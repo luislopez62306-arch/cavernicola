@@ -6,7 +6,7 @@ $p = plan_data();
 $dia1 = $p['dias'][0];
 $nEj = array_sum(array_map(fn($d) => count($d['ejercicios']), $p['dias']));
 $nSeries = array_sum(array_map(fn($d) => array_sum(array_column($d['ejercicios'], 'series')), $p['dias']));
-page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funciones' => 'Funciones', '#metodo' => 'Método', '#precios' => 'Precios']);
+page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funciones' => 'Funciones', '#metodo' => 'Método', '#objetivos' => 'Objetivos', '#precios' => 'Precios']);
 ?>
 <main>
 <div class="hero-bg">
@@ -84,6 +84,30 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
       <div><div class="k">3-1-1</div><h3>Tempo</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza.</p></div>
       <div><div class="k">+5%</div><h3>Doble progresión</h3><p>Cuando completas todas las series en el tope del rango, subes 2,5–5 % de peso.</p></div>
       <div><div class="k">7×</div><h3>Finisher FST-7</h3><p>Siete series con 30–45 s de descanso en el músculo prioritario, desde la semana 2.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="objetivos">
+  <div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Objetivos</div><h2>Un plan para tu físico</h2></div><p>Responde un cuestionario corto y el generador ajusta el plan.</p></div>
+    <div class="goals">
+      <div class="goal"><b>01</b><h3>Ganar masa</h3><p>Volumen alto y progresión de cargas para crecer.</p></div>
+      <div class="goal"><b>02</b><h3>Bajar de peso</h3><p>Fuerza para conservar músculo más trabajo metabólico.</p></div>
+      <div class="goal"><b>03</b><h3>Classic Physique</h3><p>Hombros, espalda y piernas con cintura corta y simetría.</p></div>
+      <div class="goal"><b>04</b><h3>Men's Physique</h3><p>Énfasis en parte alta: hombro, espalda, pecho y brazos.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Preguntas</div><h2>Lo que suelen preguntar</h2></div></div>
+    <div class="faq">
+      <details><summary>¿Necesito pagar para empezar?</summary><p>No. La cuenta gratis incluye el plan de 6 semanas, el registro de series y varias rutinas generadas al mes.</p></details>
+      <details><summary>¿Mis datos están protegidos?</summary><p>Tu contraseña se guarda cifrada (no se puede leer) y solo tú ves tu progreso al entrar con tu cuenta.</p></details>
+      <details><summary>¿Qué cambia cada semana?</summary><p>Las repeticiones, las series y el RIR avanzan; en las semanas 4 y 5 aparecen variantes, series extra y ejercicios añadidos; la semana 6 es de descarga.</p></details>
+      <details><summary>¿Sirve si tengo una lesión?</summary><p>El generador cambia los ejercicios que cargan la zona molesta. No sustituye a un profesional de la salud.</p></details>
     </div>
   </div>
 </section>
