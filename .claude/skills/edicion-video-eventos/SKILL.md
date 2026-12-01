@@ -79,7 +79,13 @@ El estándar de calidad son los reels de `references/referencias-reels.md`. Lée
    - Audio normalizado: alrededor de -14 LUFS para redes, -16 a -18 LUFS para entregas largas.
 6. **Edición completa:** usa bloques cronológicos según `references/formatos.md`, aplicando las mismas reglas de calidad.
 
-**Herramientas:** ffmpeg para cortes, velocidad, B/N, concatenación y exportación. Si algo no se puede renderizar bien aquí (speed ramps finos, humo o efectos), entrega el timeline y la lista de cortes (EDL) para CapCut, DaVinci o Premiere, y dilo claramente.
+**Render (ver `references/timeline.md`):**
+1. `python3 scripts/beats.py cancion.mp3 -o beats.json` da el tempo, los beats, el `drop` y el `climax`. Elige `musica_inicio` para que el drop o el clímax caiga donde lo pide la fórmula.
+2. Escribe `timeline.json` a partir del timeline aprobado. Usa `beats` en lugar de `dur` para que cada corte caiga exacto en el beat, y `downbeats` para los cortes fuertes.
+3. `python3 scripts/render.py timeline.json --preview` genera un preview rápido en 540p. Revísalo con una hoja de contacto (fotogramas) y atiende los AVISOS: cámara lenta entrecortada, clip corto o baja resolución.
+4. Con la aprobación del usuario, renderiza sin `--preview` para el máster en 1080p.
+
+El script hace cortes, velocidad, speed ramps por tramos, blanco y negro, reencuadre a vertical, audio real con ducking, título, crédito y normalización a -14 LUFS. Lo que no hace bien (rampas en curva suave, efectos), entrégalo como timeline para CapCut, DaVinci o Premiere, y dilo claramente.
 
 ## Paso 5 — Entregar y pulir
 
