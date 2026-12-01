@@ -11,6 +11,9 @@ return [
     'app_name' => 'Forja Hipertrofia',
     'app_url'  => 'https://tudominio.com',
 
+    // Correo desde el que salen los enlaces de recuperación de contraseña
+    'mail_from' => 'no-responder@tudominio.com',
+
     // Límite de rutinas generadas por mes en el plan gratis (0 = sin límite)
     'free_monthly_routines' => 3,
 

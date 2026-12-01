@@ -28,3 +28,13 @@ CREATE TABLE IF NOT EXISTS rutinas (
   INDEX idx_rut_usuario (usuario_id, creado),
   CONSTRAINT fk_rut_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reset_tokens (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expira DATETIME NOT NULL,
+  usado TINYINT(1) NOT NULL DEFAULT 0,
+  INDEX idx_reset_hash (token_hash),
+  CONSTRAINT fk_reset_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

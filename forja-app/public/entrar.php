@@ -33,6 +33,7 @@ page_start('Entrar');
     <div class="field"><label for="email">Correo</label><input class="input" id="email" name="email" type="email" autocomplete="email" required value="<?= e($email) ?>"></div>
     <div class="field"><label for="password">Contraseña</label><div class="pw"><input class="input" id="password" name="password" type="password" autocomplete="current-password" required><button type="button" data-eye="password" aria-pressed="false">Ver</button></div></div>
     <button class="btn gold" type="submit">Entrar</button>
+    <p class="small mut"><a href="olvide.php">¿Olvidaste tu contraseña?</a></p>
     <p class="small mut">¿No tienes cuenta? <a href="registro.php">Créala gratis</a>.</p>
   </form>
 <?php auth_close(); page_end();

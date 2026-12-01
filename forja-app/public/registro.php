@@ -37,6 +37,7 @@ page_start('Crear cuenta');
     <div class="field"><label for="password">Contraseña (mínimo 8 caracteres)</label><div class="pw"><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-eye="password" aria-pressed="false">Ver</button></div>
       <div class="meter" id="meter" data-s="0"><i></i><i></i><i></i><i></i></div><small class="mut"></small></div>
     <div class="field"><label for="password2">Repite la contraseña</label><input class="input" id="password2" name="password2" type="password" autocomplete="new-password" required></div>
+    <p class="small mut">Al crear tu cuenta aceptas los <a href="terminos.php">Términos</a> y la <a href="privacidad.php">Política de privacidad</a>.</p>
     <button class="btn gold" type="submit">Crear cuenta</button>
     <p class="small mut">¿Ya tienes cuenta? <a href="entrar.php">Entra aquí</a>.</p>
   </form>
