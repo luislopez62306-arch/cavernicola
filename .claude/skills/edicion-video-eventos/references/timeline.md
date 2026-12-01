@@ -27,13 +27,14 @@ python3 scripts/render.py timeline.json             # máster 1080p
 | `lufs` | -14 | -14 redes; -16 entregas largas |
 | `titulo` | — | `{"texto":"Juliana + Jonathan","inicio":2,"dur":2.5}` serif fina, centrado, con fundido |
 | `credito` | — | se agrega una cola negra de 2.5 s con el texto espaciado |
+| `grade` | — | filtro ffmpeg global de color, ej. `"eq=contrast=1.08:saturation=1.12,colorbalance=rs=0.03:bs=-0.03"` (cálido) |
 | `fundido_final` | 1.5 | fundido de música al final |
 
 ## Campos por segmento
 | Campo | Uso |
 |---|---|
 | `clip`, `in` | archivo y segundo de entrada |
-| `dur` **o** `beats` **o** `rampa` | duración en segundos de salida, en beats (corta exacto al beat) o speed ramp |
+| `dur` **o** `beats` **o** `rampa` | duración en segundos, en beats (admite 0.5, 1, 1.5…; corta exacto a la rejilla de medios beats) o speed ramp |
 | `vel` | 0.4 = cámara lenta, 2 = rápido. Avisa si el clip no tiene fps suficientes |
 | `interpolar` | true = crea fotogramas intermedios para la cámara lenta (lento de procesar, puede deformar) |
 | `rampa` | `[[seg_fuente, vel], ...]`, ej. `[[0.8,3],[1.2,0.4]]` = acelera y luego frena en el detalle |
@@ -41,6 +42,8 @@ python3 scripts/render.py timeline.json             # máster 1080p
 | `color` | filtro ffmpeg libre, ej. `"eq=saturation=1.1:gamma=0.97"` |
 | `encuadre_x`, `encuadre_y` | 0–1, posición del recorte al pasar de 16:9 a 9:16 (0 = izquierda). Pon la cara en el centro |
 | `zoom` | 1.1 = acercar 10 % (también disimula bordes de estabilización) |
+| `empuje` | 0.12 = push-in suave (+12 % de zoom durante el plano). Da vida a planos estáticos y a los macros |
+| `flash` | true = destello blanco de 0.12 s al entrar. Úsalo en el golpe fuerte (drop, cambio de bloque), no en todos |
 | `audio_real` | conserva el audio del clip (votos, aplausos) y baja la música |
 
 ## Ejemplo: fórmula B (XV showcase, ~20 s, 9:16)

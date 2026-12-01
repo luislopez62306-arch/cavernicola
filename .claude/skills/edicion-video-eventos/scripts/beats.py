@@ -83,6 +83,26 @@ def seguir_beats(env, period, tightness=100):
     return np.array(beats[::-1])
 
 
+def afinar_ataque(y, beats, periodo):
+    """Ajusta cada beat al ataque real (mayor subida de energía en ventanas de ~6 ms)
+    dentro de ±30 % del periodo. Corrige el sesgo del flujo espectral con graves y build-ups."""
+    h = 128
+    n = len(y) // h
+    rms = np.sqrt((y[:n * h].reshape(n, h) ** 2).mean(axis=1))
+    rms = np.convolve(rms, np.ones(3) / 3, mode="same")
+    subida = np.maximum(0, np.diff(rms, prepend=rms[0]))
+    r = int(periodo * 0.3 * SR / h)
+    out = []
+    for t in beats:
+        c = int(t * SR / h)
+        a, b = max(0, c - r), min(n, c + r + 1)
+        if b - a < 3 or subida[a:b].max() < 1e-4:
+            out.append(t)
+            continue
+        out.append((a + int(np.argmax(subida[a:b]))) * h / SR)
+    return out
+
+
 def energia_por_segundo(y):
     s = len(y) // SR
     rms = np.array([np.sqrt(np.mean(y[i * SR:(i + 1) * SR] ** 2)) for i in range(s)])
@@ -124,7 +144,8 @@ def main():
     r = max(1, period // 4)
     bf = np.array([max(0, b - r) + int(np.argmax(env[max(0, b - r):b + r + 1])) for b in bf])
     # el centro de la ventana FFT marca el instante real del golpe
-    beats = [round(float((b * HOP + 1024) / SR), 3) for b in bf]
+    beats = [float((b * HOP + 1024) / SR) for b in bf]
+    beats = [round(t, 3) for t in afinar_ataque(y, beats, period * HOP / SR)]
     # downbeat: fase de 4 con más energía de onset
     fuerza = [env[bf[k::4]].sum() for k in range(4)] if len(bf) >= 8 else [1, 0, 0, 0]
     fase = int(np.argmax(fuerza))

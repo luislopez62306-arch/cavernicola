@@ -86,8 +86,14 @@ def filtro_video(seg, info, W, H, fps, vel):
         f"crop='min(iw,ih*{W}/{H})/{zoom}':'min(ih,iw*{H}/{W})/{zoom}':"
         f"'(iw-ow)*{ex}':'(ih-oh)*{ey}'")
     f.append(f"scale={W}:{H}:flags=lanczos,setsar=1")
+    emp = seg.get("empuje")
+    if emp:  # push-in suave: crece hasta +emp (ej. 0.15 = 15 %) durante el plano
+        D = max(0.2, seg.get("_dur", seg.get("dur", 1.0)))
+        f.append(f"scale=w='trunc({W}*(1+{emp}*min(t,{D})/{D})/2)*2':h=-2:eval=frame:flags=bilinear,crop={W}:{H}")
     if seg.get("bn"):
         f.append("hue=s=0,eq=contrast=1.15:brightness=-0.02")
+    if seg.get("flash"):
+        f.append("fade=t=in:st=0:d=0.12:color=white")
     if seg.get("color"):
         f.append(seg["color"])  # filtro ffmpeg libre, ej. "eq=saturation=1.1"
     f.append(f"fps={fps},format=yuv420p")
@@ -226,6 +232,8 @@ def main():
                 f"alpha='min(1,(t-{ci:.2f})/0.6)'")
         elif ff:
             vf.append(f"fade=t=out:st={max(0,total-ff):.2f}:d={ff}")
+        if tl.get("grade"):
+            vf.insert(0, tl["grade"])
         vf.append("fade=t=in:st=0:d=0.3")
 
         # ---- audio: música con ducking bajo audio real + normalización
