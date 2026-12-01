@@ -136,5 +136,5 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 <div class="rest" id="restBar" hidden role="timer"><span>DESCANSO</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
 <script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
 <script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
-<script src="assets/app.js?v=3"></script>
+<script src="assets/app.js?v=4"></script>
 <?php page_end();

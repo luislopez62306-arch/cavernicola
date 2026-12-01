@@ -263,21 +263,22 @@
       card.append(top, rx);
       if (X.vr) { const vb = el('div','variant'); [['ANTES',X.vr.from],['AHORA',X.vr.to],['POR QUÉ',X.vr.why]].forEach(([k,v]) => { const r = el('div','vrow'); r.append(el('b',null,k), el('span',null,v)); vb.append(r); }); card.append(vb); }
       const ed = el('div','edit'); ed.append(el('span',null,'AJUSTAR'));
-      const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {};
+      const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {}; const sug = !!bs[10] && S.week > 1 && !isDeload(S.week);
+      const tkey = ovr.tech ? (ovr.tech === 'none' ? '' : ovr.tech) : (sug ? bs[10] : '');
       const mkF = (lab, ph, val, cb, w) => { const l = el('label'); l.append(el('span',null,lab)); const inp = el('input'); inp.value = val || ''; inp.placeholder = ph; inp.inputMode = w; inp.setAttribute('aria-label', name+': '+lab); inp.addEventListener('change', () => cb(inp.value.trim())); l.append(inp); return l; };
       const setOv = (patch) => { const k = d.n+'|'+i, o = Object.assign({}, S.over[k] || {}, patch); if (!o.n) delete o.n; if (!o.reps) delete o.reps; if (!o.swap) delete o.swap; if (!o.tech) delete o.tech; if (o.n || o.reps || o.swap || o.tech) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
       if (i < d.ex.length) {
         ed.append(mkF('Series', String(bs[2]), ovr.n, v => { const n = parseInt(v,10); setOv({ n: n >= 1 && n <= 10 ? n : 0 }); }, 'numeric'),
                   mkF('Reps', String(bs[3]), ovr.reps, v => setOv({ reps: v.slice(0,12) }), 'text'));
-        const sel = el('select'); sel.setAttribute('aria-label', name+': técnica de intensidad'); const o0 = el('option',null,'Sin técnica'); o0.value=''; sel.append(o0);
-        TECH_ORDER.forEach(k => { const o = el('option',null,TECH[k][0]); o.value = k; if (ovr.tech === k) o.selected = true; sel.append(o); });
-        sel.addEventListener('change', () => setOv({ tech: sel.value }));
+        const sel = el('select'); sel.setAttribute('aria-label', name+': técnica de intensidad'); const o0 = el('option',null,'Sin técnica'); o0.value=''; if (ovr.tech === 'none') o0.selected = true; sel.append(o0);
+        TECH_ORDER.forEach(k => { const o = el('option',null,TECH[k][0]); o.value = k; if ((ovr.tech || (sug ? bs[10] : '')) === k) o.selected = true; sel.append(o); });
+        sel.addEventListener('change', () => setOv({ tech: sel.value || 'none' }));
         const tl = el('label'); tl.append(el('span',null,'Técnica'), sel); ed.append(tl);
         if (bs[8] && bs[8] !== '—') { const sb = el('button','link', ovr.swap ? 'Volver al ejercicio original' : 'Cambiar por la alternativa'); sb.type='button'; sb.addEventListener('click', () => setOv({ swap: !ovr.swap })); ed.append(sb); }
         if (ovr.n || ovr.reps || ovr.swap || ovr.tech) { const rb = el('button','link','Restaurar todo'); rb.type='button'; rb.addEventListener('click', () => { delete S.over[d.n+'|'+i]; persistPlan(); renderAll(); }); ed.append(rb); }
         card.append(ed);
       }
-      if (ovr.tech && TECH[ovr.tech]) { const tb = el('div','tech'); tb.append(el('b',null,'TÉCNICA · '+TECH[ovr.tech][0].toUpperCase()), el('span',null,TECH[ovr.tech][2])); card.append(tb); }
+      if (tkey && TECH[tkey]) { const tb = el('div','tech'); tb.append(el('b',null,'TÉCNICA · '+TECH[tkey][0].toUpperCase()+(ovr.tech ? '' : ' (SUGERIDA)')), el('span',null,TECH[tkey][2])); card.append(tb); }
       { const sp = exSpark(d.n, i); if (sp) card.append(sp); }
       card.append(tcx); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, sets);
       list.append(card);
@@ -420,9 +421,11 @@
   const WEAK_LABEL = { pecho:'Pecho', espalda:'Espalda', hombro:'Hombros', brazos:'Brazos', cuadriceps:'Cuádriceps', femoral:'Femoral y glúteo', pantorrilla:'Pantorrillas', abs:'Abdomen' };
 
   function rx(type, lvl, meta){
-    const base = { c:{s:4,r:'6–8',rir:'1–2',t:'3-1-1',d:'2,5–3 min'}, a:{s:3,r:'8–12',rir:'1',t:'3-1-1',d:'2 min'}, i:{s:3,r:'12–15',rir:'0–1',t:'2-1-1',d:'60 s'} }[type];
+    const base = { c:{s:4,r:'6–10',rir:'0–1',t:'3-1-1',d:'3 min'}, a:{s:4,r:'8–12',rir:'0–1',t:'3-1-1',d:'2 min'}, i:{s:4,r:'12–15',rir:'0',t:'2-1-1',d:'60–90 s'} }[type];
     const o = Object.assign({}, base);
-    if (lvl==='principiante'){ o.s = Math.max(2,o.s-1); o.rir = type==='i' ? '1–2' : '2–3'; }
+    if (lvl==='principiante'){ o.s = type==='i' ? 3 : 3; o.rir = type==='i' ? '1–2' : '2–3'; o.d = type==='c' ? '2,5 min' : type==='a' ? '2 min' : '60 s'; }
+    if (lvl==='avanzado' && type!=='i') o.s = 5;
+    if (lvl==='intermedio' && type==='a') o.s = 3;
     if (meta==='bajar'){ o.d = type==='c' ? '2 min' : type==='a' ? '90 s' : '45 s'; if (type==='a') o.r = '10–14'; if (type==='i') o.r = '15–20'; }
     return o;
   }
@@ -437,13 +440,14 @@
       const ex = [];
       order.forEach(m => {
         const big = ['pecho','espalda','cuadriceps','femoral'].includes(m), isP = prios.includes(m);
-        let slots = big ? (isP ? ['c','a','i'] : ['c','a']) : (isP ? ['c','i','i'] : ['i']);
-        if (m==='hombro' && !isP) slots.splice(0,1,'i');
+        let slots = big ? (isP ? ['c','c','a','i'] : ['c','a']) : (isP ? ['c','a','i','i'] : (m==='hombro' ? ['i','i'] : ['i']));
+        if (opts.nivel==='principiante') slots = big ? (isP ? ['c','a','i'] : ['c','a']) : (isP ? ['c','i','i'] : ['i']);
+        if (m==='pantorrilla') slots = ['i','i'];
         if (meta==='mens' && LEGS.includes(m) && !isP && !weakM.includes(m)) slots = m==='pantorrilla' ? [] : ['c'];
         if (meta==='classic' && m==='pantorrilla') slots = ['i','i'];
-        slots.forEach(t => { let x = pick(m, [t]); const sw = (SWAP[opts.les]||{})[x[0]]; if (sw) x = sw; ex.push(mk(x, rx(x[2], opts.nivel, meta))); });
+        slots.forEach(t => { let x = pick(m, [t]); const sw = (SWAP[opts.les]||{})[x[0]]; if (sw) x = sw; if (ex.some(e => e.nombre === x[0])) return; ex.push(mk(x, rx(x[2], opts.nivel, meta), {m, tp:x[2]})); });
       });
-      const main = ex.slice(0, opts.dias<=3 ? 8 : 7);
+      const main = ex.slice(0, opts.nivel==='principiante' ? (opts.dias<=3 ? 8 : 7) : (opts.nivel==='avanzado' ? (opts.dias<=3 ? 10 : 9) : (opts.dias<=3 ? 9 : 8)));
       // puntos a mejorar: un ejercicio extra por músculo débil en los días donde se entrena
       weakM.forEach(m => { if (m !== 'abs' && muscles.includes(m) && !prios.includes(m) && POOL[m]) {
         const free = POOL[m].filter(x => !main.some(e => e.nombre === x[0])); const x0 = free.find(y => y[2]==='i') || free[0];
@@ -452,13 +456,17 @@
         used.abs = (used.abs||0) + 1; const x = POOL.abs[used.abs % POOL.abs.length];
         main.push(mk(x, {s:3, r:'12–20', rir:'1', t:'2-1-2', d:'45 s'}, {mejora: weakM.includes('abs')}));
       }
+      if (opts.nivel !== 'principiante') {
+        const seq = meta==='bajar' ? ['ss','drop','rp'] : ['drop','rp','parc'], seen = {}; let q = di;
+        for (let k = main.length-1; k >= 0; k--) { const e = main[k]; if (!e.m || seen[e.m] || e.tp==='c') continue; seen[e.m] = 1; e.tech = seq[q++ % seq.length]; }
+      }
       const pm = order.find(m => prios.includes(m));
       let finisher = '';
       if (meta==='bajar') finisher = /pierna/i.test(nombre) ? 'Cierra con 10 min de bici suave para soltar las piernas.' : 'Cardio de cierre: 15–20 min de caminadora inclinada (6–7 km/h, 8–10 %) o 8 rondas de 30 s fuerte y 60 s suave.';
       else if (pm && opts.nivel !== 'principiante') { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso. Desde la semana 2.'; }
       return { nombre, ejercicios: main, finisher };
     });
-    const notas = ['Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 %.','Semana 1 con RIR 2–3; descarga cada 5–6 semanas con la mitad de las series.'].concat(META[meta].notas);
+    const notas = [opts.nivel==='principiante' ? 'Rutina de inicio: 3 series por ejercicio, a 2–3 repeticiones del fallo.' : 'Rutina exigente de máxima hipertrofia: 4–5 series por ejercicio, cerca del fallo (RIR 0–1) y técnicas de intensidad sugeridas en el último ejercicio de cada músculo desde la semana 2.','Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 %.','Semana 1 con RIR 2–3; descarga cada 5–6 semanas con la mitad de las series.'].concat(META[meta].notas);
     if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): cada uno suma un ejercicio extra de 3 series en sus días, marcado como MEJORA.');
     if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':'el '+opts.les === 'el rodilla' ? 'la rodilla' : opts.les)+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
     const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
@@ -574,12 +582,12 @@
     nav.append(redo, go); box.append(nav);
   }
   function toPlanDay(d, i, r){
-    const ex = (d.ejercicios||[]).map(x => [String(x.nombre), String(x.musculo), Math.max(1, Math.min(10, parseInt(x.series,10)||3)), String(x.reps), String(x.rir), String(x.tempo), String(x.descanso), String(x.tecnica||''), String(x.alternativa||'—'), x.mejora ? 1 : 0]);
+    const ex = (d.ejercicios||[]).map(x => [String(x.nombre), String(x.musculo), Math.max(1, Math.min(10, parseInt(x.series,10)||3)), String(x.reps), String(x.rir), String(x.tempo), String(x.descanso), String(x.tecnica||''), String(x.alternativa||'—'), x.mejora ? 1 : 0, x.tech || '']);
     const first = ex[0] ? ex[0][0].toLowerCase() : 'el primer ejercicio';
     const grp = []; ex.forEach(x => { const m = x[1].toLowerCase(); MUS_KEYS.forEach(([k,g]) => { if (m.includes(k) && !grp.includes(g)) grp.push(g); }); });
     const WU = { pecho:'Aperturas con banda y 2×10 flexiones lentas', hombro:'Rotaciones externas con banda 2×15 y face pull ligero', dorsal:'Jalón ligero 2×12 con retracción de escápulas', trapecio:'Encogimientos sin peso y retracciones escapulares', biceps:'Curl ligero 1×15', triceps:'Extensión ligera de tríceps 1×15', cuadriceps:'Sentadilla con peso corporal 2×12 y movilidad de cadera', femoral:'Buenos días con barra vacía 2×12', gluteo:'Puente de glúteo 2×15', pantorrilla:'Elevaciones de talón 2×15', abs:'Plancha 2×30 s' };
     const wu = ['5 min de cardio suave'].concat(grp.slice(0,3).map(g => WU[g]).filter(Boolean), ['Aproximación a '+first+': 40 %×10 · 60 %×6 · 80 %×3']);
-    return { n:i+1, t:String(d.nombre||'Día '+(i+1)).toUpperCase(), s:grp.slice(0,4).map(g => MUS_LABEL[g]).join(' · '), dur:'≈ '+(15 + ex.length*9)+' min', p:i===0,
+    return { n:i+1, t:String(d.nombre||'Día '+(i+1)).toUpperCase(), s:grp.slice(0,4).map(g => MUS_LABEL[g]).join(' · '), dur:'≈ '+(15 + Math.round(ex.reduce((a,x) => a + x[2], 0)*3.2))+' min', p:i===0,
       obj:'Hoy trabajas '+grp.map(g => MUS_LABEL[g].toLowerCase()).join(', ')+'. Anota peso y reps y busca superar tus marcas de la semana anterior.',
       wu,
       k:[ex[0] ? ex[0][7] : 'Controla la bajada y anota cada serie.','Anota peso y reps y supéralos cada semana.','Deja entre 1 y 3 repeticiones en reserva según la semana.'],

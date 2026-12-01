@@ -95,8 +95,10 @@ function gen_params(array $in): array {
 }
 
 function gen_rx(string $tipo, string $nivel): array {
-    $b = ['c' => [4, '6–8', '1–2', '3-1-1', '2,5–3 min'], 'a' => [3, '8–12', '1', '3-1-1', '2 min'], 'i' => [3, '12–15', '0–1', '2-1-1', '60 s']][$tipo];
-    if ($nivel === 'principiante') { $b[0] = max(2, $b[0] - 1); $b[2] = $tipo === 'i' ? '1–2' : '2–3'; }
+    $b = ['c' => [4, '6–10', '0–1', '3-1-1', '3 min'], 'a' => [4, '8–12', '0–1', '3-1-1', '2 min'], 'i' => [4, '12–15', '0', '2-1-1', '60–90 s']][$tipo];
+    if ($nivel === 'principiante') { $b[0] = 3; $b[2] = $tipo === 'i' ? '1–2' : '2–3'; }
+    if ($nivel === 'avanzado' && $tipo !== 'i') $b[0] = 5;
+    if ($nivel === 'intermedio' && $tipo === 'a') $b[0] = 3;
     return $b;
 }
 
@@ -115,11 +117,14 @@ function generar_rutina_reglas(array $p): array {
         foreach ($musculos as $m) {
             $isP = in_array($m, $prios, true);
             $big = in_array($m, ['pecho', 'espalda', 'cuadriceps', 'femoral'], true);
-            $slots = $big ? ($isP ? ['c', 'a', 'i'] : ['c', 'a']) : ($isP ? ['c', 'i', 'i'] : ['i']);
+            $slots = $big ? ($isP ? ['c', 'c', 'a', 'i'] : ['c', 'a']) : ($isP ? ['c', 'a', 'i', 'i'] : ($m === 'hombro' ? ['i', 'i'] : ['i']));
+            if ($p['nivel'] === 'principiante') $slots = $big ? ($isP ? ['c', 'a', 'i'] : ['c', 'a']) : ($isP ? ['c', 'i', 'i'] : ['i']);
+            if ($m === 'pantorrilla') $slots = ['i', 'i'];
             foreach ($slots as $t) {
                 $x = $pick($m, $t);
                 if (isset(SWAP[$p['les']][$x[0]])) $x = SWAP[$p['les']][$x[0]];
                 [$s, $r, $rir, $tempo, $desc] = gen_rx($x[2], $p['nivel']);
+                foreach ($ej as $prev) if ($prev['nombre'] === $x[0]) continue 2;
                 $ej[] = ['nombre' => $x[0], 'musculo' => $x[1], 'series' => $s, 'reps' => $r, 'rir' => $rir, 'tempo' => $tempo, 'descanso' => $desc, 'tecnica' => $x[3], 'alternativa' => $x[4]];
             }
         }
@@ -131,9 +136,10 @@ function generar_rutina_reglas(array $p): array {
             $f = $iso ? end($iso) : POOL[$pm][0];
             $finisher = $f[0] . ' · FST-7: 7×10–15 con 30–45 s de descanso. Desde la semana 2.';
         }
-        $dias[] = ['nombre' => $nombre, 'ejercicios' => array_slice($ej, 0, $p['dias'] <= 3 ? 8 : 7), 'finisher' => $finisher];
+        $dias[] = ['nombre' => $nombre, 'ejercicios' => array_slice($ej, 0, $p['nivel'] === 'principiante' ? ($p['dias'] <= 3 ? 8 : 7) : ($p['nivel'] === 'avanzado' ? ($p['dias'] <= 3 ? 10 : 9) : ($p['dias'] <= 3 ? 9 : 8))), 'finisher' => $finisher];
     }
     $notas = [
+        $p['nivel'] === 'principiante' ? 'Rutina de inicio: 3 series por ejercicio, a 2–3 repeticiones del fallo.' : 'Rutina exigente de máxima hipertrofia: 4–5 series por ejercicio y cerca del fallo (RIR 0–1). Usa drop set, rest-pause o parciales en el último ejercicio de cada músculo desde la semana 2.',
         'Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 %.',
         'Semana 1 con RIR 2–3; descarga cada 5–6 semanas con la mitad de las series.',
     ];
