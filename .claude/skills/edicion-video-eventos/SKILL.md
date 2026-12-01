@@ -1,0 +1,94 @@
+---
+name: edicion-video-eventos
+description: Edita video profesional de eventos (bodas, XV años, bautizos, graduaciones, cumpleaños, eventos corporativos) como reel/highlight o como edición completa. Úsalo siempre que el usuario mencione editar video de boda, XV, evento, reel, highlight, teaser, cortometraje de evento, revisar o estabilizar tomas, tomas tambaleantes, montaje, corte de clips, música/ritmo o entregables para Instagram/TikTok, aunque no diga "skill". Pregunta primero tipo de evento y formato, y revisa que cada toma sirva (enfoque, tambaleo, exposición, audio) antes de editar.
+---
+
+# Edición de video profesional para eventos
+
+Objetivo: entregar un video que emocione y se vea de estudio, sin tomas inservibles. Un reel con una sola toma temblorosa o desenfocada se nota y arruina el conjunto, por eso la revisión de tomas va ANTES de montar.
+
+## Paso 1 — Preguntar (siempre, antes de tocar nada)
+
+Haz estas preguntas en un solo mensaje, cortas y en español:
+
+1. **¿Qué evento es?** (boda, XV, bautizo, graduación, corporativo, otro) y nombres de festejados.
+2. **¿Qué quieres?**
+   - **Reel / highlight** (30–90 s, vertical 9:16, ritmo rápido con música), o
+   - **Teaser** (1–3 min, horizontal, para compartir), o
+   - **Edición completa** (por momentos: ceremonia, recepción, baile… 10–60+ min).
+3. **Material:** ¿dónde están los clips? ¿Hay audio de discursos/votos que deba conservarse? ¿Música elegida o la sugiero?
+4. **Estilo:** romántico/cinematográfico, divertido/dinámico, elegante/clásico. Duración deseada y dónde se publicará.
+5. **Referencias:** ¿tienes reels o videos de ejemplo de cómo lo quieres? Si no, propongo el estilo según el evento (ver `references/estilo-profesional.md`).
+6. **Imprescindibles:** momentos que sí o sí deben salir (entrada, primer baile, vals, brindis, pastel).
+
+Si el usuario ya respondió algo, no lo repitas. Si falta algo no crítico, propón un valor por defecto y avanza.
+
+## Paso 2 — Revisar TODAS las tomas
+
+Nunca montes material sin revisarlo. Corre:
+
+```bash
+bash scripts/analizar_tomas.sh <carpeta_de_clips> <carpeta_salida>
+```
+
+Genera por clip: resolución/fps/duración, una hoja de contacto (fotogramas) y una métrica de tambaleo. Mira las hojas de contacto con Read (son imágenes) y clasifica cada clip:
+
+| Estado | Criterio | Acción |
+|---|---|---|
+| ✅ Bueno | Estable, enfocado, bien expuesto | Usar |
+| 🟡 Recuperable | Tambaleo leve/moderado, momento importante | Estabilizar (Paso 3) |
+| 🔴 Descartar | Desenfocado, muy oscuro/quemado, tambaleo extremo, ojos cerrados/mala cara | No usar; avisar |
+| ❓ Dudoso | No estás seguro | **Preguntar al usuario** mostrando el fotograma |
+
+Reglas de criterio:
+- Un momento irrepetible (beso, entrada, votos) vale la pena rescatarlo aunque esté imperfecto; dilo al usuario y deja que decida.
+- Una toma de relleno con problemas se descarta sin preguntar; hay alternativas.
+- Revisa también audio: viento, clipeo, ruido. Ver `references/revision-tomas.md`.
+- Entrega un resumen corto: cuántas buenas / recuperables / descartadas, y lista de dudosas con tu recomendación.
+
+## Paso 3 — Estabilizar lo recuperable
+
+```bash
+bash scripts/estabilizar.sh entrada.mp4 salida_estab.mp4 [suave|medio|fuerte]
+```
+
+Usa vidstab (dos pasadas) y cae a `deshake` si no está disponible. Estabilizar recorta y amplía ~5–12 %; avisa si baja de la resolución de entrega. Compara antes/después con un fotograma o clip corto y confirma que no haya "efecto gelatina" ni deformación; si la hay, baja la fuerza o descarta. Tomas con tambaleo extremo no se arreglan: no prometas lo contrario.
+
+## Paso 4 — Diseñar el timeline y montar
+
+El estándar de calidad son los reels de `references/referencias-reels.md`. Léelo siempre antes de montar.
+
+1. **Elige la fórmula** según el evento y el objetivo:
+   - **A, narrativa clásica:** boda o XV con historia, 50–70 s.
+   - **B, showcase:** decoración, salón o XV de producción, 15–40 s, 9:16.
+   - **C, bipartita:** emoción + fiesta con beat drop, 50–65 s.
+
+   Dile al usuario cuál propones y por qué.
+2. **Entrega el timeline segundo a segundo antes de renderizar.** Para cada bloque indica tiempo, clips elegidos (de los que pasaron la revisión), velocidad, B/N o color, y audio (música o audio real). Si faltan tomas clave para la fórmula (clímax con confeti o chispas, reacción, detalles macro), avísalo y adapta la fórmula.
+3. **Aplica las reglas de oficio:**
+   - B/N solo con intención.
+   - Detalles táctiles en los primeros 10 s.
+   - 2–4 s de audio real.
+   - Speed ramps en los recorridos.
+   - Clímax en cámara lenta.
+   - Tipografía mínima y logo solo al final.
+4. **Si el usuario manda otras referencias,** analízalas con el mismo método: tabla, desglose por segundos y rasgo distintivo. Añádelas a ese archivo.
+5. **Color y audio:**
+   - Un solo look de color para todo el video, con piel natural.
+   - Voces audibles bajo la música (ducking).
+   - Audio normalizado: alrededor de -14 LUFS para redes, -16 a -18 LUFS para entregas largas.
+6. **Edición completa:** usa bloques cronológicos según `references/formatos.md`, aplicando las mismas reglas de calidad.
+
+**Herramientas:** ffmpeg para cortes, velocidad, B/N, concatenación y exportación. Si algo no se puede renderizar bien aquí (speed ramps finos, humo o efectos), entrega el timeline y la lista de cortes (EDL) para CapCut, DaVinci o Premiere, y dilo claramente.
+
+## Paso 5 — Entregar y pulir
+
+Antes de entregar, pasa el checklist de `references/estilo-profesional.md` y la sección "Qué evitar" de `references/referencias-reels.md`.
+
+Muestra un resumen: qué tomas usaste, cuáles descartaste y por qué, qué se estabilizó, duración final y archivos. Pregunta qué ajustar (ritmo, música, momentos). Itera sin rehacer todo.
+
+## Principios
+
+- Sé honesto sobre límites del material; no maquilles un clip malo diciendo que quedó bien.
+- Respeta privacidad: no compartas fotos/videos del evento fuera de la sesión.
+- Mantén el idioma del usuario (español) y un tono cálido pero breve.
