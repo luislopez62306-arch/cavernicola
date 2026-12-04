@@ -55,4 +55,4 @@ UPDATE usuarios SET plan = 'pro', pro_hasta = '2027-12-31 23:59:59' WHERE email 
 - Términos y aviso de privacidad.
 
 ## App instalable (PWA)
-`public/manifest.webmanifest`, `public/sw.js` y `public/assets/icons/` hacen la web instalable (Android: "Instalar app"; iPhone: Compartir → "Añadir a pantalla de inicio"). Requiere HTTPS (Hostinger lo da con SSL gratuito). El service worker nunca guarda `/api/`. Al cambiar estáticos, sube `CACHE` (`forja-vN`) en `sw.js`.
+`public/manifest.webmanifest`, `public/sw.js` y `public/assets/icons/` hacen la web instalable (Android: "Instalar app"; iPhone: Compartir → "Añadir a pantalla de inicio"). Requiere HTTPS (Hostinger lo da con SSL gratuito). El service worker nunca guarda `/api/`. Al cambiar estáticos, sube `V` (`forja-vN`) en `sw.js`.
