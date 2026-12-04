@@ -12,9 +12,9 @@ $plan = [
     ], $p['dias']),
     'sem' => array_map(fn($w) => [$w['semana'], $w['fase'], $w['detalle'], $w['intensidad']], $p['progresion']),
 ];
-page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#tecnicas' => 'Técnicas']);
+page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#herramientas' => 'Herramientas', '#tecnicas' => 'Técnicas']);
 ?>
-<main>
+<main id="main">
 <div class="hero-bg"><div class="wrap hero" id="inicio">
   <div>
     <div class="eyebrow">Hola, <?= e($u['nombre']) ?></div>
@@ -51,6 +51,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
       <div><div class="eyebrow">Plan semanal</div><h2>Entrena semana a semana</h2></div>
       <p class="mut">El campo de kg te muestra lo que levantaste en esa serie la semana anterior.</p>
     </div>
+    <div class="panel next" id="nextUp" aria-live="polite"></div>
     <div class="toolrow"><button type="button" class="btn" id="btnPrint">Exportar o imprimir PDF</button><span class="mut small">Imprime el día que tienes abierto: elige "Guardar como PDF".</span></div>
     <div class="weeks" id="weeks" role="group" aria-label="Semana"></div>
     <div class="panel phase" id="phase"></div>
@@ -78,6 +79,14 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
     </div>
   </div>
 </section>
+<section id="herramientas">
+  <div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Herramientas</div><h2>Mide, calcula y ajusta</h2></div><p class="mut">Registra tu peso y tus medidas, calcula tus calorías y tus macros, y estima tu 1RM con los discos de cada lado.</p></div>
+    <div class="tabs" id="toolTabs" role="tablist" aria-label="Herramientas"></div>
+    <div class="panel tool" id="toolBody"></div>
+  </div>
+</section>
+
 <section id="perfil">
   <div class="wrap">
     <div class="sec-head">
@@ -136,5 +145,5 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 <div class="rest" id="restBar" hidden role="timer"><span>DESCANSO</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
 <script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
 <script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 <?php page_end();

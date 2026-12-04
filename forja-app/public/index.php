@@ -71,6 +71,9 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
       <div class="feature"><h3>Progreso visible</h3><p>Kilos movidos por semana y días completados, guardados en tu cuenta y disponibles en cualquier dispositivo.</p></div>
       <div class="feature"><h3>Generador de rutinas</h3><p>Elige días, nivel, músculo prioritario y lesión. Cada ejercicio trae técnica, tempo, RIR, descanso y alternativa.</p></div>
       <div class="feature"><h3>Coach IA</h3><p>Una rutina diseñada a tu medida por inteligencia artificial, siguiendo las reglas del método.</p></div>
+      <div class="feature"><h3>Peso y medidas</h3><p>Registra tu peso y tus medidas cada semana y mira la curva de tu cambio.</p></div>
+      <div class="feature"><h3>Calorías y macros</h3><p>Calcula cuántas calorías, proteína, carbohidratos y grasas necesitas según tu objetivo.</p></div>
+      <div class="feature"><h3>Técnicas de intensidad</h3><p>Drop set, rest-pause, superseries, negativas y explosivas, explicadas en cada ejercicio.</p></div>
       <div class="feature"><h3>Adaptado a lesiones</h3><p>Si te molesta la rodilla, el hombro o la zona lumbar, el plan cambia los ejercicios que cargan esa zona.</p></div>
     </div>
   </div>

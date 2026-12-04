@@ -36,7 +36,14 @@ if ($semana === 0) {
     }
     $over = $plan['over'] ?? [];
     if (!is_array($over)) json_out(['error' => 'Datos inválidos'], 422);
-    $sets = ['custom' => $custom, 'over' => (object)$over];
+    $body = [];
+    foreach (array_slice((array)($plan['body'] ?? []), -150) as $m) {
+        if (!is_array($m) || !isset($m['d'], $m['kg']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$m['d'])) continue;
+        $row = ['d' => $m['d'], 'kg' => round((float)$m['kg'], 1)];
+        foreach (['c', 'p', 'b', 'm'] as $k) if (isset($m[$k])) $row[$k] = round((float)$m[$k], 1);
+        $body[] = $row;
+    }
+    $sets = ['custom' => $custom, 'over' => (object)$over, 'body' => $body];
     $json = json_encode($sets, JSON_UNESCAPED_UNICODE);
     if (strlen($json) > 150000) json_out(['error' => 'Datos demasiado grandes'], 413);
     $sets = null;

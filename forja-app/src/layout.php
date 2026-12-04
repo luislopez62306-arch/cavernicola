@@ -14,9 +14,10 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0B0C'/%3E%3Cg fill='%23E3AE2B'%3E%3Crect x='3' y='11' width='3' height='10' rx='1'/%3E%3Crect x='7' y='8' width='4' height='16' rx='1'/%3E%3Crect x='11' y='15' width='10' height='2'/%3E%3Crect x='21' y='8' width='4' height='16' rx='1'/%3E%3Crect x='26' y='11' width='3' height='10' rx='1'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
+<a class="skip" href="#main">Saltar al contenido</a>
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>"><svg width="30" height="22" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="4" height="10" rx="1"/><rect x="5" y="2" width="4" height="18" rx="1"/><rect x="9" y="10" width="12" height="2"/><rect x="21" y="2" width="4" height="18" rx="1"/><rect x="26" y="6" width="4" height="10" rx="1"/></svg><span>FORJA<b>·</b>HIPERTROFIA</span></a>
