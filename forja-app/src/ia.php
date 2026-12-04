@@ -56,14 +56,14 @@ function generar_rutina_ia(array $p): ?array {
             outputConfig: ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => rutina_schema()]],
         );
     } catch (\Anthropic\Core\Exceptions\APIStatusException $e) {
-        error_log('Forja IA: error de la API (' . ($e->type?->value ?? 'desconocido') . '): ' . $e->getMessage());
+        error_log('RIR IA: error de la API (' . ($e->type?->value ?? 'desconocido') . '): ' . $e->getMessage());
         return null;
     } catch (\Throwable $e) {
-        error_log('Forja IA: ' . $e->getMessage());
+        error_log('RIR IA: ' . $e->getMessage());
         return null;
     }
     if ($message->stopReason === 'refusal' || $message->stopReason === 'max_tokens') {
-        error_log('Forja IA: respuesta detenida (' . $message->stopReason . ')');
+        error_log('RIR IA: respuesta detenida (' . $message->stopReason . ')');
         return null;
     }
     foreach ($message->content as $block) {

@@ -1,6 +1,6 @@
 {
-  "name": "Forja Hipertrofia",
-  "short_name": "Forja",
+  "name": "RIR Hipertrofia",
+  "short_name": "RIR",
   "description": "Rutinas de hipertrofia de 6 semanas con registro de series y temporizador de descanso.",
   "lang": "es",
   "start_url": "app.php",

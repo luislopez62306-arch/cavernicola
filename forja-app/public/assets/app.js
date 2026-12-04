@@ -329,7 +329,7 @@
   function mediaUpdate(){
     const m = MS(); if (!m || !lockOn) return; const left = restLeft();
     try {
-      m.metadata = new MediaMetadata({ title: left > 0 ? 'Descanso · '+fmtT(left) : '¡Descanso terminado!', artist: restCtx.name || 'Forja Hipertrofia', album: restCtx.set ? 'Serie '+restCtx.set+(restCtx.n ? ' de '+restCtx.n : '')+' hecha' : 'Forja' });
+      m.metadata = new MediaMetadata({ title: left > 0 ? 'Descanso · '+fmtT(left) : '¡Descanso terminado!', artist: restCtx.name || 'RIR Hipertrofia', album: restCtx.set ? 'Serie '+restCtx.set+(restCtx.n ? ' de '+restCtx.n : '')+' hecha' : 'RIR' });
       m.playbackState = 'playing';
       if (m.setPositionState && restTotal > 0) m.setPositionState({ duration: restTotal, position: Math.min(restTotal, Math.max(0, restTotal-left)), playbackRate: 1 });
     } catch(e){}

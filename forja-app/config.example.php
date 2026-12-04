@@ -8,7 +8,7 @@ return [
     'db_pass' => 'TU_CONTRASEÑA',
 
     // Nombre de la app y dirección pública (sin barra final)
-    'app_name' => 'Forja Hipertrofia',
+    'app_name' => 'RIR Hipertrofia',
     'app_url'  => 'https://tudominio.com',
 
     // Correo desde el que salen los enlaces de recuperación de contraseña

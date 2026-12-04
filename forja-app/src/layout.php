@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 function page_start(string $title, ?array $user = null, array $links = []): void {
-    $name = e(cfg('app_name', 'Forja Hipertrofia'));
+    $name = e(cfg('app_name', 'RIR Hipertrofia'));
     ?><!doctype html>
 <html lang="es">
 <head>
@@ -17,17 +17,17 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Forja">
+<meta name="apple-mobile-web-app-title" content="RIR">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=8">
+<link rel="stylesheet" href="assets/style.css?v=9">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
-    <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>"><svg width="30" height="22" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="4" height="10" rx="1"/><rect x="5" y="2" width="4" height="18" rx="1"/><rect x="9" y="10" width="12" height="2"/><rect x="21" y="2" width="4" height="18" rx="1"/><rect x="26" y="6" width="4" height="10" rx="1"/></svg><span>FORJA<b>·</b>HIPERTROFIA</span></a>
+    <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>"><svg width="30" height="22" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="4" height="10" rx="1"/><rect x="5" y="2" width="4" height="18" rx="1"/><rect x="9" y="10" width="12" height="2"/><rect x="21" y="2" width="4" height="18" rx="1"/><rect x="26" y="6" width="4" height="10" rx="1"/></svg><span>RIR<b>·</b>HIPERTROFIA</span></a>
     <ul>
       <?php foreach ($links as $href => $label): ?>
         <li><a href="<?= e($href) ?>"><?= e($label) ?></a></li>
@@ -49,7 +49,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 
 function page_end(): void {
     ?>
-<footer><div class="wrap"><span><?= e(cfg('app_name', 'Forja Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
+<footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
 </body>
 </html>
 <?php
@@ -96,7 +96,7 @@ function auth_open(string $eyebrow, string $titulo, string $sub): void {
     ?>
 <main class="auth2">
   <aside class="auth-brand" aria-hidden="true">
-    <div class="ghost">FORJA</div>
+    <div class="ghost">RIR</div>
     <div class="ab-body">
       <div class="eyebrow">6 semanas · método</div>
       <h2>Cada serie<br><span>cuenta.</span></h2>

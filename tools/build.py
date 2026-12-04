@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fuente única de la lógica de Forja.
+"""Fuente única de la lógica de RIR.
 
 tools/forja.tpl.html  (HTML+CSS+JS, con __PLAN__)  +  tools/plan-data.json
   → tools/dist/forja.html            versión para el artefacto de Claude (usa window.claude)
@@ -24,7 +24,7 @@ HEAD = ('<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n')
 PWA = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#0B0B0C">\n'
        '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n'
-       '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Forja">\n'
+       '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="RIR">\n'
        '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n')
 anchor = '<meta name="claude:viewport-fit-sides"'
 assert anchor in full, anchor

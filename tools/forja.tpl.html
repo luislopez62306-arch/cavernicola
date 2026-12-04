@@ -1,6 +1,6 @@
-<title>Forja Hipertrofia</title>
+<title>RIR Hipertrofia</title>
 <meta name="description" content="Rutinas de hipertrofia de 6 semanas con calentamiento, registro de cada serie y progresión semanal. Genera tu plan con un cuestionario.">
-<meta property="og:title" content="Forja Hipertrofia">
+<meta property="og:title" content="RIR Hipertrofia">
 <meta property="og:description" content="Seis semanas. Cada serie cuenta. Plan, registro y progresión.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0B0C'/%3E%3Cg fill='%23E3AE2B'%3E%3Crect x='3' y='11' width='3' height='10' rx='1'/%3E%3Crect x='7' y='8' width='4' height='16' rx='1'/%3E%3Crect x='11' y='15' width='10' height='2'/%3E%3Crect x='21' y='8' width='4' height='16' rx='1'/%3E%3Crect x='26' y='11' width='3' height='10' rx='1'/%3E%3C/g%3E%3C/svg%3E">
@@ -351,7 +351,7 @@ section{scroll-margin-top:76px}
 <a class="skip" href="#plan">Saltar al plan</a>
 <nav class="nav" aria-label="Secciones">
   <div class="wrap">
-    <a class="brand" href="#inicio"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M1 4h3v8H1zM5 2h3v12H5zM9 7h12v2H9zM22 2h3v12h-3zM26 4h3v8h-3z" fill="currentColor"/></svg>FORJA<b>·</b>HIPERTROFIA</a>
+    <a class="brand" href="#inicio"><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M1 4h3v8H1zM5 2h3v12H5zM9 7h12v2H9zM22 2h3v12h-3zM26 4h3v8h-3z" fill="currentColor"/></svg>RIR<b>·</b>HIPERTROFIA</a>
     <ul>
       <li><a href="#plan">Plan semanal</a></li>
       <li><a href="#progreso">Progreso</a></li>
@@ -530,7 +530,7 @@ section{scroll-margin-top:76px}
 </main>
 
 <div class="rest" id="restBar" hidden role="timer"><span>DESCANSO</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
-<footer><div class="wrap">Forja Hipertrofia · Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</div></footer>
+<footer><div class="wrap">RIR Hipertrofia · Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</div></footer>
 
 <script id="plan-data" type="application/json">__PLAN__</script>
 <script>
@@ -869,7 +869,7 @@ section{scroll-margin-top:76px}
   function mediaUpdate(){
     const m = MS(); if (!m || !lockOn) return; const left = restLeft();
     try {
-      m.metadata = new MediaMetadata({ title: left > 0 ? 'Descanso · '+fmtT(left) : '¡Descanso terminado!', artist: restCtx.name || 'Forja Hipertrofia', album: restCtx.set ? 'Serie '+restCtx.set+(restCtx.n ? ' de '+restCtx.n : '')+' hecha' : 'Forja' });
+      m.metadata = new MediaMetadata({ title: left > 0 ? 'Descanso · '+fmtT(left) : '¡Descanso terminado!', artist: restCtx.name || 'RIR Hipertrofia', album: restCtx.set ? 'Serie '+restCtx.set+(restCtx.n ? ' de '+restCtx.n : '')+' hecha' : 'RIR' });
       m.playbackState = 'playing';
       if (m.setPositionState && restTotal > 0) m.setPositionState({ duration: restTotal, position: Math.min(restTotal, Math.max(0, restTotal-left)), playbackRate: 1 });
     } catch(e){}

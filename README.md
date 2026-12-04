@@ -1,4 +1,4 @@
-# Forja Hipertrofia
+# RIR Hipertrofia
 
 Rutinas de hipertrofia de 6 semanas con registro de series, temporizador de descanso, cuestionario que genera tu rutina y técnicas de intensidad.
 
@@ -8,7 +8,7 @@ Rutinas de hipertrofia de 6 semanas con registro de series, temporizador de desc
 | `vercel-site/` | Versión estática sin cuentas (guarda en el dispositivo), con PWA | Vercel (`npx vercel --prod`) |
 | `capacitor/` | Configuración opcional para empaquetar como app de tienda | App Store / Google Play |
 | `docs/` | PDFs de rutinas de referencia | — |
-| `index.html` | Página independiente, no forma parte de Forja | — |
+| `index.html` | Página independiente, no forma parte de RIR | — |
 
 Ambas versiones son instalables como PWA (manifest, service worker, íconos).
 

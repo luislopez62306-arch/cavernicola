@@ -1,4 +1,4 @@
-# Forja Hipertrofia · app web
+# RIR Hipertrofia · app web
 
 App en PHP + MySQL para Hostinger. Tiene:
 - registro e inicio de sesión;

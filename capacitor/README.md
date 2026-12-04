@@ -1,4 +1,4 @@
-# Forja como app de tienda (Capacitor)
+# RIR como app de tienda (Capacitor)
 
 La PWA ya funciona sin esto: abre la web en el móvil y elige "Añadir a pantalla de inicio".
 Usa Capacitor solo si quieres publicar en App Store / Google Play.
