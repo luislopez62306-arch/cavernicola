@@ -5,7 +5,17 @@ $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
 $msg = ''; $err = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'borrar') {
+    csrf_check($_POST['csrf'] ?? null);
+    $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$u['id']]);
+    if (!password_verify((string)($_POST['pw_borrar'] ?? ''), (string)$st->fetchColumn()) || strtoupper(trim((string)($_POST['confirma'] ?? ''))) !== 'BORRAR') {
+        $err = 'Para borrar la cuenta escribe BORRAR y tu contraseña actual correcta.';
+    } else {
+        db()->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$u['id']]);   // progreso, rutinas y tokens caen por ON DELETE CASCADE
+        $_SESSION = []; session_destroy();
+        redirect('index.php');
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
     $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$u['id']]);
     $h = (string)$st->fetchColumn();
@@ -35,6 +45,17 @@ page_start('Cuenta', $u);
       <div class="field"><label for="nueva2">Repite la nueva</label><input class="input" id="nueva2" name="nueva2" type="password" autocomplete="new-password" required></div>
       <button class="btn gold" type="submit">Guardar contraseña</button>
     </form>
+    <div class="panel" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
+      <div class="eyebrow">Tus datos</div><h3>Descargar o borrar</h3>
+      <form method="post" action="exportar.php"><?= csrf_field() ?><button class="btn" type="submit">Descargar mis datos (JSON)</button></form>
+      <form method="post" style="display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px">
+        <?= csrf_field() ?><input type="hidden" name="accion" value="borrar">
+        <p class="mut small">Borrar la cuenta elimina para siempre tu perfil, progreso y rutinas. No se puede deshacer.</p>
+        <div class="field"><label for="confirma">Escribe BORRAR para confirmar</label><input class="input" id="confirma" name="confirma" autocomplete="off" required></div>
+        <div class="field"><label for="pw_borrar">Contraseña actual</label><input class="input" id="pw_borrar" name="pw_borrar" type="password" autocomplete="current-password" required></div>
+        <button class="btn" type="submit" style="border-color:var(--ember);color:var(--ember)">Borrar mi cuenta</button>
+      </form>
+    </div>
     <div class="pricing">
       <div class="panel price<?= $pro ? '' : ' pro' ?>">
         <h3>Gratis <?= $pro ? '' : '· tu plan' ?></h3>

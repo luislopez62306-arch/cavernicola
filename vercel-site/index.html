@@ -23,7 +23,7 @@
 /* Layout: sticky nav, hero with live stats, then stacked sections (plan, progreso, generador, método, tips), max 1120px */
 :root{
   --bg:#0B0B0C; --surface:#17171A; --surface-2:#1F1F23; --line:#2C2C31;
-  --fg:#F4F4F5; --mut:#A6A6AE; --dim:#74747C;
+  --fg:#F4F4F5; --mut:#A6A6AE; --dim:#8B8B94;
   --gold:#E3AE2B; --gold-soft:#2A220E; --ink:#0D0D0F; --ember:#FF7A5C; --ember-soft:#24110F;
   --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif; --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   color-scheme:dark;
@@ -328,7 +328,7 @@ footer{padding-block:32px;border-top:1px solid var(--line);font-size:12px;color:
 /* ---- capa de rediseño ---- */
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-::selection{background:var(--gold);color:var(--gold-ink)}
+::selection{background:var(--gold);color:var(--ink)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:var(--gold-ink);padding:10px 16px;border-radius:8px;z-index:100;font-weight:700}
 .skip:focus{left:8px}
@@ -341,7 +341,7 @@ section{scroll-margin-top:76px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .tab{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--mut);font:600 14px var(--body);cursor:pointer}
 .tab:hover{color:var(--fg)}
-.tab[aria-selected=true]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.tab[aria-selected=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .tool{padding:24px;display:flex;flex-direction:column;gap:16px}
 .tform{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .tf{display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}

@@ -1,0 +1,18 @@
+<?php
+// Descarga todos los datos del usuario en JSON (derecho de acceso / portabilidad).
+require __DIR__ . '/../src/bootstrap.php';
+$u = require_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('cuenta.php');
+csrf_check($_POST['csrf'] ?? null);
+$q = function (string $sql) use ($u): array { $s = db()->prepare($sql); $s->execute([$u['id']]); return $s->fetchAll(); };
+$dec = fn(array $rows) => array_map(function ($r) { if (isset($r['datos'])) $r['datos'] = json_decode($r['datos'], true); if (isset($r['parametros'])) $r['parametros'] = json_decode($r['parametros'], true) ?? $r['parametros']; return $r; }, $rows);
+$out = [
+    'exportado' => now(),
+    'cuenta' => ['nombre' => $u['nombre'], 'email' => $u['email'], 'plan' => $u['plan'] ?? 'free', 'pro_hasta' => $u['pro_hasta'] ?? null, 'creado' => $u['creado'] ?? null],
+    'progreso' => $dec($q('SELECT semana, datos, actualizado FROM progreso WHERE usuario_id = ? ORDER BY semana')),
+    'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),
+];
+header('Content-Type: application/json; charset=utf-8');
+header('Content-Disposition: attachment; filename="forja-mis-datos-' . date('Y-m-d') . '.json"');
+header('Cache-Control: no-store');
+echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

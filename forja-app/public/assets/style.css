@@ -3,7 +3,7 @@
    etiquetas y cifras en monoespaciada, líneas finas en lugar de cajas pesadas. */
 :root{
   --bg:#0B0B0C; --bg-2:#101012; --surface:#151517; --surface-2:#1C1C1F; --line:#2B2B2F; --line-soft:#212125;
-  --fg:#F4F1EA; --mut:#A3A2A8; --dim:#73727A;
+  --fg:#F4F1EA; --mut:#A3A2A8; --dim:#8B8A92;
   --gold:#E3AE2B; --gold-ink:#14110A; --gold-soft:#2B2210; --ember:#FF7A5C; --ember-soft:#24110F; --ice:#7FB6FF;
   --display:"Big Shoulders Display","Arial Narrow","Franklin Gothic Condensed",Impact,sans-serif;
   --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;

@@ -11,3 +11,9 @@ Rutinas de hipertrofia de 6 semanas con registro de series, temporizador de desc
 | `index.html` | Página independiente, no forma parte de Forja | — |
 
 Ambas versiones son instalables como PWA (manifest, service worker, íconos).
+
+## Mantenimiento
+- **Edita solo `tools/forja.tpl.html`** (lógica y estilos) y `tools/plan-data.json` (plan fijo), luego `python3 tools/build.py`. Eso regenera `vercel-site/index.html` y `forja-app/public/assets/app.js`; el HTML de `forja-app/public/app.php` y su `style.css` se editan a mano.
+- **Pruebas:** `npm test` (ver `tests/README.md`). El workflow de GitHub las ejecuta en cada push.
+- **Copias de seguridad:** `php forja-app/bin/backup.php /ruta/fuera/de/public_html` desde un cron diario (guarda 14 días).
+- **Datos del usuario:** en Cuenta puede descargar sus datos (JSON) o borrar la cuenta.
