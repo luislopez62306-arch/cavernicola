@@ -45,7 +45,7 @@ function current_user(): ?array {
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT id, email, nombre, plan, pro_hasta FROM usuarios WHERE id = ?');
+        $st = db()->prepare('SELECT id, email, nombre, plan, pro_hasta, stripe_customer, creado FROM usuarios WHERE id = ?');
         $st->execute([$_SESSION['uid']]);
         $u = $st->fetch() ?: null;
     }

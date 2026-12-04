@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
+require __DIR__ . '/../src/stripe.php';
 $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
@@ -35,6 +36,8 @@ page_start('Cuenta', $u);
 <section class="first" style="padding-block:56px">
   <div class="wrap" style="display:flex;flex-direction:column;gap:20px">
     <div><div class="eyebrow">Cuenta</div><h2 style="margin-top:10px"><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
+    <?php if (($_GET['pago'] ?? '') === 'ok'): ?><div class="alert ok" role="status">Pago recibido. Tu plan Pro se activa en unos segundos; recarga si aún no aparece.</div><?php endif; ?>
+    <?php if (($_GET['pago'] ?? '') === 'error'): ?><div class="alert" role="alert">No se pudo iniciar el pago. Inténtalo de nuevo.</div><?php endif; ?>
     <form class="panel" method="post" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
       <div class="eyebrow">Seguridad</div><h3>Cambiar contraseña</h3>
       <?php if ($msg): ?><div class="alert ok" role="status"><?= e($msg) ?></div><?php endif; ?>
@@ -65,9 +68,12 @@ page_start('Cuenta', $u);
         <h3>Pro <?= $pro ? '· tu plan' : '' ?></h3>
         <ul><li>Rutinas sin límite</li><li>Coach IA</li></ul>
         <?php if ($pro): ?>
+          <?php if (!empty($u['stripe_customer']) && stripe_ready()): ?><form method="post" action="pagar.php"><?= csrf_field() ?><input type="hidden" name="accion" value="portal"><button class="btn" type="submit">Gestionar suscripción</button></form><?php endif; ?>
           <p class="mut small"><?= $u['pro_hasta'] ? 'Activo hasta el ' . e(date('d/m/Y', strtotime($u['pro_hasta']))) : 'Activo' ?></p>
         <?php else: ?>
-          <p class="mut small">El pago en línea llega pronto.</p>
+          <?php if (stripe_ready()): ?>
+            <form method="post" action="pagar.php"><?= csrf_field() ?><button class="btn gold" type="submit">Hazte Pro</button></form>
+          <?php else: ?><p class="mut small">El pago en línea llega pronto.</p><?php endif; ?>
         <?php endif; ?>
       </div>
     </div>

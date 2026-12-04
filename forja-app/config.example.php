@@ -14,6 +14,14 @@ return [
     // Correo desde el que salen los enlaces de recuperación de contraseña
     'mail_from' => 'no-responder@tudominio.com',
 
+    // Correo transaccional (recomendado). Crea la clave en https://resend.com y verifica tu dominio. Vacío = mail() de PHP.
+    'resend_api_key' => '',
+
+    // Cobros con Stripe (opcional). Producto de suscripción mensual → copia el id del precio (price_...).
+    'stripe_secret'         => '',   // sk_live_... (usa sk_test_... para probar)
+    'stripe_price'          => '',   // price_...
+    'stripe_webhook_secret' => '',   // whsec_... (Stripe → Developers → Webhooks)
+
     // Límite de rutinas generadas por mes en el plan gratis (0 = sin límite)
     'free_monthly_routines' => 3,
 

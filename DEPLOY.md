@@ -22,7 +22,19 @@ Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
 1. `npm i -g vercel` → `cd vercel-site` → `vercel --prod` (o arrastra la carpeta en vercel.com/new).
 2. Comprueba que abre, que se instala como app y que lo anotado se conserva (se guarda en el propio dispositivo).
 
-## C. Antes de cobrar o abrir al público
+## C. Cobros, correo y coach IA (opcional, sin tocar código)
+Todo se activa rellenando `config.php`; si lo dejas vacío, la app funciona igual en modo gratis.
+- **Correo fiable (Resend):** crea cuenta en resend.com, verifica tu dominio y pon `resend_api_key` y `mail_from` (un correo de ese dominio).
+- **Cobros (Stripe):**
+  1. En Stripe crea un Producto con precio recurrente mensual → copia el `price_...` a `stripe_price`.
+  2. API keys → `stripe_secret` (empieza con `sk_test_` para probar; cambia a `sk_live_` al lanzar).
+  3. Developers → Webhooks → añade `https://TUDOMINIO/stripe-webhook.php` con los eventos `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` → copia el `whsec_...` a `stripe_webhook_secret`.
+  4. Activa el Customer Portal en Stripe (Settings → Billing → Customer portal) para que los usuarios gestionen o cancelen.
+  5. Prueba con la tarjeta 4242 4242 4242 4242 en modo test: Cuenta → "Hazte Pro" → debe pasar a Pro.
+  - Si ya tenías la base creada antes de los pagos, ejecuta una vez `migracion-pagos.sql` en phpMyAdmin.
+- **Coach IA:** crea una clave en platform.claude.com y ponla en `anthropic_api_key`. Con `ia_solo_pro` en `true` queda como ventaja del plan Pro.
+
+## D. Antes de cobrar o abrir al público
 - [ ] Abogado revisa `terminos.php` y `privacidad.php` (datos de salud = categoría sensible en la UE/LatAm).
 - [ ] Completa en esos textos el nombre legal y correo de contacto reales.
 - [ ] Pagos (Stripe) y Coach IA (clave de Anthropic en `config.php`) solo cuando los necesites.

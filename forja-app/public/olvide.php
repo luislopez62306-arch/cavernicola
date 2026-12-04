@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
+require __DIR__ . '/../src/correo.php';
 if (current_user()) redirect('app.php');
 
 $enviado = false;
@@ -19,8 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $link = $base . '/restablecer.php?t=' . $token;
             $from = (string)cfg('mail_from', 'no-responder@localhost');
             $cuerpo = "Hola {$u['nombre']},\n\nPara crear una contraseña nueva abre este enlace (vale 1 hora):\n$link\n\nSi no lo pediste, ignora este correo.";
-            @mail($email, '=?UTF-8?B?' . base64_encode('Recupera tu contraseña') . '?=', $cuerpo,
-                "From: $from\r\nContent-Type: text/plain; charset=UTF-8");
+            enviar_correo($email, 'Recupera tu contraseña', $cuerpo);
         }
     }
     $enviado = true; // misma respuesta exista o no la cuenta

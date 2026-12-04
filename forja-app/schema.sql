@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
   password_hash VARCHAR(255) NOT NULL,
   plan VARCHAR(10) NOT NULL DEFAULT 'free',       -- 'free' o 'pro'
   pro_hasta DATETIME NULL,                         -- fecha de fin de la suscripción
+  stripe_customer VARCHAR(40) NULL,                -- id de cliente en Stripe
+  stripe_sub VARCHAR(40) NULL,                     -- id de suscripción en Stripe
   creado DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
