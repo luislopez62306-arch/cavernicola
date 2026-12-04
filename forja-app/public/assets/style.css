@@ -445,3 +445,4 @@ section{scroll-margin-top:76px}
 .twrap{overflow-x:auto}
 .tnote{font-size:13px;color:var(--mut);max-width:70ch}
 @media (max-width:720px){.nav a[href="#metodo"],.nav a[href="#tips"]{display:none}.next h3{font-size:26px}}
+.vid{color:var(--gold);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}

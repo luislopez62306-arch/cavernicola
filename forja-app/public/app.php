@@ -20,7 +20,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
     <div class="eyebrow">Hola, <?= e($u['nombre']) ?></div>
     <h1 style="margin-top:12px">Seis semanas.<span>Cada serie cuenta.</span></h1>
     <p class="lead">Elige la semana y el día, anota kg y reps de cada serie y márcala como hecha. Tu progreso se guarda en tu cuenta.</p>
-    <div class="cta"><a class="btn gold" href="#plan">Entrenar hoy</a><a class="btn" href="generador.php">Generar una rutina</a></div>
+    <div class="cta"><a class="btn gold" href="#plan">Entrenar hoy</a><a class="btn" href="#perfil">Generar una rutina</a></div>
   </div>
   <div class="panel stat-card" aria-live="polite">
     <div class="ring-row">
@@ -145,5 +145,5 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 <div class="rest" id="restBar" hidden role="timer"><span>DESCANSO</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
 <script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
 <script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/app.js?v=8"></script>
 <?php page_end();

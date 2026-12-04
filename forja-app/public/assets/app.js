@@ -242,15 +242,15 @@
       info.append(el('div','ex-name',name), el('span','mtag',mus.toUpperCase())); if (X.tag) info.append(el('span','chip gold vtag',X.tag));
       top.append(num, info);
       const rx = el('div','rx'); rx.append(el('span','big',n+' × '+reps), el('span',null,'RIR '+rir), el('span',null,'Tempo '+tempo), el('span',null,'Descanso '+rest));
-      const tcx = el('p','ex-tec',tec); const al = el('p','ex-alt','Alternativa: '+alt);
+      const tcx = el('p','ex-tec',tec); const al = el('p','ex-alt','Alternativa: '+alt+' · '); const vl = el('a','vid','Ver técnica en video ↗'); vl.href = 'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' técnica correcta ejecución'); vl.target = '_blank'; vl.rel = 'noopener noreferrer'; al.append(vl);
       const sets = el('div','sets'); let allOk = true;
       for (let j = 0; j < n; j++) {
-        const k = key(d.n,i,j), v = wk(w)[k] || {}, prev = w>1 ? (S.prog['w'+(w-1)]||{})[k] : null;
+        const k = key(d.n,i,j), v = wk(w)[k] || {}, prev = w>1 ? (S.prog['w'+(w-1)]||{})[k] : null; const sg = suggestLoad(prev, reps);
         if (!v.ok) allOk = false;
         const row = el('div','set');
         const idb = 's-'+w+'-'+d.n+'-'+i+'-'+j;
         const lb = el('label',null,'S'+(j+1)); lb.htmlFor = idb+'-kg';
-        const kg = el('input'); kg.id = idb+'-kg'; kg.inputMode='decimal'; kg.placeholder = prev && prev.kg ? 'kg (antes '+prev.kg+')' : 'kg'; kg.value = v.kg || ''; kg.setAttribute('aria-label', name+', serie '+(j+1)+', kilos');
+        const kg = el('input'); kg.id = idb+'-kg'; kg.inputMode='decimal'; kg.placeholder = sg ? 'kg · prueba '+sg.kg : (prev && prev.kg ? 'kg (antes '+prev.kg+')' : 'kg'); if (sg) kg.title = sg.why; kg.value = v.kg || ''; kg.setAttribute('aria-label', name+', serie '+(j+1)+', kilos');
         const rp = el('input'); rp.id = idb+'-r'; rp.inputMode='numeric'; rp.placeholder = prev && prev.r ? 'reps (antes '+prev.r+')' : 'reps '+reps; rp.value = v.r || ''; rp.setAttribute('aria-label', name+', serie '+(j+1)+', repeticiones');
         const tk = el('button','tick'); tk.type='button'; tk.setAttribute('aria-pressed', String(!!v.ok)); tk.setAttribute('aria-label','Marcar serie '+(j+1)+' de '+name+' como hecha'); tk.append(checkSvg());
         const upd = (patch) => { wk(w)[k] = Object.assign({}, wk(w)[k] || {}, patch); persist(w); };
@@ -308,6 +308,14 @@
   try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
   const ICON = 'assets/icons/icon-192.png';
   function notifyRest(t, o){ if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(r => r.showNotification(t, o)).catch(() => { try { new Notification(t, o); } catch(e){} }); else { try { new Notification(t, o); } catch(e){} } }
+  function suggestLoad(prev, reps){
+    if (!prev || !prev.kg || !prev.r) return null;
+    const kg = parseFloat(String(prev.kg).replace(',','.')), r = parseInt(prev.r,10), nums = String(reps).match(/\d+/g);
+    if (!(kg > 0) || !(r > 0) || !nums) return null;
+    const top = parseInt(nums[nums.length-1],10), fmt = x => String(Math.round(x*4)/4).replace('.',',');
+    if (r >= top) return { kg: fmt(kg + (kg >= 40 ? 2.5 : 1.25)), why: 'Llegaste a '+r+' reps (tope '+top+') con '+prev.kg+' kg: sube la carga.' };
+    return { kg: fmt(kg), why: 'Hiciste '+r+' reps con '+prev.kg+' kg: mantén la carga e intenta '+(r+1)+' reps.' };
+  }
   const fmtT = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   const restLeft = () => Math.max(0, Math.ceil((restEnd - Date.now())/1000));
   function drawRest(){ $('#restT').textContent = fmtT(restLeft()); }
@@ -817,7 +825,6 @@
   // initial example routine so the generator shows what it does
   renderRoutine(Object.assign(localRoutine({dias:5,nivel:'intermedio',prio:'hombro',les:'ninguna'}), {nombre:'Ejemplo · 5 días, prioridad hombros', resumen:'Rutina de ejemplo. Cambia las opciones y pulsa "Generar rutina".'}));
 
+  try { if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); } catch(e){}
   initStore();
 })();
-
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

@@ -21,7 +21,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -34,7 +34,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
       <?php endforeach; ?>
       <?php if ($user): ?>
         <li><a href="app.php">Mi plan</a></li>
-        <li><a href="generador.php">Generador</a></li>
+        <li><a href="app.php#perfil">Cuestionario</a></li><li><a href="generador.php">Coach IA</a></li>
         <li><a href="cuenta.php">Cuenta</a></li>
         <li><a href="salir.php">Salir</a></li>
       <?php else: ?>
