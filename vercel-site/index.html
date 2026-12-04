@@ -4,6 +4,13 @@
 <meta property="og:description" content="Seis semanas. Cada serie cuenta. Plan, registro y progresión.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0B0C'/%3E%3Cg fill='%23E3AE2B'%3E%3Crect x='3' y='11' width='3' height='10' rx='1'/%3E%3Crect x='7' y='8' width='4' height='16' rx='1'/%3E%3Crect x='11' y='15' width='10' height='2'/%3E%3Crect x='21' y='8' width='4' height='16' rx='1'/%3E%3Crect x='26' y='11' width='3' height='10' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forja">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -845,6 +852,8 @@ section{scroll-margin-top:76px}
   function parseRest(s){ const m = String(s).match(/(\d+(?:[,.]\d+)?)\s*(?:[–-]\s*\d+(?:[,.]\d+)?\s*)?(min|s)/i); if (!m) return 90; const v = parseFloat(m[1].replace(',','.')); return Math.round(/min/i.test(m[2]) ? v*60 : v); }
   let restEnd = 0, restTotal = 0, restTick = null, restCtx = {}, wakeLock = null, silentEl = null, lockOn = false;
   try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
+  const ICON = 'icons/icon-192.png';
+  function notifyRest(t, o){ if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(r => r.showNotification(t, o)).catch(() => { try { new Notification(t, o); } catch(e){} }); else { try { new Notification(t, o); } catch(e){} } }
   const fmtT = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   const restLeft = () => Math.max(0, Math.ceil((restEnd - Date.now())/1000));
   function drawRest(){ $('#restT').textContent = fmtT(restLeft()); }
@@ -873,7 +882,7 @@ section{scroll-margin-top:76px}
     clearInterval(restTick); restTick = null; $('#restT').textContent = '¡Listo!';
     try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){}
     mediaUpdate();
-    if (lockOn) { try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Descanso terminado', { body: restCtx.name ? 'A la siguiente serie de '+restCtx.name : 'A la siguiente serie', tag:'forja-rest' }); } catch(e){} }
+    if (lockOn) { try { if ('Notification' in window && Notification.permission === 'granted') notifyRest('Descanso terminado', { body: restCtx.name ? 'A la siguiente serie de '+restCtx.name : 'A la siguiente serie', tag:'forja-rest', icon:ICON, vibrate:[200,100,200] }); } catch(e){} }
     setTimeout(() => { if (restLeft() <= 0 && !restTick) { $('#restBar').hidden = true; try { silentEl && silentEl.pause(); } catch(e){} releaseAwake(); } }, 5000);
   }
   function startRest(sec, name, set, n){
@@ -1380,3 +1389,4 @@ section{scroll-margin-top:76px}
   initStore();
 })();
 </script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>

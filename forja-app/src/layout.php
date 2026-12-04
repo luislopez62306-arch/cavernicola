@@ -12,6 +12,13 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <meta name="description" content="Rutinas de hipertrofia de 6 semanas con calentamiento, registro de cada serie y progresión semanal.">
 <meta property="og:title" content="<?= $name ?>"><meta property="og:description" content="Seis semanas. Cada serie cuenta.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0B0C'/%3E%3Cg fill='%23E3AE2B'%3E%3Crect x='3' y='11' width='3' height='10' rx='1'/%3E%3Crect x='7' y='8' width='4' height='16' rx='1'/%3E%3Crect x='11' y='15' width='10' height='2'/%3E%3Crect x='21' y='8' width='4' height='16' rx='1'/%3E%3Crect x='26' y='11' width='3' height='10' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forja">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="assets/style.css?v=6">

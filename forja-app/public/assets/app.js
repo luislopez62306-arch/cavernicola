@@ -306,6 +306,8 @@
   function parseRest(s){ const m = String(s).match(/(\d+(?:[,.]\d+)?)\s*(?:[–-]\s*\d+(?:[,.]\d+)?\s*)?(min|s)/i); if (!m) return 90; const v = parseFloat(m[1].replace(',','.')); return Math.round(/min/i.test(m[2]) ? v*60 : v); }
   let restEnd = 0, restTotal = 0, restTick = null, restCtx = {}, wakeLock = null, silentEl = null, lockOn = false;
   try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
+  const ICON = 'assets/icons/icon-192.png';
+  function notifyRest(t, o){ if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(r => r.showNotification(t, o)).catch(() => { try { new Notification(t, o); } catch(e){} }); else { try { new Notification(t, o); } catch(e){} } }
   const fmtT = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   const restLeft = () => Math.max(0, Math.ceil((restEnd - Date.now())/1000));
   function drawRest(){ $('#restT').textContent = fmtT(restLeft()); }
@@ -334,7 +336,7 @@
     clearInterval(restTick); restTick = null; $('#restT').textContent = '¡Listo!';
     try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){}
     mediaUpdate();
-    if (lockOn) { try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Descanso terminado', { body: restCtx.name ? 'A la siguiente serie de '+restCtx.name : 'A la siguiente serie', tag:'forja-rest' }); } catch(e){} }
+    if (lockOn) { try { if ('Notification' in window && Notification.permission === 'granted') notifyRest('Descanso terminado', { body: restCtx.name ? 'A la siguiente serie de '+restCtx.name : 'A la siguiente serie', tag:'forja-rest', icon:ICON, vibrate:[200,100,200] }); } catch(e){} }
     setTimeout(() => { if (restLeft() <= 0 && !restTick) { $('#restBar').hidden = true; try { silentEl && silentEl.pause(); } catch(e){} releaseAwake(); } }, 5000);
   }
   function startRest(sec, name, set, n){
@@ -817,3 +819,5 @@
 
   initStore();
 })();
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
