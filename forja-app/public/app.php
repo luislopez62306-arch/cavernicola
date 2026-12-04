@@ -52,7 +52,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
       <p class="mut">El campo de kg te muestra lo que levantaste en esa serie la semana anterior.</p>
     </div>
     <div class="panel next" id="nextUp" aria-live="polite"></div>
-    <div class="toolrow"><button type="button" class="btn" id="btnPrint">Exportar o imprimir PDF</button><span class="mut small">Imprime el día que tienes abierto: elige "Guardar como PDF".</span></div>
+    <div class="toolrow"><button type="button" class="btn" id="btnPrint">Exportar o imprimir PDF</button><button type="button" class="btn" id="btnLock" aria-pressed="false">Pantalla de bloqueo: apagada</button><span class="mut small">Con la pantalla de bloqueo activada, el descanso aparece en el reproductor de tu teléfono: ⏮ suma 30 s, ⏭ marca la siguiente serie y ⏸ salta el descanso. Los kilos y reps se anotan dentro de la app.</span></div>
     <div class="weeks" id="weeks" role="group" aria-label="Semana"></div>
     <div class="panel phase" id="phase"></div>
     <div class="days" id="days" role="group" aria-label="Día"></div>
@@ -145,5 +145,5 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 <div class="rest" id="restBar" hidden role="timer"><span>DESCANSO</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
 <script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
 <script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/app.js?v=6"></script>
 <?php page_end();

@@ -256,7 +256,7 @@
         const upd = (patch) => { wk(w)[k] = Object.assign({}, wk(w)[k] || {}, patch); persist(w); };
         kg.addEventListener('input', () => upd({kg: kg.value.trim()}));
         rp.addEventListener('input', () => upd({r: rp.value.trim()}));
-        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); if (ok) startRest(parseRest(rest)); });
+        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); if (ok) startRest(parseRest(rest), name, j+1, n); });
         row.append(lb, kg, rp, tk); sets.append(row);
       }
       if (allOk) card.classList.add('complete');
@@ -304,12 +304,70 @@
   const TECH_ORDER = ['fst7','drop','rp','ss','parc','comp','neg','pos','exp'];
   (function(){ const box = $('#techList'); TECH_ORDER.forEach(k => { const [n, s, h, u] = TECH[k]; const c = el('article','panel tch'); c.append(el('div','eyebrow',s), el('h3',null,n), el('p',null,h), el('small',null,'CUÁNDO: '+u)); box.append(c); }); })();
   function parseRest(s){ const m = String(s).match(/(\d+(?:[,.]\d+)?)\s*(?:[–-]\s*\d+(?:[,.]\d+)?\s*)?(min|s)/i); if (!m) return 90; const v = parseFloat(m[1].replace(',','.')); return Math.round(/min/i.test(m[2]) ? v*60 : v); }
-  let restLeft = 0, restTick = null;
-  function drawRest(){ $('#restT').textContent = Math.floor(restLeft/60)+':'+String(restLeft%60).padStart(2,'0'); }
-  function startRest(sec){ restLeft = sec; $('#restBar').hidden = false; drawRest(); clearInterval(restTick);
-    restTick = setInterval(() => { restLeft--; if (restLeft <= 0) { clearInterval(restTick); $('#restT').textContent = '¡Listo!'; try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){} setTimeout(() => { if (restLeft <= 0) $('#restBar').hidden = true; }, 4000); } else drawRest(); }, 1000); }
-  $('#restSkip').addEventListener('click', () => { clearInterval(restTick); restLeft = 0; $('#restBar').hidden = true; });
-  $('#restAdd').addEventListener('click', () => { if ($('#restBar').hidden) return; restLeft += 30; if (!restTick || restLeft === 30) startRest(restLeft); else drawRest(); });
+  let restEnd = 0, restTotal = 0, restTick = null, restCtx = {}, wakeLock = null, silentEl = null, lockOn = false;
+  try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
+  const fmtT = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const restLeft = () => Math.max(0, Math.ceil((restEnd - Date.now())/1000));
+  function drawRest(){ $('#restT').textContent = fmtT(restLeft()); }
+  function silentAudio(){
+    if (silentEl) return silentEl;
+    const n = 8000, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer), w4 = (o, s) => { for (let i = 0; i < 4; i++) buf[o+i] = s.charCodeAt(i); };
+    w4(0,'RIFF'); dv.setUint32(4, 36+n, true); w4(8,'WAVE'); w4(12,'fmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true); dv.setUint32(24,8000,true); dv.setUint32(28,8000,true); dv.setUint16(32,1,true); dv.setUint16(34,8,true); w4(36,'data'); dv.setUint32(40,n,true); buf.fill(128,44);
+    silentEl = new Audio(URL.createObjectURL(new Blob([buf], {type:'audio/wav'}))); silentEl.loop = true; silentEl.volume = 0.02; return silentEl;
+  }
+  const MS = () => ('mediaSession' in navigator) ? navigator.mediaSession : null;
+  function mediaUpdate(){
+    const m = MS(); if (!m || !lockOn) return; const left = restLeft();
+    try {
+      m.metadata = new MediaMetadata({ title: left > 0 ? 'Descanso · '+fmtT(left) : '¡Descanso terminado!', artist: restCtx.name || 'Forja Hipertrofia', album: restCtx.set ? 'Serie '+restCtx.set+(restCtx.n ? ' de '+restCtx.n : '')+' hecha' : 'Forja' });
+      m.playbackState = 'playing';
+      if (m.setPositionState && restTotal > 0) m.setPositionState({ duration: restTotal, position: Math.min(restTotal, Math.max(0, restTotal-left)), playbackRate: 1 });
+    } catch(e){}
+  }
+  function mediaActions(){
+    const m = MS(); if (!m) return; const on = (a, f) => { try { m.setActionHandler(a, f); } catch(e){} };
+    on('nexttrack', () => markNextSet()); on('previoustrack', () => addRest(30)); on('pause', () => skipRest()); on('stop', () => skipRest()); on('play', () => addRest(30));
+  }
+  async function keepAwake(){ try { if (lockOn && navigator.wakeLock && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch(e){} }
+  function releaseAwake(){ try { if (wakeLock) wakeLock.release(); } catch(e){} wakeLock = null; }
+  function finishRest(){
+    clearInterval(restTick); restTick = null; $('#restT').textContent = '¡Listo!';
+    try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){}
+    mediaUpdate();
+    if (lockOn) { try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Descanso terminado', { body: restCtx.name ? 'A la siguiente serie de '+restCtx.name : 'A la siguiente serie', tag:'forja-rest' }); } catch(e){} }
+    setTimeout(() => { if (restLeft() <= 0 && !restTick) { $('#restBar').hidden = true; try { silentEl && silentEl.pause(); } catch(e){} releaseAwake(); } }, 5000);
+  }
+  function startRest(sec, name, set, n){
+    restCtx = { name, set, n }; restTotal = sec; restEnd = Date.now() + sec*1000; $('#restBar').hidden = false; drawRest(); clearInterval(restTick);
+    if (lockOn) { try { silentAudio().play().catch(() => {}); } catch(e){} mediaActions(); keepAwake(); }
+    mediaUpdate();
+    restTick = setInterval(() => { if (restLeft() <= 0) finishRest(); else { drawRest(); mediaUpdate(); } }, 500);
+  }
+  function addRest(sec){ if ($('#restBar').hidden) return; if (!restTick) { startRest(sec, restCtx.name, restCtx.set, restCtx.n); return; } restEnd += sec*1000; restTotal += sec; drawRest(); mediaUpdate(); }
+  function skipRest(){ clearInterval(restTick); restTick = null; restEnd = 0; $('#restBar').hidden = true; try { silentEl && silentEl.pause(); } catch(e){} releaseAwake(); try { const m = MS(); if (m) m.playbackState = 'none'; } catch(e){} }
+  function markNextSet(){
+    const w = S.week, d = PLAN[S.day-1]; if (!d) return;
+    for (const x of exFor(w, d)) for (let j = 0; j < x.n; j++) {
+      const k = key(d.n, x.i, j), v = wk(w)[k] || {};
+      if (!v.ok) {
+        const prev = j > 0 ? (wk(w)[key(d.n, x.i, j-1)] || {}) : {};
+        wk(w)[k] = Object.assign({}, v, { ok:true, kg: v.kg || prev.kg || '', r: v.r || prev.r || '' });
+        persist(w); renderSession(); refreshCounts(); startRest(parseRest(x.rest), x.name, j+1, x.n); return;
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (restTick) drawRest(); if (lockOn && restTick) keepAwake(); } });
+  $('#restSkip').addEventListener('click', skipRest);
+  $('#restAdd').addEventListener('click', () => addRest(30));
+  function drawLockBtn(){ const b = $('#btnLock'); if (!b) return; b.setAttribute('aria-pressed', String(lockOn)); b.textContent = 'Pantalla de bloqueo: ' + (lockOn ? 'activada' : 'apagada'); }
+  $('#btnLock').addEventListener('click', async () => {
+    lockOn = !lockOn; try { localStorage.setItem('forja-lock', lockOn ? '1' : '0'); } catch(e){}
+    drawLockBtn();
+    if (lockOn) { try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch(e){} try { const a = silentAudio(); await a.play(); a.pause(); } catch(e){} mediaActions(); }
+    else { try { silentEl && silentEl.pause(); } catch(e){} releaseAwake(); }
+    drawLockBtn();
+  });
+  drawLockBtn();
   $('#btnPrint').addEventListener('click', () => { try { window.print(); } catch(e){} });
   function exSpark(dn, i){
     const pts = []; let best = null;
