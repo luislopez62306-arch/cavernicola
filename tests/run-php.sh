@@ -2,11 +2,12 @@
 # Prueba de extremo a extremo de la app PHP con SQLite temporal. Uso: bash tests/run-php.sh
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TMP="$(mktemp -d)"; trap 'kill $PID 2>/dev/null; rm -rf "$TMP"; rm -f "$ROOT/forja-app/config.php"' EXIT
 [ -e "$ROOT/forja-app/config.php" ] && { echo "Ya existe forja-app/config.php; muévelo antes de probar."; exit 1; }
-python3 "$ROOT/tests/make_sqlite.py" "$TMP/t.db"
+TMP="$(mktemp -d)"; trap 'kill $PID 2>/dev/null; rm -rf "$TMP"; rm -f "$ROOT/forja-app/config.php"' EXIT
+# MYSQL_DSN=mysql:host=127.0.0.1;dbname=forja;charset=utf8mb4 MYSQL_USER=forja MYSQL_PASS=pw  → prueba contra MySQL/MariaDB real
+if [ -n "$MYSQL_DSN" ]; then DSN="$MYSQL_DSN"; DBU="${MYSQL_USER:-}"; DBP="${MYSQL_PASS:-}"; else python3 "$ROOT/tests/make_sqlite.py" "$TMP/t.db"; DSN="sqlite:$TMP/t.db"; DBU=""; DBP=""; fi
 cat > "$ROOT/forja-app/config.php" <<PHP
-<?php return ['db_dsn'=>'sqlite:$TMP/t.db','db_user'=>null,'db_pass'=>null,'app_name'=>'Forja','app_url'=>'http://127.0.0.1:8099','mail_from'=>'t@t.test','free_monthly_routines'=>3,'anthropic_api_key'=>'','ia_solo_pro'=>false];
+<?php return ['db_dsn'=>'$DSN','db_user'=>'$DBU','db_pass'=>'$DBP','app_name'=>'Forja','app_url'=>'http://127.0.0.1:8099','mail_from'=>'t@t.test','free_monthly_routines'=>3,'anthropic_api_key'=>'','ia_solo_pro'=>false];
 PHP
 (cd "$ROOT/forja-app/public" && php -S 127.0.0.1:8099 >/dev/null 2>&1) & PID=$!
 sleep 1

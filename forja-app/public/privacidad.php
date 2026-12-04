@@ -10,6 +10,6 @@ page_start('Privacidad', current_user());
   <h3>Para qué</h3><p>Solo para darte el servicio: iniciar sesión, mostrar tu plan y tu progreso, y enviarte el correo de recuperación de contraseña.</p>
   <h3>Coach IA</h3><p>Si usas el coach IA, los datos que pones en el formulario (días, nivel, objetivo, lesión) se envían a Anthropic para generar la rutina. No se envía tu correo ni tu contraseña.</p>
   <h3>Cookies</h3><p>Usamos una sola cookie de sesión necesaria para mantenerte conectado. No usamos cookies de publicidad.</p>
-  <h3>Tus derechos</h3><p>Puedes pedir acceso, corrección o eliminación de tus datos escribiendo al correo de contacto del sitio.</p>
+  <h3>Tus derechos</h3><p>Puedes descargar todos tus datos en formato JSON y borrar tu cuenta cuando quieras desde la página Cuenta; el borrado elimina de forma permanente tu perfil, progreso y rutinas. También puedes pedir acceso, corrección o eliminación escribiendo al correo de contacto del sitio.</p>
 </main>
 <?php page_end();
