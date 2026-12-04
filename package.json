@@ -1,0 +1,11 @@
+{
+  "name": "forja",
+  "private": true,
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "test": "node tests/e2e-static.js && bash tests/run-php.sh"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.2"
+  }
+}

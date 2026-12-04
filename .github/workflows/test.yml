@@ -1,0 +1,15 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: pdo_sqlite }
+      - run: npm ci || npm i
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: python3 tools/build.py && git diff --exit-code   # los generados deben estar al día
+      - run: npm test
