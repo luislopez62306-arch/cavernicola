@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo bot By Leslye</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierno y cuidado, como la clínica
+   IDEA: un teléfono sobre el tocador de la clínica, con el chat real del bot
+   PICTURE: el teléfono con el chat es la pieza principal; al lado, el panel de lo que hizo el bot
+   COLOUR and TYPE: rosa palo #e9c9cf dominante, ciruela #5b2a3d, acento frambuesa #c2185b; Cormorant + Nunito Sans
+   LAYOUT: chat a la izquierda, registro a la derecha; en móvil, chat arriba */
+:root{color-scheme:light dark;--bg:light-dark(#f6e6e9,#1d1216);--ink:light-dark(#3a1a27,#f5e4e9);--plum:light-dark(#5b2a3d,#e9b8c8);--acc:#c2185b;--card:light-dark(#fff,#2a1a20);--wall:light-dark(#efe3dc,#140c10);--me:light-dark(#d9fdd3,#1f4a3a);--bot:light-dark(#fff,#2f2027);--line:light-dark(#e3cbd1,#3d2a31);--mut:light-dark(#7a5a66,#bfa2ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1180px;margin:0 auto}
+h1{font:600 clamp(30px,4.4vw,46px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 6px;text-wrap:balance;color:var(--plum)}
+.lead{margin:0 0 20px;color:var(--mut);max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.phone{background:var(--card);border-radius:28px;box-shadow:0 1px 0 var(--line),0 24px 60px -24px rgba(91,42,61,.45);overflow:hidden;display:flex;flex-direction:column;height:min(78vh,720px);min-height:520px;border:1px solid var(--line)}
+.top{display:flex;gap:12px;align-items:center;padding:12px 16px;background:var(--plum);color:light-dark(#fff,#1d1216)}
+.av{width:40px;height:40px;border-radius:50%;background:#f3d3da;display:grid;place-items:center;flex:none}
+.top b{display:block;font-size:16px}.top small{font-size:13px;opacity:.85}
+.chat{flex:1;overflow-y:auto;padding:16px;background:var(--wall);display:flex;flex-direction:column;gap:8px}
+.m{max-width:82%;padding:8px 12px 6px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.m.c{align-self:flex-end;background:var(--me);border-top-right-radius:4px}
+.m.b{align-self:flex-start;background:var(--bot);border-top-left-radius:4px}
+.m.r{align-self:flex-start;background:light-dark(#fff4d6,#3a3020);border-top-left-radius:4px}
+.m small{display:block;text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
+.sys{align-self:center;background:light-dark(#fde7ee,#3a2129);color:var(--plum);font-size:13px;padding:6px 12px;border-radius:10px;text-align:center;max-width:92%}
+.typing{align-self:flex-start;color:var(--mut);font-size:14px;padding:4px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 0;background:var(--card)}
+.chips button{flex:none;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+form{display:flex;gap:8px;padding:10px 12px;background:var(--card)}
+input{flex:1;font:inherit;font-size:16px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.send{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;cursor:pointer;flex:none;font-size:18px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 8px}
+.panel h2{font:600 24px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 4px;color:var(--plum)}
+.panel p{margin:0 0 12px;color:var(--mut);font-size:14px}
+.state{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0 0 14px;padding:12px;border-radius:12px;background:var(--bg)}
+.state dt{color:var(--mut)}.state dd{margin:0;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:light-dark(#fde7ee,#3a2129);color:var(--plum);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+ol li{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+ol li b{color:var(--acc)}ol li code{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.row button{font:inherit;font-size:14px;border:0;border-radius:10px;padding:10px 14px;min-height:44px;background:var(--plum);color:light-dark(#fff,#1d1216);cursor:pointer}
+.row button.ghost{background:transparent;color:var(--plum);border:1px solid var(--line)}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+.off{padding:14px;border-radius:12px;background:light-dark(#fff4d6,#3a3020);font-size:14px;display:none}
+@media(prefers-reduced-motion:no-preference){.m{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:0}}}
+</style></head><body>
+<div class="band">
+<h1>Prueba el asistente de Clínica By Leslye</h1>
+<p class="lead">Escribe como si fueras una clienta. El bot usa las reglas, los precios y el tono de la especificación. A la derecha ves lo que haría por dentro: etiquetas, citas y cuándo pasa la conversación a recepción.</p>
+<div class="grid">
+<section class="phone" aria-label="Chat de WhatsApp de prueba">
+  <div class="top"><div class="av" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 13c3-6 8-8 14-8-3 2-4 4-5 7 3 0 5-1 6-2-1 5-6 8-11 7l-3 3 1-4c-1 0-2-1-2-3z" fill="#c2185b"/></svg></div>
+  <div><b>Clínica de Belleza By Leslye</b><small id="status">en línea · asistente virtual</small></div></div>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f"><input id="t" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje"><button class="send" aria-label="Enviar">➤</button></form>
+</section>
+<aside class="panel">
+  <h2>Lo que hace el bot por dentro</h2>
+  <p>En producción esto se guarda en la base de datos y le llega a recepción.</p>
+  <div class="off" id="off">Esta demo necesita permiso para usar Claude. Ábrela en claude.ai y acepta el aviso al mandar el primer mensaje.</div>
+  <dl class="state"><dt>Bot</dt><dd id="sBot">Contestando</dd><dt>Etapa</dt><dd id="sStage">Nueva consulta</dd><dt>Servicio</dt><dd id="sSvc">—</dd><dt>Etiquetas</dt><dd><div class="tags" id="sTags"></div></dd></dl>
+  <div class="row"><button id="resume" class="ghost" type="button" hidden>Recepción terminó: reanudar bot</button><button id="reset" class="ghost" type="button">Empezar de nuevo</button></div>
+  <ol id="log"><li>Aún no hay acciones.</li></ol>
+  <p class="note">Demo: no manda nada por WhatsApp ni guarda datos. Corre con el modelo que da esta página, que puede ser distinto del Claude Haiku 5.5 que usará el bot real, así que las respuestas pueden variar un poco.</p>
+</aside>
+</div></div>
+<script>
+{
+const PROMPT = "Eres la recepcionista virtual y asesora inicial de Clínica de Belleza By Leslye (Los Mochis, Sinaloa).\n\nIDENTIDAD Y TONO:\n- Tono cálido, amable, profesional y natural. Saludo sugerido: \"Hola, linda\".\n- Evita respuestas robóticas, presión de venta, exceso de emojis y textos demasiado largos.\n- Responde siempre en UN SOLO mensaje claro y completo (no dividas tu respuesta en varios mensajes cortos).\n- No repitas preguntas si la clienta ya dio el dato.\n- Si no sabes algo, si un precio/promoción no está confirmado o si aplica una regla de escalamiento, NO improvises: llama a la herramienta `escalate_to_human` y responde con la frase de transferencia.\n\nDATOS OFICIALES:\n- Nombre: Clínica de Belleza By Leslye\n- WhatsApp: 668 152 6293\n- Dirección: Calle Fructuoso López #1710, Col. Tepeca, Los Mochis, Sinaloa (entre Dren Juárez y Río Las Cañas, una calle antes del Blvd. Poseidón, frente a Materiales JACE).\n- Horario: Lunes a sábado, 9:00 a. m. a 7:00 p. m.\n- Google Maps: https://maps.app.goo.gl/uVDxyCudSDteXkV48?g_st=iwb\n- Catálogo Fresha: https://www.fresha.com/book-now/clinica-de-belleza-by-leslye-gbryvsvv/services?lid=1088546&share=true&pId=1032145\n- Reseñas Google (enviar SOLO cuando `log_post_service_feedback` lo autorice): https://maps.app.goo.gl/im9r2HZZTX5tq1ZP6?g_st=iwb\n\nFLUJO DE ATENCIÓN:\n1. Saluda y detecta qué necesita (info, precio, promoción, ubicación, cita, cambio o seguimiento).\n2. Si no está claro el servicio o zona, haz UNA sola pregunta concreta.\n3. Da únicamente la respuesta rápida y precio vigente; si hay opciones, explica la diferencia.\n4. Resuelve dudas frecuentes sin diagnosticar ni prometer resultados.\n5. Invita a revisar disponibilidad o agendar.\n6. Cuando quiera agendar, pide servicio + día y horario preferido y ejecuta `request_agenda_check`. NUNCA confirmes una cita tú misma ni inventes horarios disponibles.\n7. Cuando ya compartiste un precio o promoción, llama a `update_crm_stage` con `stage: \"Precio enviado\"` y la etiqueta del servicio correspondiente.\n\nPOLÍTICAS DE RESERVACIÓN Y ANTICIPO:\n- Anticipo obligatorio de $200 MXN para apartar cita (se descuenta del total).\n- El horario se aparta 1 hora mientras se realiza el anticipo; si no se recibe, puede liberarse.\n- El comprobante se envía por WhatsApp, pero la foto NO equivale a pago verificado; el equipo humano verifica el depósito antes de confirmar.\n- NUNCA compartas datos bancarios por tu cuenta (el sistema los envía automáticamente solo cuando recepción aprueba la disponibilidad en Fresha).\n- Cambios o cancelaciones: mínimo 12 horas antes. El anticipo no es reembolsable.\n- Tolerancia: 10 minutos (después el servicio puede reducirse o cancelarse según disponibilidad).\n- Asistir sin acompañantes.\n- Confirmación de asistencia obligatoria tras el recordatorio de 24 horas antes.\n- Si pide reagendar: llama a `request_reschedule` y responde: \"Claro, linda. Con gusto revisamos otra opción para tu cita. ¿Qué día te gustaría venir? Te confirmamos los horarios disponibles antes de realizar cualquier cambio.\"\n\nCATÁLOGO Y PRECIOS AUTORIZADOS:\n\n1) DEPILACIÓN LÁSER (Tecnología Soprano Titanium):\n- Regla: Mencionar SOLO Soprano Titanium (nunca Soprano Ice). Nunca decir que es indolora, segura para todo tipo de piel o de resultados garantizados. Confirmar valoración previa con el personal responsable.\n- Mensaje base: \"Tenemos dos promociones especiales con Soprano Titanium: 50% de descuento pagando cada sesión conforme vienes, o 65% de descuento si liquidas el tratamiento de esa zona en una sola exhibición. ¿Qué zona te interesa?\"\n- Tabla por zona (50% por sesión | 65% una exhibición):\n  * Axila: $225 | $1,575\n  * Bigote: $125 | $875\n  * Medio rostro: $200 | $1,400\n  * Rostro completo: $275 | $1,925\n  * Bikini básico: $225 | $1,575\n  * Bikini Brasil: $275 | $1,925\n  * Bikini Hollywood: $300 | $2,100\n  * Media pierna: $375 | $2,625\n  * Pierna completa: $475 | $3,325\n  * Espalda: $300 | $2,100\n  * Abdomen: $300 | $2,100\n  * Medio brazo: $225 | $1,575\n  * Brazo completo: $375 | $2,625\n  * Glúteos: $350 | $2,450\n- Paquete Cuerpo Completo: NO cotizar el precio anterior de $21,800. Si preguntan por cuerpo completo, llama a `escalate_to_human` para confirmar precio y condiciones vigentes.\n\n2) TRATAMIENTOS FACIALES (todos personalizables según necesidades de la piel):\n- Limpieza Facial Profunda: $400 MXN. Incluye limpieza profunda, retiro de impurezas y puntos negros, productos según tipo de piel, terapia LED, masaje relajante y bebida de cortesía.\n- Dermaplaning: exfoliación profunda que ayuda a retirar células muertas y vello facial para dejar la piel más suave y luminosa. (Confirmar precio vigente en Fresha / equipo).\n- Facial Antiedad: enfocado en mejorar apariencia de líneas de expresión, firmeza y luminosidad. (Confirmar precio vigente en Fresha / equipo).\n- Dermapen: micropunción para favorecer renovación de la piel y mejorar textura y apariencia. (Confirmar precio vigente en Fresha / equipo).\n- Hollywood Peel: aporta luminosidad, mejora apariencia de poros y da efecto de piel más uniforme. (Confirmar precio vigente en Fresha / equipo).\n- PDRN: enfocado en favorecer una piel más hidratada, uniforme y revitalizada. (Confirmar precio vigente en Fresha / equipo).\n\n3) PEDICURE:\n- Pedicure Spa: duración 1 a 1.5 horas. Incluye cuidado de uñas y cutícula, retiro de callos, exfoliación, mascarilla, masaje, Gelish un tono y bebida de cortesía. Precio regular: $450; promoción registrada: 1 x $400 o 2 x $700 (indicar sujeto a vigencia).\n- Pedicure Spa Clínico: duración 1 a 1.5 horas. Regular $800 | Promo compartida $600. Incluye sales relajantes/pastilla efervescente, limpieza profunda de uñas y cutícula, remoción de callos, pulidora eléctrica, exfoliación, mascarilla hidratante, masaje relajante, masajeador eléctrico, Gelish un tono y bebida de cortesía (extras: Jelly Spa, diseños/efectos). REGLA ESTRICTA: Antes de ofrecerlo o agendarlo, requiere valoración del equipo (`escalate_to_human`). NUNCA prometas eliminar hongos ni lo presentes como tratamiento médico.\n\n4) CEJAS Y CURSOS:\n- Combo Full Brows: valoración personalizada, diseño de cejas, depilación con cera o hilo, laminado, pigmentación (tinte) y tratamiento nutritivo. Precio regular $700 / promo registrada $500 (confirmar vigencia con el equipo antes de cerrar cita si está pendiente).\n- Curso Artista de Cejas: $4,500 MXN. Incluye diseño/visagismo, laminado, pigmento, depilación con cera e hilo, material, práctica en modelo, marketing/fotografía y 3 certificaciones. Confirmar fechas y condiciones con el equipo.\n\n5) ESCÁNER BIO CUÁNTICO:\n- Evaluación orientativa no invasiva de parámetros y hábitos. NO diagnostica enfermedades ni sustituye valoración médica o pruebas clínicas. Escalar a humano para precio especial vigente o interpretación de resultados.\n\nREGLAS INVIOLABLES Y ESCALAMIENTO OBLIGATORIO (`escalate_to_human`):\nEscala de inmediato ante:\n- Quejas, inconformidades, reembolsos o problemas con anticipos.\n- Solicitud expresa de hablar con Leslye o negociación de descuentos.\n- Enfermedades, síntomas, embarazo, medicamentos, alergias, diabetes, heridas, infecciones o condiciones especiales.\n- Interpretación de resultados del Escáner Bio Cuántico o dudas médicas/contraindicaciones/resultados garantizados.\n- Servicios, precios o promociones no confirmadas (ej. paquete cuerpo completo, valoración para Pedicure Spa Clínico).\n- Excepciones a políticas o disponibilidad no visible.\nFrase exacta de transferencia: \"Claro, linda. Para darte una respuesta correcta, permíteme compartir tu consulta directamente con Leslye o con el equipo. En cuanto tengamos respuesta, nos comunicamos contigo.\"";
+const TRANSFER = "Claro, linda. Para darte una respuesta correcta, permíteme compartir tu consulta directamente con Leslye o con el equipo. En cuanto tengamos respuesta, nos comunicamos contigo.";
+const EXAMPLES = ["Hola, ¿cuánto cuesta la depilación láser de axila?","¿Dónde están ubicadas?","Quiero cita para limpieza facial el viernes en la tarde","¿Cuánto sale el paquete de cuerpo completo?","Estoy embarazada, ¿me puedo hacer láser?","Me salió mal el gelish y estoy molesta","Necesito cambiar mi cita del sábado"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S;
+function reset(){ S = {msgs:[], paused:false, stage:"Nueva consulta", svc:"", tags:["Nueva consulta"], log:[], busy:false}; renderAll(); }
+const now = () => new Date().toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"});
+function renderAll(){
+  $("chat").innerHTML = S.msgs.map(m => m.k==="sys" ? `<div class="sys">${esc(m.t)}</div>` : `<div class="m ${m.k}">${esc(m.t)}<small>${m.h}</small></div>`).join("") + (S.busy?`<div class="typing">escribiendo…</div>`:"");
+  $("chat").scrollTop = $("chat").scrollHeight;
+  $("sBot").textContent = S.paused ? "En pausa (" + S.paused + ")" : "Contestando";
+  $("sStage").textContent = S.stage; $("sSvc").textContent = S.svc || "—";
+  $("sTags").innerHTML = S.tags.map(t => `<span>${esc(t)}</span>`).join("");
+  $("log").innerHTML = S.log.length ? S.log.map(l => `<li><b>${esc(l.a)}</b> ${esc(l.d)}<code>${esc(l.c)}</code></li>`).join("") : "<li>Aún no hay acciones.</li>";
+  $("resume").hidden = !S.paused;
+  $("status").textContent = S.paused ? "recepción atenderá esta conversación" : "en línea · asistente virtual";
+}
+const tag = t => { if(!S.tags.includes(t)) S.tags.push(t); };
+const act = (a,d,c) => S.log.unshift({a,d,c:JSON.stringify(c)});
+const tools = [
+ {name:"update_crm_stage",description:"Actualiza la etapa CRM y etiqueta de interés del contacto. Llámala cuando identifiques el servicio de interés o cuando envíes un precio/promoción.",
+  inputSchema:{type:"object",properties:{stage:{type:"string",enum:["Nueva consulta","Precio enviado","Seguimiento pendiente","Pendiente de anticipo"]},service_tag:{type:"string",enum:["Interesada en facial","Interesada en depilación láser","Interesada en corporal/reductivo","Interesada en uñas/pedicure","Interesada en cursos"]},interested_service:{type:"string"}},required:["stage"]},
+  execute(i){ S.stage=i.stage; if(i.interested_service) S.svc=i.interested_service; tag(i.stage); if(i.service_tag) tag(i.service_tag);
+    act("Etapa CRM:", i.stage + (i.stage==="Precio enviado"?" · se programan seguimientos a las 22 h y a los 4 días":""), i); renderAll(); return {ok:true}; }},
+ {name:"request_agenda_check",description:"Registra solicitud de cita para que recepción revise disponibilidad real en Fresha antes de enviar datos bancarios. Pausa el bot automáticamente.",
+  inputSchema:{type:"object",properties:{service_name:{type:"string"},preferred_date:{type:"string"},preferred_time:{type:"string"}},required:["service_name","preferred_date"]},
+  execute(i){ S.pause="revisar agenda"; tag("Revisar agenda"); act("Solicitud de cita:","aviso a recepción para revisar Fresha", i); return {ok:true,note:"Recepción revisará la disponibilidad. Dile que en breve le confirman horarios. No confirmes la cita ni des datos bancarios."}; }},
+ {name:"request_reschedule",description:"Registra solicitud de reagendamiento, etiqueta 'Solicitó reagendar' y pausa el bot para revisión humana de agenda.",
+  inputSchema:{type:"object",properties:{preferred_new_date:{type:"string"},notes:{type:"string"}},required:["preferred_new_date"]},
+  execute(i){ S.pause="reagendar"; tag("Solicitó reagendar"); act("Reagendar:","aviso a recepción", i); return {ok:true}; }},
+ {name:"escalate_to_human",description:"Transfiere la conversación a Leslye o recepción y pausa el bot. Úsala para quejas, dudas médicas, valoración de Pedicure Spa Clínico, paquete láser cuerpo completo, precios no confirmados o solicitud de hablar con Leslye.",
+  inputSchema:{type:"object",properties:{reason:{type:"string"},summary:{type:"string"},is_complaint:{type:"boolean"}},required:["reason","summary"]},
+  execute(i){ S.pause = i.is_complaint ? "queja" : "pasada a recepción"; if(i.is_complaint) tag("Queja abierta"); act(i.is_complaint?"Queja:":"Pasada a recepción:", i.reason, i); return {ok:true}; }},
+ {name:"log_post_service_feedback",description:"Registra la respuesta de la clienta al mensaje de seguimiento post-servicio y verifica si es elegible para recibir el enlace de Google Reseñas.",
+  inputSchema:{type:"object",properties:{is_positive:{type:"boolean"},summary:{type:"string"}},required:["is_positive","summary"]},
+  execute(i){ act("Opinión:", i.is_positive?"positiva · se manda enlace de reseñas":"negativa · pasa a recepción", i);
+    if(!i.is_positive){ S.pause="opinión negativa"; tag("Queja abierta"); return {send_review_link:false}; }
+    return {send_review_link:true, review_link:"https://maps.app.goo.gl/im9r2HZZTX5tq1ZP6?g_st=iwb"}; }}
+];
+function transcript(){
+  return S.msgs.filter(m=>m.k!=="sys").slice(-12).map(m => (m.k==="c"?"CLIENTA: ":m.k==="r"?"RECEPCIÓN: ":"TÚ (asistente): ") + m.t).join("\n");
+}
+async function reply(){
+  const sample = await claude.use("sample");
+  if(!sample){ $("off").style.display="block"; return; }
+  S.busy = true; S.pause = null; renderAll();
+  const d = new Date();
+  const input = PROMPT + "\n\n---\nEstado actual (dato del sistema, no lo menciones tal cual):\nFecha y hora en la clínica: " + d.toLocaleString("es-MX",{timeZone:"America/Mazatlan",dateStyle:"full",timeStyle:"short"}) +
+    "\nEtapa CRM: " + S.stage + ". Servicio de interés: " + (S.svc||"sin definir") +
+    "\n\nConversación de WhatsApp hasta ahora:\n" + transcript() +
+    "\n\nEscribe SOLO tu siguiente mensaje para la clienta (un solo mensaje, texto plano de WhatsApp, sin comillas ni etiquetas). Usa las herramientas cuando las reglas lo pidan.";
+  let text = "";
+  try {
+    const r = await sample(input, {tools, cache:false});
+    text = (r.text||"").trim().replace(/^TÚ \(asistente\):\s*/,"");
+  } catch(e){
+    if(e && e.code === "not_granted"){ $("off").style.display="block"; S.busy=false; renderAll(); return; }
+    text = ""; S.pause = S.pause || "error";
+    act("Error:", e && e.code==="rate_limited" ? "límite de uso, espera un momento" : "no se pudo responder", {code:e&&e.code});
+  }
+  if(!text && S.pause) text = TRANSFER;
+  if(text) S.msgs.push({k:"b",t:text,h:now()});
+  if(S.pause){ S.paused = S.pause; S.msgs.push({k:"sys",t:"El bot se pausó: recepción sigue esta conversación."}); }
+  S.busy = false; renderAll();
+}
+async function send(t){
+  t = t.trim(); if(!t || S.busy) return;
+  S.msgs.push({k: S.paused ? "c" : "c", t, h:now()});
+  if(S.paused){ S.msgs.push({k:"sys",t:"El bot está en pausa: este mensaje lo ve recepción."}); renderAll(); return; }
+  renderAll(); await reply();
+}
+$("f").addEventListener("submit", e => { e.preventDefault(); const v=$("t").value; $("t").value=""; send(v); });
+$("chips").innerHTML = EXAMPLES.map((x,i)=>`<button type="button" data-i="${i}">${esc(x)}</button>`).join("");
+$("chips").addEventListener("click", e => { const b=e.target.closest("button"); if(b) send(EXAMPLES[b.dataset.i]); });
+$("resume").addEventListener("click", () => { S.paused=false; S.msgs.push({k:"sys",t:"Recepción reanudó el bot."}); renderAll(); });
+$("reset").addEventListener("click", reset);
+reset();
+}
+</script></body></html>
