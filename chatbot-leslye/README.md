@@ -58,13 +58,24 @@ npm test                          # pruebas (usan una base aparte y un Claude fa
 ## Pendiente antes de producción
 
 - **Zernio:** no pude leer su documentación desde aquí. Hay que ajustar con sus docs las rutas de envío, el formato del webhook y la cabecera de firma en `src/messaging/messenger.ts`. Es lo único que depende de Zernio.
-- **Precios que faltan:** dermaplaning, facial antiedad, dermapen, Hollywood Peel, PDRN, el paquete de cuerpo completo y la vigencia de Full Brows. Mientras falten, el bot pasa esas preguntas a recepción.
-- **Soprano Titanium vs. Ice:** el prompt prohíbe decir "Ice", pero en Instagram aparece "Soprano Ice". Confirmarlo con Leslye.
-- **Plantilla para apartar el horario:** si pasaron más de 24 h desde el último mensaje de la clienta, `approve-slot` devuelve un error y recepción le escribe a mano. La especificación menciona una "plantilla 5.1" que no está definida.
-- **`laser_next_session`:** está en la base de datos, pero la especificación no dice cuándo se manda. Por ahora no se usa.
+- **Datos que aún faltan de la clínica:** están en [`docs/respuestas_leslye.md`](docs/respuestas_leslye.md), sección "Aún pendiente". Mientras falten, el bot pasa esas preguntas a recepción.
+- **Plantilla para apartar el horario después de 24 h:** hoy `approve-slot` devuelve un error y recepción le escribe a mano. Se puede crear con el texto 5.1 de la guía operativa.
+- **Plantillas para Meta:** además de las 4 de la especificación, crear `recordatorio_siguiente_sesion` (UTILITY, es_MX):
+  > ¡Hola, linda! Ya se acerca tu siguiente sesión de {{1}} en Clínica de Belleza By Leslye (las sesiones son cada 25 días). ¿Te gustaría que revisemos disponibilidad para agendarla?
+
+  Ejemplo para Meta: `{{1}}` = `Depilación láser axila`.
+
+## Fuentes
+
+- [`docs/especificacion.md`](docs/especificacion.md): especificación técnica original.
+- [`docs/guia_operativa.md`](docs/guia_operativa.md): guía de atención del equipo.
+- [`docs/respuestas_leslye.md`](docs/respuestas_leslye.md): respuestas de la clínica del 5 dic 2026. Mandan sobre las otras dos (por ejemplo, el láser es Soprano Tridiodo Ice).
+- Catálogo de Fresha: precios y duraciones del resto de servicios.
 
 ## Cambios respecto a la especificación
 
 - **Sin `temperature`:** Claude Haiku 5.5 rechaza ese parámetro (error 400). En su lugar se usa `effort: "low"`.
 - **`max_tokens` en 4000** en vez de 600, porque el razonamiento interno del modelo también cuenta ahí. La respuesta corta la controla el prompt.
 - **El estado de la clienta** (fecha y hora, cita, queja abierta) va en un mensaje de sistema aparte, para no romper el caché del prompt principal.
+- **Anticipo según el servicio:** $200 en servicios y $1,000 en cursos.
+- **Siguiente sesión de láser:** al marcar un servicio de láser como realizado, se programa un recordatorio a los 22 días (las sesiones son cada 25).

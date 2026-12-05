@@ -10,7 +10,7 @@ import type { Messenger } from "./messaging/messenger.js";
 import { alertStaff } from "./alerts.js";
 
 export const TRANSFER_PHRASE =
-  "Claro, linda. Para darte una respuesta correcta, permíteme compartir tu consulta directamente con Leslye o con el equipo. En cuanto tengamos respuesta, nos comunicamos contigo.";
+  "Claro, linda. Para darte una respuesta correcta, permíteme compartir tu consulta directamente con Leslye o con el equipo. En cuanto tengamos respuesta, nos comunicamos contigo. 🤍";
 
 /** Lo mínimo del cliente de Anthropic que usamos; así las pruebas pueden pasar uno falso. */
 export interface LlmClient {

@@ -11,6 +11,16 @@ export interface ToolOutcome {
 
 const HOUR = 3600_000;
 
+/** Anticipo: $1,000 en cursos y $200 en servicios (respuesta de Leslye, 5 dic 2026). */
+export function depositFor(serviceName: string): number {
+  return /curso|capacitaci|asesor[ií]a|para cosmet/i.test(serviceName) ? 1000 : 200;
+}
+
+/** ¿Es depilación láser? (para el recordatorio de la siguiente sesión, cada 25 días). */
+export function isLaser(serviceName: string): boolean {
+  return /l[aá]ser|soprano/i.test(serviceName) && !/lipol[aá]ser/i.test(serviceName);
+}
+
 export async function runTool(db: Db, conv: Conversation, name: string, input: any): Promise<ToolOutcome> {
   switch (name) {
     case "update_crm_stage": {
@@ -40,10 +50,11 @@ export async function runTool(db: Db, conv: Conversation, name: string, input: a
 
     case "request_agenda_check": {
       const slot = [input.preferred_date, input.preferred_time].filter(Boolean).join(" ");
+      const deposit = depositFor(input.service_name);
       const r = await db.query(
-        `INSERT INTO appointments (contact_id, conversation_id, service_name, preferred_slot_text)
-         VALUES ($1,$2,$3,$4) RETURNING id`,
-        [conv.contact_id, conv.id, input.service_name, slot],
+        `INSERT INTO appointments (contact_id, conversation_id, service_name, preferred_slot_text, deposit_amount)
+         VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+        [conv.contact_id, conv.id, input.service_name, slot, deposit],
       );
       await cancelJobs(db, conv.id, ["followup_price_24h", "followup_price_4d"]);
       await addTag(db, conv.contact_id, "Revisar agenda");
@@ -76,6 +87,7 @@ export async function runTool(db: Db, conv: Conversation, name: string, input: a
     }
 
     case "escalate_to_human": {
+      await addTag(db, conv.contact_id, "Atención humana requerida");
       if (input.is_complaint) {
         await db.query(`UPDATE contacts SET has_open_complaint = TRUE, updated_at = NOW() WHERE id = $1`, [conv.contact_id]);
         await cancelJobs(db, conv.id, ["post_service_check", "followup_price_24h", "followup_price_4d"]);

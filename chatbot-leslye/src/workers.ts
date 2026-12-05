@@ -90,8 +90,16 @@ async function executeJob(job: JobRow, messenger: Messenger): Promise<"sent" | "
       await sendBotText(conv.id, conv.phone, text, messenger, { name: "seguimiento_post_servicio", params: [service] });
       return "sent";
     }
+    case "laser_next_session": {
+      if (conv.has_open_complaint) return "cancelled";
+      const service = job.payload?.service ?? appt?.service_name ?? "tu depilación láser";
+      const text = `¡Hola, linda! ✨ Ya se acerca tu siguiente sesión de ${service} en Clínica de Belleza By Leslye (las sesiones son cada 25 días). ¿Te gustaría que revisemos disponibilidad para agendarla?`;
+      await sendBotText(conv.id, conv.phone, text, messenger,
+        windowOpen(conv) ? undefined : { name: "recordatorio_siguiente_sesion", params: [service] });
+      return "sent";
+    }
     default:
-      return "cancelled"; // laser_next_session: aún sin definir en la especificación
+      return "cancelled";
   }
 }
 

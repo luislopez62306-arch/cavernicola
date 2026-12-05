@@ -6,6 +6,7 @@ import { pool } from "./db.js";
 import type { Messenger } from "./messaging/messenger.js";
 import { addTag, cancelJobs, getConversation, resumeBot, scheduleJob, windowOpen } from "./repo.js";
 import { sendBotText } from "./brain.js";
+import { isLaser } from "./tools/handlers.js";
 
 function auth(req: Request, res: Response, next: NextFunction) {
   const given = (req.headers.authorization ?? "").replace(/^Bearer /, "");
@@ -65,9 +66,11 @@ export function adminRouter(messenger: Messenger) {
     await addTag(pool, conv.contact_id, "Pendiente de anticipo");
     const d = fmt(when);
     await sendBotText(conv.id, conv.phone,
-      `¡Listo, linda! Tenemos disponible el ${d.toFormat("cccc d 'de' LLLL")} a las ${d.toFormat("h:mm a")} para ${appt.service_name}. ` +
-      `Para apartarlo necesitamos un anticipo de $${Number(appt.deposit_amount).toFixed(0)} MXN (se descuenta del total). ` +
-      `Te apartamos el horario por 1 hora.\n\n${config.bankDetails}\n\nCuando lo realices, envíanos tu comprobante por aquí.`,
+      `¡Perfecto, linda! Tenemos disponible el ${d.toFormat("cccc d 'de' LLLL")} a las ${d.toFormat("h:mm a")} para ${appt.service_name} ✨\n\n` +
+      `Para apartar tu cita solicitamos un anticipo de $${Number(appt.deposit_amount).toFixed(0)} pesos, que se descuenta del total de tu servicio.\n\n` +
+      `${config.bankDetails}\n\n📌 Concepto: tu nombre + servicio\n` +
+      `📸 Una vez realizada la transferencia, envíanos el comprobante por este mismo WhatsApp.\n` +
+      `⏳ Tienes una hora para realizar tu anticipo; si no lo recibimos, el horario volverá a estar disponible.`,
       messenger);
     for (const [type, min] of [["deposit_expiring_reminder", config.depositHoldMinutes - 15], ["deposit_expire_release", config.depositHoldMinutes]] as const) {
       await scheduleJob(pool, { contactId: conv.contact_id, conversationId: conv.id, appointmentId: appt.id, type, runAt: new Date(Date.now() + min * 60_000) });
@@ -110,7 +113,14 @@ export function adminRouter(messenger: Messenger) {
     await addTag(pool, conv.contact_id, "Servicio realizado");
     const runAt = DateTime.now().setZone(config.timezone).plus({ days: 1 }).set({ hour: 11, minute: 0, second: 0, millisecond: 0 });
     await scheduleJob(pool, { contactId: conv.contact_id, conversationId: conv.id, appointmentId: appt.id, type: "post_service_check", runAt: runAt.toJSDate(), template: "seguimiento_post_servicio" });
-    res.json({ ok: true, post_service_check_at: runAt.toISO() });
+    let nextSessionAt: string | null = null;
+    if (isLaser(appt.service_name)) {
+      // Las sesiones de láser son cada 25 días: recordamos 3 días antes para que alcance a agendar.
+      const at = DateTime.now().setZone(config.timezone).plus({ days: 22 }).set({ hour: 11, minute: 0, second: 0, millisecond: 0 });
+      await scheduleJob(pool, { contactId: conv.contact_id, conversationId: conv.id, appointmentId: appt.id, type: "laser_next_session", runAt: at.toJSDate(), template: "recordatorio_siguiente_sesion", payload: { service: appt.service_name } });
+      nextSessionAt = at.toISO();
+    }
+    res.json({ ok: true, post_service_check_at: runAt.toISO(), laser_next_session_at: nextSessionAt });
   });
 
   r.post("/conversations/:id/resume-bot", async (req, res) => {
