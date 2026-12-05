@@ -76,4 +76,32 @@ describe("respuestas de Leslye (5 dic 2026)", () => {
     const sent = messenger.sent.find((s) => s.template === "recordatorio_siguiente_sesion");
     expect(sent?.params).toEqual(["Depilación láser axila"]);
   });
+
+  it("approve-slot fuera de 24 h manda la plantilla horario_disponible (sin datos bancarios)", async () => {
+    await handleIncoming({ messageId: "b1", conversationId: "c-h", phone: "521668111", direction: "in", text: "hola" }, messenger);
+    const conv = (await pool.query(`SELECT * FROM conversations`)).rows[0];
+    await pool.query(`UPDATE conversations SET last_client_msg_at = NOW() - INTERVAL '30 hours'`);
+    const appt = (await pool.query(
+      `INSERT INTO appointments (contact_id, conversation_id, service_name) VALUES ($1,$2,'Pedicure Spa') RETURNING id`,
+      [conv.contact_id, conv.id],
+    )).rows[0];
+    const app = express();
+    app.use(express.json());
+    app.use("/admin", adminRouter(messenger));
+    const srv = app.listen(0);
+    try {
+      const port = (srv.address() as AddressInfo).port;
+      const r = await fetch(`http://127.0.0.1:${port}/admin/appointments/${appt.id}/approve-slot`, {
+        method: "POST", headers: { Authorization: "Bearer test-token", "Content-Type": "application/json" },
+        body: JSON.stringify({ scheduled_at: "2026-12-12T16:00:00-07:00" }),
+      });
+      expect(r.status).toBe(202);
+    } finally {
+      srv.close();
+    }
+    const sent = messenger.sent.find((x) => x.template === "horario_disponible");
+    expect(sent?.params?.[2]).toBe("Pedicure Spa");
+    const row = (await pool.query(`SELECT status FROM appointments WHERE id = $1`, [appt.id])).rows[0];
+    expect(row.status).toBe("pending_agenda_check");
+  });
 });

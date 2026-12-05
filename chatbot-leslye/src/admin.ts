@@ -55,7 +55,18 @@ export function adminRouter(messenger: Messenger) {
     const conv = await getConversation(pool, appt.conversation_id);
     if (!conv) return res.status(404).json({ error: "conversación no encontrada" });
     if (!windowOpen(conv)) {
-      return res.status(409).json({ error: "Pasaron más de 24 h desde el último mensaje de la clienta; escríbele manualmente." });
+      // Fuera de la ventana de 24 h solo se permite plantilla, y los datos bancarios no van en plantillas.
+      // Se ofrece el horario; cuando la clienta conteste, recepción vuelve a presionar approve-slot.
+      const d = fmt(when);
+      const params = [d.toFormat("cccc d 'de' LLLL"), d.toFormat("h:mm a"), appt.service_name];
+      await pool.query(`UPDATE appointments SET scheduled_at = $2, updated_at = NOW() WHERE id = $1`, [appt.id, when]);
+      await sendBotText(conv.id, conv.phone,
+        `¡Hola, linda! Tenemos disponible el ${params[0]} a las ${params[1]} para ${params[2]} en Clínica de Belleza By Leslye ✨ ¿Te gustaría apartarlo? Respóndenos por aquí y te compartimos los datos para el anticipo.`,
+        messenger, { name: "horario_disponible", params });
+      return res.status(202).json({
+        ok: true, template_sent: "horario_disponible",
+        next: "Cuando la clienta conteste, vuelve a presionar approve-slot para mandarle los datos del anticipo.",
+      });
     }
     const hold = new Date(Date.now() + config.depositHoldMinutes * 60_000);
     await pool.query(

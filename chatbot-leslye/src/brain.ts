@@ -66,9 +66,11 @@ export async function sendBotText(convId: string, phone: string, text: string, m
     `INSERT INTO messages (conversation_id, sender_type, content, processed_by_bot) VALUES ($1,'bot',$2,TRUE) RETURNING id`,
     [convId, text],
   );
+  const zc = await pool.query(`SELECT zernio_conversation_id FROM conversations WHERE id = $1`, [convId]);
+  const to = { phone, conversationId: zc.rows[0]?.zernio_conversation_id ?? phone };
   const providerId = template
-    ? await messenger.sendTemplate(phone, template.name, template.params)
-    : await messenger.sendText(phone, text);
+    ? await messenger.sendTemplate(to, template.name, template.params)
+    : await messenger.sendText(to, text);
   if (providerId) {
     await pool.query(`UPDATE messages SET zernio_message_id = $2 WHERE id = $1`, [row.rows[0].id, providerId]);
   }

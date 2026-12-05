@@ -19,6 +19,35 @@ export async function handleIncoming(ev: IncomingEvent, messenger: Messenger): P
     const dup = await c.query(`SELECT 1 FROM messages WHERE zernio_message_id = $1`, [ev.messageId]);
     if (dup.rowCount) return { kind: "duplicate" as const };
 
+    // ---- Mensaje saliente (eco) ----
+    if (ev.direction === "out") {
+      const known = await c.query(`SELECT id FROM conversations WHERE zernio_conversation_id = $1`, [ev.conversationId]);
+      if (!known.rowCount) return { kind: "ok" as const }; // conversación que el bot nunca atendió
+      const convId: string = known.rows[0].id;
+      // ¿Es un mensaje que mandó el bot? (se guardó antes de enviarlo)
+      const mine = await c.query(
+        `SELECT id FROM messages WHERE conversation_id = $1 AND sender_type = 'bot'
+           AND (zernio_message_id = $2 OR (COALESCE(content, '') = $3 AND created_at > NOW() - INTERVAL '5 minutes'))
+         ORDER BY created_at DESC LIMIT 1`,
+        [convId, ev.messageId, ev.text ?? ""],
+      );
+      if (mine.rowCount || ev.sentByApi) {
+        if (mine.rowCount) {
+          await c.query(`UPDATE messages SET zernio_message_id = $2 WHERE id = $1 AND zernio_message_id IS NULL`, [mine.rows[0].id, ev.messageId]);
+        }
+        return { kind: "ok" as const };
+      }
+      // Lo escribió una persona desde el WhatsApp de la clínica: el bot se calla.
+      await c.query(
+        `INSERT INTO messages (conversation_id, zernio_message_id, sender_type, content, media_url, media_type, processed_by_bot)
+         VALUES ($1,$2,'human',$3,$4,$5,TRUE)`,
+        [convId, ev.messageId, ev.text ?? null, ev.mediaUrl ?? null, ev.mediaType ?? null],
+      );
+      await pauseBot(c, convId, "human_reply");
+      return { kind: "ok" as const };
+    }
+
+    if (!ev.phone) return { kind: "ok" as const };
     const contact = await c.query(
       `INSERT INTO contacts (phone, name) VALUES ($1,$2)
        ON CONFLICT (phone) DO UPDATE SET name = COALESCE(contacts.name, EXCLUDED.name), updated_at = NOW()
@@ -33,31 +62,6 @@ export async function handleIncoming(ev: IncomingEvent, messenger: Messenger): P
       [contactId, ev.conversationId],
     );
     const convId: string = conv.rows[0].id;
-
-    // ---- Mensaje saliente (eco) ----
-    if (ev.direction === "out") {
-      // ¿Es un mensaje que mandó el bot? (se guardó antes de enviarlo)
-      const mine = await c.query(
-        `SELECT id FROM messages WHERE conversation_id = $1 AND sender_type = 'bot'
-           AND (zernio_message_id IS NULL OR zernio_message_id = $2 OR content = $3)
-           AND COALESCE(content, '') = $3
-           AND created_at > NOW() - INTERVAL '5 minutes'
-         ORDER BY created_at DESC LIMIT 1`,
-        [convId, ev.messageId, ev.text ?? ""],
-      );
-      if (mine.rowCount) {
-        await c.query(`UPDATE messages SET zernio_message_id = $2 WHERE id = $1 AND zernio_message_id IS NULL`, [mine.rows[0].id, ev.messageId]);
-        return { kind: "ok" as const };
-      }
-      // Lo escribió una persona desde el WhatsApp de la clínica: el bot se calla.
-      await c.query(
-        `INSERT INTO messages (conversation_id, zernio_message_id, sender_type, content, media_url, media_type, processed_by_bot)
-         VALUES ($1,$2,'human',$3,$4,$5,TRUE)`,
-        [convId, ev.messageId, ev.text ?? null, ev.mediaUrl ?? null, ev.mediaType ?? null],
-      );
-      await pauseBot(c, convId, "human_reply");
-      return { kind: "ok" as const };
-    }
 
     // ---- Mensaje de la clienta ----
     await c.query(
@@ -103,7 +107,7 @@ export async function handleIncoming(ev: IncomingEvent, messenger: Messenger): P
     await alertStaff("Comprobante de anticipo recibido: verificar depósito", {
       telefono: ev.phone, servicio: action.appt.service_name, cita_id: action.appt.id, comprobante: ev.mediaUrl ?? "(texto)",
     });
-    await sendBotText(action.convId, ev.phone, RECEIPT_REPLY, messenger);
+    await sendBotText(action.convId, ev.phone!, RECEIPT_REPLY, messenger);
   }
   return "ok";
 }
