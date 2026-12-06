@@ -15,7 +15,7 @@ Baja bio (`perfil.txt`), logo (`logo.jpg`), ~12 posts en HD y `posts.json` con c
 | Paleta | 3–5 colores reales muestreados con PIL (no inventados) |
 | Elementos | Emojis, dibujos de línea, estrellas, burbujas, etiquetas, sellos |
 | Texto | Idioma (mezcla inglés/español), palabras por post (normalmente 2–6) |
-| Fotos | Cuáles no tienen personas → reutilizables. Las que tienen texto encima: recortar o no usar |
+| Fotos | Persona/emoción, detalle o plano general. Las que tienen texto encima: recortar fuera el texto (playbook-pro §2) |
 | Captions | Servicios reales, teléfonos, ciudad, hashtags → datos confirmados para el copy |
 
 Regla: **si un formato existe en su perfil, se reproduce con sus mismas proporciones antes de proponer algo nuevo.** No agregues numeración de slides, párrafos, CTA ni listas si sus posts no los tienen.
@@ -50,7 +50,7 @@ Reglas: máx. **2 familias + 1 script** por post; el script nunca en párrafos; 
 - [ ] Ningún texto encimado: inicial script vs. resto, dibujos vs. letras, burbujas vs. polaroids.
 - [ ] Nada cortado por el borde salvo intención (revisa títulos largos como "Birthday").
 - [ ] Fotos sin texto ajeno visible (pizarras, letreros con frases personales, títulos del post original).
-- [ ] Sin personas; si el post original tiene personas, usa otra foto del mismo montaje.
+- [ ] Personas solo clientas con permiso; recorta fuera cualquier texto del post original.
 - [ ] Sombras coherentes (misma dirección de luz en polaroids/estampillas).
 - [ ] Logo real del perfil, no redibujado, cuando se tenga.
 - [ ] Ortografía y mezcla de idiomas igual a la del cliente (si escribe en inglés los títulos, se respeta).
