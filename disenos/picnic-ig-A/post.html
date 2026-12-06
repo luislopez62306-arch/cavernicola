@@ -1,0 +1,59 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Bodoni+Moda:opsz,wght@6..96,400&family=Fredoka:wght@600;700&family=Poppins:wght@500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{--rosa:#D8508A;--crema:#F6EFE7}
+body{margin:0;background:#ddd;display:flex;gap:30px;padding:30px;flex-wrap:wrap}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;font-family:'Poppins'}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.glow{text-shadow:0 2px 16px rgba(0,0,0,.3)}
+.cream{background:var(--crema)}
+.frame{position:absolute;left:72px;top:250px;width:936px;height:590px;background:#fff;border-radius:34px;box-shadow:0 10px 30px rgba(120,80,70,.18)}
+.frame .ph{position:absolute;left:26px;top:26px;right:26px;bottom:26px;border-radius:22px;background:url(fotos/p4frame.jpg) center bottom/100% auto no-repeat}
+.label{position:absolute;left:150px;top:175px;transform:rotate(-2.5deg);padding:26px 56px 30px;font-family:'Fredoka';font-weight:700;font-size:112px;line-height:1;color:var(--rosa);letter-spacing:-.01em;
+ background:
+  repeating-linear-gradient(0deg,rgba(216,80,138,.22) 0 14px,transparent 14px 28px),
+  repeating-linear-gradient(90deg,rgba(216,80,138,.22) 0 14px,transparent 14px 28px),#F2D3DF;
+ clip-path:polygon(0 8%,4% 0,12% 6%,22% 1%,35% 5%,48% 0,60% 5%,74% 1%,88% 6%,100% 2%,99% 40%,100% 70%,98% 100%,86% 95%,70% 100%,55% 96%,40% 100%,25% 95%,10% 100%,1% 96%,3% 60%);
+ text-shadow:2px 2px 0 rgba(255,255,255,.55)}
+.labwrap{position:absolute;inset:0;filter:drop-shadow(0 4px 6px rgba(100,50,60,.25))}
+.wob{position:absolute;filter:url(#wob)}
+.notif{position:absolute;background:rgba(240,240,242,.96);border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-family:'Poppins';text-align:center;overflow:hidden}
+.notif .t{font-weight:600;font-size:28px;color:#222;padding:18px 20px 0}
+.notif .m{font-weight:500;font-size:28px;color:#333;padding:6px 20px 18px}
+.notif .b{border-top:1.5px solid #ccc;color:#2C7FD6;font-weight:600;font-size:28px;padding:14px}
+.star{position:absolute;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <filter id="wob" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="34"/></filter>
+ <symbol id="star5" viewBox="0 0 100 100"><path d="M50 4l13 30 33 3-25 22 8 32-29-17-29 17 8-32L4 37l33-3z"/></symbol>
+</defs></svg>
+
+<!-- 1 · foto sola, como su 2º post (toldo + mesa), sin texto -->
+<section class="s"><div class="bg" style="background-image:url(fotos/p1.jpg)"></div></section>
+
+<!-- 2 · foto sola, mesa de noche con tulipanes, sin texto -->
+<section class="s"><div class="bg" style="background-image:url(fotos/p2.jpg)"></div></section>
+
+<!-- 3 · como "Save the Date / SPOT DESIGN": script blanco + serif en mayúsculas sobre la foto -->
+<section class="s"><div class="bg" style="background-image:url(fotos/p3.jpg);background-position:center 40%"></div>
+ <div class="bg" style="background:radial-gradient(80% 17% at 50% 87%,rgba(0,0,30,.45),transparent)"></div>
+ <div class="glow" style="position:absolute;left:0;right:0;top:1040px;text-align:center;color:#fff">
+  <div style="font-family:'Pinyon Script';font-size:170px;line-height:1.05">Picnic Date</div>
+  <div style="font-family:'Bodoni Moda';font-size:60px;letter-spacing:.08em;margin-top:2px">EL PICNIC DE FRANCIA</div></div>
+</section>
+
+<!-- 4 · como "a princess? Shut up": scrapbook crema, marco blanco, etiqueta gingham rosa, recorte con contorno blanco, notificaciones iOS -->
+<section class="s cream">
+ <div class="bg" style="opacity:.5;background:radial-gradient(circle at 30% 20%,#fff8f0,transparent 60%)"></div>
+ <div class="frame"><div class="ph"></div></div>
+ <!-- recorte tipo sticker con contorno blanco -->
+ <div class="wob" style="left:110px;top:640px;width:700px;height:560px;background:#fff;border-radius:46% 54% 42% 58% / 50% 44% 56% 50%;transform:rotate(-3deg);box-shadow:0 0 0 0 #fff"></div>
+ <div style="position:absolute;left:142px;top:672px;width:636px;height:496px;border-radius:44% 56% 40% 60% / 48% 42% 58% 52%;background:url(fotos/p4sticker.jpg) center/cover;transform:rotate(-3deg)"></div>
+ <div class="notif" style="right:-8px;top:960px;width:330px"><div class="t">Recordatorio</div><div class="m">Agenda tu picnic</div><div class="b">Listo</div></div>
+ <div class="notif" style="left:-60px;top:480px;width:300px"><div class="t" style="text-align:right;padding-right:40px">Sugerencia</div><div class="m" style="text-align:right;padding-right:40px">Guárdalo</div><div class="b" style="text-align:right;padding-right:40px">Aceptar</div></div>
+ <div class="labwrap"><div class="label">¿mesa bonita?</div></div>
+ <svg class="star" style="left:72px;top:150px;width:100px;height:100px;transform:rotate(-14deg)" viewBox="0 0 100 100"><use href="#star5" fill="#CDB2AB" stroke="#9b7468" stroke-width="3"/></svg>
+ <svg class="star" style="right:120px;top:105px;width:54px;height:54px" viewBox="0 0 100 100"><use href="#star5" fill="#B7C2E8" stroke="#8d9ccc" stroke-width="3"/></svg>
+ <svg style="position:absolute;right:92px;top:260px;width:130px;height:150px;fill:none;stroke:var(--rosa);stroke-width:5;stroke-linecap:round" viewBox="0 0 130 150"><path d="M20 140C60 130 45 80 82 70c25-6 28 30 4 28-16-1-14-30 10-42 8-4 16-6 22-4M20 140l8-26M20 140l26-8"/></svg>
+</section>
+</body></html>
