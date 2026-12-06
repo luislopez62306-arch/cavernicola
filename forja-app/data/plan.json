@@ -1,0 +1,870 @@
+{
+ "titulo": "Hipertrofia 6 días",
+ "subtitulo": "Piernas y pecho · Nivel avanzado",
+ "nivel": "Programa de élite · Nivel avanzado",
+ "descripcion": "Programa de 6 semanas para construir masa muscular con prioridad en piernas y pecho, con técnica de élite, progresión semanal y registro de cargas.",
+ "prioridad": "pecho y piernas reciben 2 estímulos fuertes por semana con finisher FST-7",
+ "semanas": 6,
+ "peso_kg": 80,
+ "semana_tipo": [
+  {
+   "dia": "LUN",
+   "tag": "D1",
+   "foco": "Pecho pesado",
+   "prioridad": true
+  },
+  {
+   "dia": "MAR",
+   "tag": "D2",
+   "foco": "Pierna · cuád.",
+   "prioridad": true
+  },
+  {
+   "dia": "MIÉ",
+   "tag": "D3",
+   "foco": "Espalda amplitud",
+   "prioridad": false
+  },
+  {
+   "dia": "JUE",
+   "tag": "D4",
+   "foco": "Pecho volumen",
+   "prioridad": true
+  },
+  {
+   "dia": "VIE",
+   "tag": "D5",
+   "foco": "Pierna · femoral",
+   "prioridad": true
+  },
+  {
+   "dia": "SÁB",
+   "tag": "D6",
+   "foco": "Espalda densidad",
+   "prioridad": false
+  },
+  {
+   "dia": "DOM",
+   "tag": "OFF",
+   "foco": "Descanso",
+   "prioridad": false
+  }
+ ],
+ "dias": [
+  {
+   "n": 1,
+   "titulo": "Pecho pesado",
+   "subtitulo": "+ Hombro lateral + Tríceps",
+   "duracion": "80–90 min",
+   "prioridad": true,
+   "objetivo": "Fuerza-hipertrofia en pecho superior y medio. Es el día de mover carga: busca superar tus marcas en los dos primeros ejercicios.",
+   "calentamiento": [
+    "5 min de elíptica o remo suave",
+    "Rotaciones de hombro con banda (2×15) y face pull ligero (2×15)",
+    "Flexiones lentas 1×10–12",
+    "Aproximación al press inclinado: 40 %×10 · 60 %×6 · 80 %×3"
+   ],
+   "claves": [
+    "Es el día pesado: menos series y más carga. Anota peso y reps del press inclinado y supéralos cada semana.",
+    "Mantén las escápulas retraídas en todos los presses para proteger el hombro.",
+    "Hoy no hay finisher: el bombeo de pecho llega el día 4. El tríceps se trabaja con los brazos sobre la cabeza, la posición que más lo hace crecer."
+   ],
+   "ejercicios": [
+    {
+     "nombre": "Press inclinado con barra a 30°",
+     "musculo": "Pecho superior",
+     "series": 4,
+     "reps": "6–8",
+     "rir": "1–2",
+     "tempo": "3-1-1",
+     "descanso": "3 min",
+     "tecnica": "Retrae y deprime escápulas, arco torácico natural. Baja la barra a la clavícula con codos a ~60° y toca el pecho sin rebotar. Empuja con los pies en el piso.",
+     "alternativa": "Smith inclinado",
+     "mejora": false,
+     "tech": "pos"
+    },
+    {
+     "nombre": "Press plano con mancuernas",
+     "musculo": "Pecho medio",
+     "series": 3,
+     "reps": "8–10",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2,5 min",
+     "tecnica": "Baja hasta sentir el estiramiento del pecho y haz pausa de 1 s abajo. Junta las mancuernas arriba sin chocarlas.",
+     "alternativa": "Press plano en máquina",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Máquina de press convergente",
+     "musculo": "Pecho completo",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "0–1",
+     "tempo": "3-0-1",
+     "descanso": "2 min",
+     "tecnica": "Asiento con agarres a la altura del pecho medio. Bajada lenta de 3 s hasta el estiramiento máximo; aprieta el pecho 1 s arriba.",
+     "alternativa": "Press en Hammer Strength",
+     "mejora": false,
+     "tech": "neg"
+    },
+    {
+     "nombre": "Elevaciones laterales en polea",
+     "musculo": "Deltoides lateral",
+     "series": 4,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "2-0-1",
+     "descanso": "75 s",
+     "tecnica": "Polea a la altura de la cadera, brazo por detrás del cuerpo. Sube con el codo hasta la altura del hombro y baja hasta que el cable cruce el cuerpo.",
+     "alternativa": "Laterales con mancuerna",
+     "mejora": false,
+     "tech": "parc"
+    },
+    {
+     "nombre": "Press francés con barra Z",
+     "musculo": "Tríceps (cabeza larga)",
+     "series": 3,
+     "reps": "8–12",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2 min",
+     "tecnica": "Baja la barra detrás de la cabeza para estirar la cabeza larga. Codos fijos apuntando al techo.",
+     "alternativa": "Press francés en polea",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Extensión de tríceps sobre la cabeza en polea",
+     "musculo": "Tríceps (cabeza larga)",
+     "series": 3,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "2-1-1",
+     "descanso": "75 s",
+     "tecnica": "De espaldas a la polea, codos junto a las orejas. Estira por completo atrás y bloquea arriba.",
+     "alternativa": "Extensión con mancuerna a dos manos",
+     "mejora": false,
+     "tech": "drop"
+    }
+   ],
+   "finisher": "",
+   "frase": "La técnica manda sobre el peso. Si el pecho no se siente, baja la carga y alarga la bajada."
+  },
+  {
+   "n": 2,
+   "titulo": "Pierna · cuádriceps",
+   "subtitulo": "+ Femoral + Pantorrilla · estilo Charro Lomelí",
+   "duracion": "70–80 min",
+   "prioridad": true,
+   "objetivo": "Cuádriceps con el orden clásico del Charro Lomelí: sentadilla profunda, prensa, hack y extensiones, subiendo peso en cada serie y cerrando con técnicas en máquina.",
+   "calentamiento": [
+    "5–8 min de bici estática",
+    "Movilidad de cadera y tobillo (90/90, tobillo a la pared) 2×10",
+    "Extensión de cuádriceps ligera 2×15–20 y curl femoral ligero 1×15",
+    "Aproximación a la sentadilla en pirámide: barra×20 · 40 %×12 · 60 %×6 · 75 %×3"
+   ],
+   "claves": [
+    "La sentadilla profunda manda: baja completo aunque tengas que quitar peso. Era el ejercicio favorito del Charro.",
+    "Sube el peso en cada serie de los compuestos y deja 1–2 repeticiones en reserva; las técnicas de intensidad se quedan para las máquinas.",
+    "En la biserie no descanses entre extensión y femoral: descansa al terminar las dos."
+   ],
+   "ejercicios": [
+    {
+     "nombre": "Sentadilla libre profunda",
+     "musculo": "Cuádriceps · glúteo",
+     "series": 4,
+     "reps": "8–12",
+     "rir": "1–2",
+     "tempo": "3-1-1",
+     "descanso": "3 min",
+     "tecnica": "Pirámide: sube el peso en cada serie (12, 10, 10, 8). Baja hasta que el muslo quede por debajo del paralelo, rodillas siguiendo la punta de los pies, pecho alto y abdomen firme. Sube con intención de velocidad.",
+     "alternativa": "Sentadilla hack",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Prensa de piernas a 45°",
+     "musculo": "Cuádriceps",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2,5 min",
+     "tecnica": "Pies bajos y a la anchura de la cadera. Baja todo lo que puedas sin despegar la pelvis y para 1 s abajo. En la última serie, haz una pausa de 10 s a media bajada en la rep 4 y en la 8, como hacía el Charro.",
+     "alternativa": "Prensa horizontal",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Sentadilla hack o péndulo",
+     "musculo": "Cuádriceps (vasto lateral)",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2 min",
+     "tecnica": "Pies juntos y bajos en la plataforma para cargar el vasto lateral. Baja hasta el fondo con la espalda pegada al respaldo; sube sin bloquear la rodilla.",
+     "alternativa": "Sentadilla perfecta inversa",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Biserie: extensión de cuádriceps + curl femoral sentado",
+     "musculo": "Cuádriceps · femoral",
+     "series": 3,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "2-1-3",
+     "descanso": "90 s",
+     "tecnica": "Haz la extensión apretando 1 s arriba y pasa directo al curl femoral sentado, con el torso inclinado y la bajada en 3 s. Descansa al terminar los dos.",
+     "alternativa": "Extensión + curl femoral acostado",
+     "mejora": false,
+     "tech": "ss"
+    },
+    {
+     "nombre": "Pantorrilla de pie",
+     "musculo": "Gastrocnemio",
+     "series": 4,
+     "reps": "10–15",
+     "rir": "0–1",
+     "tempo": "2-2-1",
+     "descanso": "60 s",
+     "tecnica": "Pausa de 2 s abajo en estiramiento total y sube todo lo que puedas, sin rebotar. Al fallo técnico, añade 5–6 parciales en la parte baja.",
+     "alternativa": "Pantorrilla en prensa",
+     "mejora": false,
+     "tech": "parc"
+    }
+   ],
+   "finisher": "Extensión de cuádriceps · drop set final: 1 serie de 12–15 y dos bajadas de peso del 20–25 % sin descanso, hasta 1 repetición en reserva. Sustituye al FST-7.",
+   "frase": "Prefiero ser cola de león que cabeza de ratón."
+  },
+  {
+   "n": 3,
+   "titulo": "Espalda · amplitud",
+   "subtitulo": "+ Bíceps",
+   "duracion": "75–85 min",
+   "prioridad": false,
+   "objetivo": "Desarrollar el dorsal a lo ancho. Esta sesión también da descanso activo a pecho y piernas.",
+   "calentamiento": [
+    "5 min de remo ergómetro",
+    "Colgarse de la barra 2×20 s",
+    "Jalón ligero 2×12",
+    "Aproximación: dominadas sin lastre 1×5"
+   ],
+   "claves": [
+    "Es día de descanso relativo para pecho y piernas: entrena duro pero sin finisher.",
+    "Busca el estiramiento completo del dorsal en cada repetición.",
+    "El bíceps se trabaja en posición estirada para mayor estímulo."
+   ],
+   "ejercicios": [
+    {
+     "nombre": "Dominadas lastradas",
+     "musculo": "Dorsal ancho",
+     "series": 4,
+     "reps": "6–8",
+     "rir": "1–2",
+     "tempo": "3-1-1",
+     "descanso": "2,5 min",
+     "tecnica": "Baja hasta extender los brazos por completo. Lleva el pecho a la barra y deprime las escápulas.",
+     "alternativa": "Jalón al pecho pesado",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Remo con barra",
+     "musculo": "Espalda media · dorsal",
+     "series": 3,
+     "reps": "8–10",
+     "rir": "1–2",
+     "tempo": "2-1-1",
+     "descanso": "2,5 min",
+     "tecnica": "Torso a ~45°, espalda neutra. Tira hacia el ombligo y aprieta 1 s.",
+     "alternativa": "Remo Pendlay",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Remo en máquina con apoyo en el pecho",
+     "musculo": "Dorsal · romboides",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "0–1",
+     "tempo": "3-1-1",
+     "descanso": "2 min",
+     "tecnica": "Lleva el codo hacia la cadera, no hacia atrás. Estira escápulas adelante en cada repetición.",
+     "alternativa": "Remo sentado en polea",
+     "mejora": false,
+     "tech": "rp"
+    },
+    {
+     "nombre": "Pullover en polea",
+     "musculo": "Dorsal (aislado)",
+     "series": 3,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "3-1-1",
+     "descanso": "90 s",
+     "tecnica": "Brazos casi rectos, cadera atrás. Estira arriba y lleva la cuerda hasta los muslos.",
+     "alternativa": "Pullover con mancuerna",
+     "mejora": false,
+     "tech": "parc"
+    },
+    {
+     "nombre": "Face pull",
+     "musculo": "Deltoides posterior",
+     "series": 3,
+     "reps": "15",
+     "rir": "0–1",
+     "tempo": "2-1-1",
+     "descanso": "60 s",
+     "tecnica": "Cuerda a la altura de los ojos. Tira separando las manos con rotación externa.",
+     "alternativa": "Pájaros con mancuernas",
+     "mejora": false,
+     "tech": "drop"
+    },
+    {
+     "nombre": "Curl inclinado con mancuernas",
+     "musculo": "Bíceps (cabeza larga)",
+     "series": 3,
+     "reps": "8–12",
+     "rir": "0–1",
+     "tempo": "3-1-1",
+     "descanso": "90 s",
+     "tecnica": "Banco a 45–60°, brazos colgando atrás para estirar el bíceps. Sin balanceo.",
+     "alternativa": "Curl bayesiano en polea",
+     "mejora": false,
+     "tech": "parc"
+    },
+    {
+     "nombre": "Curl martillo",
+     "musculo": "Braquial · antebrazo",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "0–1",
+     "tempo": "2-0-1",
+     "descanso": "60 s",
+     "tecnica": "Agarre neutro, codos pegados. Trabaja braquial y antebrazo.",
+     "alternativa": "Curl martillo en polea con cuerda",
+     "mejora": false,
+     "tech": "drop"
+    },
+    {
+     "nombre": "Crunch en polea alta",
+     "musculo": "Abdomen",
+     "series": 3,
+     "reps": "10–15",
+     "rir": "1",
+     "tempo": "2-1-2",
+     "descanso": "60 s",
+     "tecnica": "Arrodillado, redondea la columna llevando los codos hacia las rodillas; no tires con los brazos.",
+     "alternativa": "Crunch en máquina",
+     "mejora": false,
+     "tech": ""
+    }
+   ],
+   "finisher": "",
+   "frase": "Piensa en los codos, no en las manos: los brazos son solo ganchos."
+  },
+  {
+   "n": 4,
+   "titulo": "Pecho · volumen y estiramiento",
+   "subtitulo": "+ Hombro",
+   "duracion": "75–85 min",
+   "prioridad": true,
+   "objetivo": "Segundo estímulo de pecho de la semana, con más reps, más estiramiento y más bombeo que el día 1.",
+   "calentamiento": [
+    "5 min de elíptica",
+    "Rotaciones con banda 2×15",
+    "Cruces en polea ligeros 2×15",
+    "Aproximación con mancuernas: 50 %×10 · 70 %×5"
+   ],
+   "claves": [
+    "Usa 10–15 % menos peso que el día 1: hoy manda el estiramiento.",
+    "Los fondos son exigentes para el hombro: si molestan, usa la alternativa.",
+    "Las 7 series de cruces del FST-7 son tu trabajo de aislamiento de pecho de la semana: no las hagas al fallo, busca estiramiento y bombeo."
+   ],
+   "ejercicios": [
+    {
+     "nombre": "Press inclinado con mancuernas a 30°",
+     "musculo": "Pecho superior",
+     "series": 4,
+     "reps": "8–10",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2,5 min",
+     "tecnica": "Mancuernas profundas, codos a ~60°. Recorrido completo sin chocar arriba.",
+     "alternativa": "Press inclinado en máquina",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Fondos con lastre, torso inclinado",
+     "musculo": "Pecho inferior · tríceps",
+     "series": 3,
+     "reps": "8–12",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2 min",
+     "tecnica": "Inclina el torso adelante y abre un poco los codos para cargar el pecho. Baja hasta sentir el estiramiento.",
+     "alternativa": "Press declinado en máquina",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Press militar en máquina",
+     "musculo": "Deltoides anterior",
+     "series": 3,
+     "reps": "8–10",
+     "rir": "1",
+     "tempo": "2-1-1",
+     "descanso": "2 min",
+     "tecnica": "Espalda pegada al respaldo; baja hasta la altura de la barbilla.",
+     "alternativa": "Press militar con mancuernas",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Elevaciones laterales con mancuernas",
+     "musculo": "Deltoides lateral",
+     "series": 4,
+     "reps": "12–20",
+     "rir": "0–1",
+     "tempo": "2-0-1",
+     "descanso": "75 s",
+     "tecnica": "Inclínate ligeramente adelante y lidera con el codo. Sin balanceo.",
+     "alternativa": "Laterales en máquina",
+     "mejora": false,
+     "tech": "rp"
+    },
+    {
+     "nombre": "Pushdown de tríceps con cuerda",
+     "musculo": "Tríceps (cabeza lateral)",
+     "series": 3,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "2-1-1",
+     "descanso": "75 s",
+     "tecnica": "Abre la cuerda abajo y bloquea 1 s. Codos fijos.",
+     "alternativa": "Pushdown con barra V",
+     "mejora": false,
+     "tech": "drop"
+    }
+   ],
+   "finisher": "Cruces en polea · FST-7: 7 × 12–15, 45 s de descanso. Alterna poleas altas (series impares) y bajas hacia el mentón (series pares). Sin llegar al fallo: deja 1–2 repeticiones.",
+   "frase": "Sin estiramiento no hay crecimiento. Cada repetición es una oportunidad."
+  },
+  {
+   "n": 5,
+   "titulo": "Pierna · femoral y glúteo",
+   "subtitulo": "+ Cuádriceps + Pantorrilla",
+   "duracion": "80–90 min",
+   "prioridad": true,
+   "objetivo": "Desarrollar la cadena posterior y dar a cuádriceps su segundo estímulo de la semana.",
+   "calentamiento": [
+    "5–8 min de bici o caminadora inclinada",
+    "Puente de glúteo 2×15 y bisagra con palo 2×10",
+    "Curl femoral ligero 1×15",
+    "Aproximación al rumano: 40 %×8 · 60 %×5 · 80 %×3"
+   ],
+   "claves": [
+    "Controla la bajada del rumano: es donde está el estímulo.",
+    "El hip thrust exige pausa real arriba, no rebotes.",
+    "El FST-7 de curl sentado es tu segundo bloque de femoral: estira el músculo entre series."
+   ],
+   "ejercicios": [
+    {
+     "nombre": "Peso muerto rumano",
+     "musculo": "Femoral · glúteo",
+     "series": 4,
+     "reps": "6–8",
+     "rir": "1–2",
+     "tempo": "3-1-1",
+     "descanso": "3 min",
+     "tecnica": "Cadera atrás, rodillas semiflexionadas, barra pegada a las piernas. Baja hasta sentir el femoral sin redondear la espalda. Nunca al fallo.",
+     "alternativa": "Rumano con mancuernas",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Hip thrust",
+     "musculo": "Glúteo mayor",
+     "series": 4,
+     "reps": "8–10",
+     "rir": "1",
+     "tempo": "2-1-1",
+     "descanso": "2 min",
+     "tecnica": "Barbilla al pecho, tibias verticales arriba. Pausa de 1 s con glúteo apretado.",
+     "alternativa": "Hip thrust en máquina",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Sentadilla búlgara",
+     "musculo": "Cuádriceps · glúteo",
+     "series": 3,
+     "reps": "8–10 c/p",
+     "rir": "1",
+     "tempo": "2-1-1",
+     "descanso": "2 min",
+     "tecnica": "Torso erguido y paso medio. Baja vertical hasta que la rodilla de atrás casi toque el suelo.",
+     "alternativa": "Zancadas caminando",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Sentadilla en Smith con talones elevados",
+     "musculo": "Cuádriceps (vasto medial)",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "0–1",
+     "tempo": "3-1-1",
+     "descanso": "2 min",
+     "tecnica": "Talones sobre un disco, torso vertical. Baja profundo para el vasto medial.",
+     "alternativa": "Sentadilla perfecta inversa (o hack inversa)",
+     "mejora": false,
+     "tech": "rp"
+    },
+    {
+     "nombre": "Pantorrilla sentado",
+     "musculo": "Sóleo",
+     "series": 4,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "2-2-1",
+     "descanso": "60 s",
+     "tecnica": "Trabaja el sóleo. Pausa de 2 s abajo.",
+     "alternativa": "Pantorrilla en prensa",
+     "mejora": false,
+     "tech": "parc"
+    }
+   ],
+   "finisher": "Curl femoral sentado · FST-7: 7 × 10–15, 30–45 s. Estira el femoral entre series.",
+   "frase": "Unas piernas completas se ven desde atrás. No descuides los femorales."
+  },
+  {
+   "n": 6,
+   "titulo": "Espalda · densidad",
+   "subtitulo": "+ Hombro posterior + Brazos",
+   "duracion": "75–85 min",
+   "prioridad": false,
+   "objetivo": "Grosor de espalda media, hombro posterior y bombeo de brazos para cerrar la semana.",
+   "calentamiento": [
+    "5 min de remo ergómetro",
+    "Rotaciones con banda 2×15",
+    "Remo en T ligero 2×10",
+    "Aproximación: 50 %×8 · 70 %×4"
+   ],
+   "claves": [
+    "Prioriza la contracción en la espalda media; no tires con los brazos.",
+    "El hombro posterior responde a reps altas y descansos cortos.",
+    "Cierra la semana con la superserie de brazos para bombeo."
+   ],
+   "ejercicios": [
+    {
+     "nombre": "Remo en T",
+     "musculo": "Espalda media · trapecio",
+     "series": 4,
+     "reps": "8–10",
+     "rir": "1–2",
+     "tempo": "2-1-1",
+     "descanso": "2,5 min",
+     "tecnica": "Pecho apoyado o torso a ~45°. Tira hacia el abdomen y aprieta la espalda media.",
+     "alternativa": "Remo con barra",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Jalón al pecho con agarre neutro",
+     "musculo": "Dorsal ancho",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "1",
+     "tempo": "3-1-1",
+     "descanso": "2 min",
+     "tecnica": "Inclínate apenas atrás. Lleva los codos hacia las costillas y estira arriba.",
+     "alternativa": "Dominadas agarre neutro",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Remo con mancuerna a una mano",
+     "musculo": "Dorsal · espalda baja",
+     "series": 3,
+     "reps": "10–12",
+     "rir": "0–1",
+     "tempo": "3-1-1",
+     "descanso": "90 s",
+     "tecnica": "Rodilla y mano en el banco. Tira en arco hacia la cadera y deja estirar abajo.",
+     "alternativa": "Remo unilateral en máquina",
+     "mejora": false,
+     "tech": "parc"
+    },
+    {
+     "nombre": "Pájaros en máquina (reverse peck deck)",
+     "musculo": "Deltoides posterior",
+     "series": 4,
+     "reps": "15–20",
+     "rir": "0–1",
+     "tempo": "2-1-1",
+     "descanso": "60 s",
+     "tecnica": "Brazos casi rectos; empuja hacia afuera, no hacia atrás. Sin juntar escápulas.",
+     "alternativa": "Pájaros en polea cruzada",
+     "mejora": false,
+     "tech": "drop"
+    },
+    {
+     "nombre": "Elevaciones laterales en máquina",
+     "musculo": "Deltoides lateral",
+     "series": 3,
+     "reps": "12–15",
+     "rir": "0–1",
+     "tempo": "2-0-1",
+     "descanso": "60 s",
+     "tecnica": "Codos ligeramente flexionados, sube hasta la altura del hombro y baja lento.",
+     "alternativa": "Laterales en polea a una mano",
+     "mejora": true,
+     "tech": "drop"
+    },
+    {
+     "nombre": "Curl con barra",
+     "musculo": "Bíceps",
+     "series": 3,
+     "reps": "8–10",
+     "rir": "1",
+     "tempo": "3-0-1",
+     "descanso": "90 s",
+     "tecnica": "Codos fijos a los costados, sin balanceo. Bajada controlada.",
+     "alternativa": "Curl con barra Z",
+     "mejora": false,
+     "tech": ""
+    },
+    {
+     "nombre": "Superserie: curl en polea + extensión de tríceps en polea",
+     "musculo": "Bíceps · tríceps",
+     "series": 3,
+     "reps": "12–15",
+     "rir": "0",
+     "tempo": "2-1-1",
+     "descanso": "75 s",
+     "tecnica": "Haz los dos ejercicios seguidos sin descanso; descansa 75 s después del segundo. Busca bombeo.",
+     "alternativa": "Curl y extensión con mancuernas",
+     "mejora": false,
+     "tech": "ss"
+    },
+    {
+     "nombre": "Elevación de piernas colgado",
+     "musculo": "Abdomen",
+     "series": 3,
+     "reps": "10–15",
+     "rir": "1",
+     "tempo": "2-1-2",
+     "descanso": "60 s",
+     "tecnica": "Cuelga sin balancear; sube las rodillas curvando la pelvis, no solo las piernas.",
+     "alternativa": "Elevación de rodillas en banco",
+     "mejora": false,
+     "tech": ""
+    }
+   ],
+   "finisher": "",
+   "frase": "Espalda densa, brazos llenos. Cierra la semana más fuerte de lo que la empezaste."
+  }
+ ],
+ "progresion": [
+  {
+   "semana": 1,
+   "fase": "Adaptación",
+   "detalle": "Una serie menos por ejercicio y RIR +2 · sin finishers. Encuentra tus pesos de trabajo.",
+   "intensidad": 45
+  },
+  {
+   "semana": 2,
+   "fase": "Acumulación",
+   "detalle": "Todas las series y RIR +1 · entran los finishers, sin llegar al fallo.",
+   "intensidad": 58
+  },
+  {
+   "semana": 3,
+   "fase": "Progresión",
+   "detalle": "RIR objetivo · doble progresión: +reps y luego +2,5–5 % de carga.",
+   "intensidad": 70
+  },
+  {
+   "semana": 4,
+   "fase": "Sobrecarga",
+   "detalle": "+1 serie en el primer ejercicio de cada músculo · variantes en los accesorios.",
+   "intensidad": 84
+  },
+  {
+   "semana": 5,
+   "fase": "Pico",
+   "detalle": "Volumen máximo · aislamientos a RIR 0 · ejercicio extra en los días prioritarios.",
+   "intensidad": 100
+  },
+  {
+   "semana": 6,
+   "fase": "Descarga",
+   "detalle": "50 % de las series · RIR 3–4 · misma carga o 10 % menos · sin técnicas.",
+   "intensidad": 32
+  }
+ ],
+ "volumen": [
+  {
+   "musculo": "Pecho",
+   "series": 22,
+   "fst": 14,
+   "prioridad": true
+  },
+  {
+   "musculo": "Cuádriceps",
+   "series": 20,
+   "fst": 7,
+   "prioridad": true
+  },
+  {
+   "musculo": "Femoral / glúteo",
+   "series": 17,
+   "fst": 7,
+   "prioridad": true
+  },
+  {
+   "musculo": "Espalda",
+   "series": 26,
+   "fst": 0,
+   "prioridad": false
+  },
+  {
+   "musculo": "Deltoides lat. y post.",
+   "series": 15,
+   "fst": 0,
+   "prioridad": false
+  },
+  {
+   "musculo": "Tríceps",
+   "series": 12,
+   "fst": 0,
+   "prioridad": false
+  },
+  {
+   "musculo": "Bíceps",
+   "series": 11,
+   "fst": 0,
+   "prioridad": false
+  },
+  {
+   "musculo": "Pantorrilla",
+   "series": 8,
+   "fst": 0,
+   "prioridad": false
+  }
+ ],
+ "nutricion": {
+  "macros": [
+   {
+    "nombre": "Proteína",
+    "valor": "2–2,2 g/kg",
+    "ejemplo": "≈ 170 g al día"
+   },
+   {
+    "nombre": "Carbohidratos",
+    "valor": "4–6 g/kg",
+    "ejemplo": "≈ 400 g al día"
+   },
+   {
+    "nombre": "Grasas",
+    "valor": "0,8–1 g/kg",
+    "ejemplo": "≈ 75 g al día"
+   },
+   {
+    "nombre": "Calorías",
+    "valor": "+250–400",
+    "ejemplo": "≈ 3.100 kcal"
+   }
+  ],
+  "menu": [
+   {
+    "hora": "07:00",
+    "comida": "Desayuno",
+    "detalle": "4 huevos + 80 g de avena + 1 plátano + café"
+   },
+   {
+    "hora": "10:30",
+    "comida": "Media mañana",
+    "detalle": "Yogur griego 250 g + 30 g de nueces + fruta"
+   },
+   {
+    "hora": "13:30",
+    "comida": "Comida",
+    "detalle": "180 g de pollo + 150 g de arroz (crudo) + verduras + aceite de oliva"
+   },
+   {
+    "hora": "17:00",
+    "comida": "Pre-entreno",
+    "detalle": "150 g de pavo o atún + 2 tortillas o pan + fruta"
+   },
+   {
+    "hora": "19:30",
+    "comida": "Post-entreno",
+    "detalle": "Batido con 40 g de proteína + 60 g de avena"
+   },
+   {
+    "hora": "21:30",
+    "comida": "Cena",
+    "detalle": "200 g de carne roja magra o salmón + 300 g de papa + ensalada"
+   }
+  ],
+  "reglas": [
+   "Meta: subir 0,25–0,5 % del peso por semana.",
+   "Si no subes en 2 semanas: +150 kcal en carbohidratos.",
+   "Si subes más de 0,7 % por semana: −150 kcal.",
+   "Días de pierna: +50 g de carbohidratos.",
+   "Agua: ~40 ml/kg; +500 ml en días con FST-7."
+  ],
+  "suplementos": [
+   [
+    "Creatina monohidrato",
+    "5 g/día"
+   ],
+   [
+    "Proteína en polvo",
+    "Para cubrir la meta diaria"
+   ],
+   [
+    "Cafeína",
+    "3 mg/kg, 45 min antes"
+   ],
+   [
+    "Vitamina D",
+    "Si hay poca exposición solar"
+   ],
+   [
+    "Omega-3",
+    "1–2 g de EPA+DHA"
+   ]
+  ]
+ },
+ "ajustes": [
+  [
+   "Rindes menos dos sesiones seguidas",
+   "Adelanta la descarga una semana."
+  ],
+  [
+   "Te estancas 2+ semanas en un ejercicio",
+   "Cambia el rango de reps o usa la alternativa."
+  ],
+  [
+   "Un músculo no responde",
+   "+2 a 4 series semanales o un estímulo extra."
+  ],
+  [
+   "Hay dolor articular",
+   "Sustituye por la variante en máquina o polea."
+  ],
+  [
+   "Duermes menos de 6 h",
+   "Quita el finisher ese día."
+  ]
+ ],
+ "frase_final": "El pecho y las piernas se construyen con lo que haces cuando ya no puedes más. Seis días, cero excusas."
+}
