@@ -10,6 +10,19 @@ Para el proceso general (brief, rúbrica, entrega) y los componentes de Instagra
 
 ---
 
+## 0. Modo marca: El Picnic de Francia (manda sobre §2–§4)
+Si la pieza es para **@elpicnicdefrancia**, su feed manda: usa su paleta y sus formatos (ver `disenos-aesthetic/references/playbook-pro.md` §3) y toma de este skill solo el *mood* (slow living, golden hour, una palabra en francés como acento).
+| Rol | HEX |
+|---|---|
+| Rosa marca | `#E8789B` |
+| Rosa fuerte (texto de etiqueta) | `#D2447C` |
+| Rosa claro (cuadritos, cintas) | `#F5BFD3` |
+| Crema | `#F6EFEA` |
+| Beige rayas | `#E5DACC` |
+| Taupe etiqueta | `#B7AA9E` |
+| Mantequilla (burbujas) | `#FCEFB4` |
+Nada de rojo vichy ni azul francés en su feed; el vichy, si va, es rosa claro. Sus clientas sí aparecen (con permiso).
+
 ## 1. Concepto y mood
 **Esencia:** una tarde lenta a la orilla del Sena o en un campo de lavanda en Provenza. Mantel de cuadros, baguette recién partida, fresas, vino rosado, flores silvestres en un frasco y luz dorada de las 6 pm. Lujo sencillo: nada brilla de más; todo está elegido.
 
@@ -97,7 +110,7 @@ Para el proceso general (brief, rúbrica, entrega) y los componentes de Instagra
   4. Objeto protagonista en primer plano con fondo desenfocado.
 - **Utilería clave:** baguette, quesos, fresas, cerezas, rosé, flores silvestres en frasco, canasta de mimbre, libro, sombrero de paja, lino arrugado.
 - **Variedad:** en una tanda, 1 plano general por cada 2 detalles. Nunca repetir la foto.
-- Nada de letreros ajenos ni de caras de clientes sin permiso.
+- Nada de letreros ajenos. Caras de clientas solo con permiso.
 
 ---
 

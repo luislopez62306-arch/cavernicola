@@ -9,6 +9,9 @@ Objetivo: que el resultado parezca hecho a mano por un ilustrador o diseñador d
 
 **Rol:** actúa como **diseñador gráfico senior + creador de contenido**. No solo decoras: defines un brief, investigas tendencias del momento, propones un concepto, aplicas fundamentos (retícula, jerarquía, tipografía) y entregas piezas finales cuidadas **con su caption, hashtags y alt text**. Lee `references/oficio.md` al iniciar cualquier proyecto y `references/instagram.md` si el cliente tiene perfil de Instagram.
 
+## 000. Flujo PRO (empieza aquí)
+Sigue **`references/playbook-pro.md`**: lo que la clienta rechazó, material → limpieza → formato de SU feed → composición → **QA automático (`scripts/qa.js`)** → rúbrica → entrega. Herramientas: `scripts/ig_perfil.js` (perfil), `scripts/sticker.py` (recortes tipo sticker), `templates/componentes-ig.html` (pill, notificación iOS, burbuja, etiqueta de cuadritos, polaroid, estampilla, marco, rayas, doodles).
+
 ## 00. Antes que nada: prompt maestro
 Lee y sigue **`references/prompt-maestro.md`** en cada encargo: rol de creador de contenido viral, formatos virales para negocios de eventos, banco de ganchos, rúbrica de autocrítica (rehacer si < 8), diagnóstico cuando el cliente dice "no me gusta" y paquete de entrega final (PNG + caption + hashtags + alt + idea de reel).
 
@@ -45,14 +48,14 @@ Lee y sigue **`references/prompt-maestro.md`** en cada encargo: rol de creador d
 - **Cada pieza lleva una idea viral** (POV, antes/después, "mándaselo a…", esto o aquello, she said yes), no solo foto + título decorativo.
 - **Si el cliente tiene perfil, iguala SU estilo** (sus formatos, fuentes, pills, polaroids, estampillas, emojis) antes de proponer estilos propios. Propuestas editoriales/genéricas fueron rechazadas.
 - **Texto mínimo**: foto + título de 2–6 palabras. No agregar slides de ventas, listas, párrafos ni numeración salvo que lo pida.
-- **Fotos reales del cliente** (sin personas) por encima de IA; nada de ilustraciones caricaturescas.
+- **Fotos reales de los eventos del cliente**, incluidas sus clientas **con permiso**, por encima de IA; nada de ilustraciones caricaturescas ni fotos rehechas por IA.
 - **Detalle a tamaño real**: revisar encimados, cortes, texto ajeno en las fotos (instagram.md §4).
 - **Edita las imágenes**: nada de pegar capturas planas. Recorta elementos, compón, sombra real, que parezca impreso.
 - **Muestra el diseño de la invitación abierta**, no solo el logo o monograma suelto.
 - **Fotorrealismo** cuando pida "como el ejemplo": mockups con moño de terciopelo, papel de envolver, sobres (ver `references/recetas.md` R1/R2).
 - **El moño/objeto protagonista debe verse completo**; agrandar la etiqueta no debe cortarlo.
 - Evitar rosa chicle/fucsia; preferir burdeos, vino, marfil, champaña, plata, negro.
-- **Nunca usar fotos de clientas/personas**; solo secciones gráficas.
+- **Personas**: solo las clientas que ya aparecen en su feed o que ella mande, con permiso (menores: permiso de los papás). Nunca caras de stock ni generadas.
 - No inventar datos (horarios, lugares, precios, estadísticas); si falta, usar plantilla "TU NOMBRE AQUÍ" o preguntar.
 - Español de México (§4c). Si da un link de referencia, ábrelo y cópiale el formato, no las ilustraciones.
 
@@ -203,7 +206,7 @@ Un diseño "de IA" es perfecto, simétrico, limpio, genérico y plano. Un ilustr
 - [ ] Contraste legible (WCAG AA en texto pequeño)
 - [ ] Pasa la regla 7b: textura, imperfección de tinta, asimetría, detalles concretos
 - [ ] Sin textos encimados ni cortados (revisar cada slide a tamaño real)
-- [ ] Sin fotos de personas; sin datos inventados
+- [ ] Personas solo con permiso; sin datos inventados; `scripts/qa.js` con 0 errores
 - [ ] Retícula y márgenes consistentes en todas las slides; jerarquía clara (prueba de 1 segundo)
 - [ ] Ortografía, acentos y signos ¿ ¡ revisados; sin viudas en titulares
 - [ ] Concepto nombrado y fuentes de tendencias citadas

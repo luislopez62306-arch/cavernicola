@@ -1,0 +1,74 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<!-- LIBRERÍA DE COMPONENTES IG (estilo creadora, no plantilla). Copia el <style> y los <symbol> a tu pieza.
+     Lienzo: <section class="s"> 1080×1350 (post) · <section class="s story"> 1080×1920.
+     Revisa siempre con: node scripts/qa.js pieza.html  · Render: node scripts/render.js pieza.html salida 1080 1350 N .s
+     Marca la cara / objeto principal con data-protect="cara" para que el QA avise si un texto lo tapa. -->
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Great+Vibes&family=Fredoka:wght@600;700&family=Inter:wght@500;600;700&family=Poppins:wght@500;600&family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:opsz,wght@6..96,400&display=swap" rel="stylesheet">
+<style>
+:root{--rosa:#E8789B;--rosa-f:#D2447C;--rosa-c:#F5BFD3;--crema:#F6EFEA;--beige:#E5DACC;--taupe:#B7AA9E;--mant:#FCEFB4;--cafe:#8C5A63;--azul-ios:#2F7BF6}
+body{margin:0;background:#ddd;display:flex;flex-wrap:wrap;gap:30px;padding:30px}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--crema);font-family:Inter}
+.s.story{height:1920px}
+/* grano de papel: siempre */
+.s::after{content:"";position:absolute;inset:0;opacity:.16;mix-blend-mode:multiply;pointer-events:none;z-index:99;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.sombra-top{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 38%)}
+.sombra-bot{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.5),transparent 38%)}
+.glow{text-shadow:0 2px 16px rgba(0,0,0,.28)}
+/* TÍTULOS */
+.t-script{font-family:'Pinyon Script';font-size:150px;line-height:1;color:#fff}
+.t-script-am{font-family:'Pinyon Script';font-size:140px;color:var(--mant)}
+.t-serif{font-family:'Instrument Serif';font-size:130px;line-height:.82;letter-spacing:-.035em;color:#fff}
+.t-cond{display:inline-block;transform:scaleX(.74);font-family:'Bodoni Moda';font-size:112px;line-height:1.02;color:#fff}
+.t-cond .ini{font-family:'Great Vibes';font-size:180px;line-height:.5;margin-right:-6px}
+.inicial{font-family:'Great Vibes';font-size:200px;line-height:.6;vertical-align:-40px;color:var(--rosa)}
+/* ETIQUETA ROSA DE CUADRITOS ("a princess?") */
+.gl{position:absolute;padding:16px 44px 24px;font-family:Fredoka;font-weight:700;font-size:96px;color:var(--rosa-f);transform:rotate(-3deg);
+ background:repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px),var(--rosa-c);
+ clip-path:polygon(1% 6%,30% 0,62% 5%,99% 1%,100% 70%,97% 100%,55% 95%,20% 100%,0 94%)}
+.lbl{position:absolute;background:var(--taupe);color:#fff;font-family:Poppins;font-weight:600;letter-spacing:.34em;font-size:32px;padding:16px 50px}
+/* PILL iOS con logo */
+.pill{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.95);border-radius:28px;padding:24px 56px;font-family:Poppins;font-weight:600;font-size:42px;color:var(--rosa);box-shadow:0 6px 20px rgba(60,20,30,.14)}
+.pill img{width:70px;height:70px;border-radius:50%}
+/* BURBUJA de chat */
+.bub{position:absolute;background:var(--mant);color:var(--rosa-f);font-family:Poppins;font-weight:600;font-size:34px;padding:16px 40px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+/* NOTIFICACIÓN iOS */
+.notif{position:absolute;background:rgba(245,245,247,.96);border-radius:26px;box-shadow:0 10px 26px rgba(0,0,0,.18);padding:22px 28px;width:520px;font-family:Inter}
+.notif .app{display:flex;align-items:center;gap:12px;font-size:22px;color:#8a8a8e;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.notif .app img{width:42px;height:42px;border-radius:10px}
+.notif b{display:block;margin-top:10px;font-size:31px;color:#111}
+.notif span{display:block;font-size:27px;color:#333;margin-top:4px}
+.notif .btn{margin-top:14px;padding-top:12px;border-top:1px solid #ddd;text-align:center;color:var(--azul-ios);font-size:27px;font-weight:600}
+/* MARCOS */
+.pola{position:absolute;background:#fff;padding:26px 26px 100px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.pola>div,.stamp>div,.marco>div{width:100%;height:100%;background-size:cover;background-position:center}
+.stamp{position:absolute;background:#fff;padding:24px;box-shadow:0 14px 34px rgba(80,50,40,.22);-webkit-mask:linear-gradient(#000 0 0) content-box,radial-gradient(circle 10px,transparent 9.5px,#000 10px) -14px -14px/28px 28px}
+.marco{position:absolute;background:#fff;border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(90,40,50,.12)}
+.marco>div{border-radius:12px}
+/* STICKER (PNG hecho con scripts/sticker.py) */
+.sticker{position:absolute;filter:drop-shadow(0 14px 22px rgba(80,30,40,.28))}
+/* FONDOS */
+.rayas{background:repeating-linear-gradient(90deg,#FBF7F1 0 92px,var(--beige) 92px 184px)}
+.vichy{background:repeating-linear-gradient(0deg,rgba(232,120,155,.35) 0 60px,transparent 60px 120px),repeating-linear-gradient(90deg,rgba(232,120,155,.35) 0 60px,transparent 60px 120px),#FFF7F5}
+/* DECORACIÓN */
+.doodle{position:absolute;fill:none;stroke:var(--rosa);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.star{position:absolute;color:#F4A9C0;font-size:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
+.emo{position:absolute;font-size:66px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="pastel" viewBox="0 0 200 230"><path d="M30 220h140M44 220v-56h112v56M58 164v-42h84v42M100 122v-36M100 86q-7-14 0-24q7 10 0 24M44 190q14 12 28 0t28 0 28 0 28 0M58 144q10 9 21 0t21 0 21 0 21 0"/><path d="M100 104q-46-34-54-6q-6 24 54 6zM100 104q46-34 54-6q6 24-54 6zM95 106q-16 34-30 56M105 106q16 34 30 56"/></symbol>
+ <symbol id="corazon" viewBox="0 0 100 90"><path d="M50 80C14 52 8 32 20 18c10-10 26-6 30 8c4-14 20-18 30-8c12 14 6 34-30 62zM60 30q8-6 14 2"/></symbol>
+ <symbol id="estrella-puntos" viewBox="0 0 100 100"><path d="M50 4l13 30 33 3-25 21 8 32-29-17-29 17 8-32L4 37l33-3z" fill="#8C5A63" stroke="#F5BFD3" stroke-width="5"/><g fill="#F5BFD3"><circle cx="40" cy="40" r="3"/><circle cx="55" cy="45" r="3"/><circle cx="48" cy="58" r="3"/><circle cx="62" cy="60" r="3"/></g></symbol>
+ <symbol id="flecha-moño" viewBox="0 0 120 120"><path d="M20 100q40-10 60-60M80 40q-20-10-10 20q20 10 30-20q0-20-20-10M60 92l-14-8 4 14"/></symbol>
+</svg>
+<!-- DEMO: cada componente en su lugar típico -->
+<section class="s">
+ <div class="marco" style="left:70px;top:150px;width:940px;height:1020px"><div style="background:#cfd8c4"></div></div>
+ <div class="gl" style="left:170px;top:190px">birthday girl?</div>
+ <div class="t-script glow" style="position:absolute;left:560px;top:345px;font-family:'Great Vibes';font-size:120px">obviously</div>
+ <svg style="position:absolute;left:80px;top:120px;width:150px"><use href="#estrella-puntos"/></svg>
+ <div class="notif" style="left:30px;top:700px"><div class="app">El Picnic de Francia · ahora</div><b>Tu picnic está listo 🎀</b><span>Flores, mesa y tu toldo.</span></div>
+ <div class="bub" style="right:70px;top:900px">She said yes</div>
+ <div class="pill" style="bottom:110px">El Picnic de Francia</div>
+</section>
+</body></html>
