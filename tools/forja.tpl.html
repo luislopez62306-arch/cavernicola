@@ -6,7 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23191C1F%27/%3E%3Crect x=%274%27 y=%275%27 width=%275%27 height=%2722%27 rx=%271%27 fill=%27%23E5483D%27/%3E%3Crect x=%2710.5%27 y=%278%27 width=%275%27 height=%2716%27 rx=%271%27 fill=%27%234A86E8%27/%3E%3Crect x=%2717%27 y=%2711%27 width=%275%27 height=%2710%27 rx=%271%27 fill=%27%23F0BE2E%27/%3E%3Crect x=%2723.5%27 y=%2713%27 width=%275%27 height=%276%27 rx=%271%27 fill=%27%2333A86A%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
 <script>try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 /* Layout: sticky nav, hero with live stats, then stacked sections (plan, progreso, generador, método, tips), max 1120px */
@@ -480,6 +480,159 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,te
 .toolrow .mut.small{flex-basis:100%;font-size:14px}
 .sh-ghost{display:none}
 .fin{border-left:4px solid var(--p0)} .fin b{color:var(--fg)}
+
+/* ===== RIR · capa premium =====
+   Serif editorial (Instrument Serif) para titulares y cifras grandes; Geist para la interfaz.
+   Discos en tonos sobrios; bordes finos, más aire, botones en píldora. */
+:root{
+  --bg:#141618; --surface:#1B1E21; --surface-2:#22262A; --line:color-mix(in srgb,#ECEEEA 10%,transparent); --line-2:color-mix(in srgb,#ECEEEA 20%,transparent);
+  --fg:#EFF0EC; --fg2:#C9CDCB; --mut:#A2A9AD; --dim:#9199A0;
+  --gold:#EFF0EC; --ink:#141618; --gold-ink:#141618;
+  --p0:#C2453B; --p1:#6A8FE0; --p2:#D9AA3A; --p3:#3C9A68; --p4:#EFF0EC; --done:#3C9A68; --ember:#E8766B;
+  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif; --display:var(--serif);
+  --body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:var(--body);
+  --r-lg:20px; --r-md:12px; --r-sm:8px; --hair:inset 0 1px 0 color-mix(in srgb,#fff 5%,transparent);
+}
+:root[data-theme=light]{
+  --bg:#ECEDE9; --surface:#F7F7F4; --surface-2:#EEEFEB; --line:color-mix(in srgb,#141618 11%,transparent); --line-2:color-mix(in srgb,#141618 22%,transparent);
+  --fg:#141618; --fg2:#33383C; --mut:#53595D; --dim:#5D6468;
+  --gold:#141618; --ink:#F7F7F4; --gold-ink:#F7F7F4;
+  --p0:#A8362D; --p1:#3560B8; --p2:#B8891A; --p3:#2C7A50; --p4:#FFFFFF; --done:#2C7A50; --ember:#A8362D;
+  --hair:0 1px 2px color-mix(in srgb,#141618 6%,transparent);
+}
+body{font-family:var(--body);font-size:16px;line-height:1.6;letter-spacing:-.003em;font-stretch:normal}
+::selection{background:var(--fg);color:var(--bg)}
+
+/* tipografía */
+h1,h2{font-family:var(--serif);font-weight:400;font-stretch:normal;letter-spacing:-.02em;line-height:.98}
+h1{font-size:clamp(48px,7vw,96px)}
+h1 span{display:block;font-family:var(--serif);font-style:italic;font-weight:400;font-stretch:normal;color:var(--fg2);letter-spacing:-.015em;margin-top:.04em}
+h2{font-size:clamp(38px,5vw,64px)}
+h3{font-family:var(--body);font-stretch:normal;font-weight:600;font-size:19px;letter-spacing:-.015em;line-height:1.25}
+.eyebrow{font-size:13px;font-weight:500;color:var(--mut)}
+.lead,.hero p.lead{font-size:18px;color:var(--fg2);line-height:1.6;max-width:36em}
+.num,.kpi b,.strip b,.sh-stat b,.kbox b,.ring .v b,#restT{font-family:var(--serif);font-weight:400;font-stretch:normal;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+
+/* estructura de secciones */
+section{padding-block:clamp(72px,9vw,120px);border-top:1px solid var(--line)}
+.wrap{max-width:1200px}
+.sec-head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:24px 48px;margin-bottom:40px}
+.sec-head>div:first-child{min-width:0}
+.sec-head p,.sec-head .mut{max-width:42ch;color:var(--mut);font-size:16px;justify-self:end}
+@media (max-width:820px){.sec-head{grid-template-columns:1fr}.sec-head p,.sec-head .mut{justify-self:start}}
+
+/* navegación */
+.nav{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{height:64px}
+.brand{font-family:var(--body);font-stretch:normal;font-weight:700;font-size:20px;letter-spacing:.02em}
+.nav ul a{font-size:14px;font-weight:500;color:var(--mut)}
+.theme-btn{border-radius:999px;border-color:var(--line-2);padding:0 14px}
+
+/* superficies */
+.panel,.session-head,.stat-card,.wk,.day,.ex,.tch,.tip,.m,.goal,.feature,.price{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--hair)}
+.phase,.next,.wu,.variant,.kpi,.sh-stat,.rx span,.tech{background:var(--surface-2);border-color:var(--line)}
+.kpi{border-radius:var(--r-md);padding:14px 16px}
+.kpi b{font-size:34px;line-height:1}
+.kpi span{font-size:12.5px}
+
+/* botones */
+.btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line-2);font-weight:500;font-size:15px;letter-spacing:-.005em;transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--fg2);background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.btn.gold{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.gold:hover{background:var(--fg2);border-color:var(--fg2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chip{border-radius:999px;font-size:12.5px;padding:4px 11px}
+.tick{border-radius:50%}
+
+/* portada */
+.hero{padding-top:clamp(56px,9vw,120px);padding-bottom:clamp(40px,6vw,72px);gap:clamp(32px,5vw,72px)}
+.stat-card{padding:28px}
+.ring .v b{font-size:38px}
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.strip>div{padding:28px 24px}
+.strip b{font-size:clamp(44px,5vw,64px);line-height:1}
+.strip span{font-size:14px}
+.reserve{border-top-color:var(--line);margin-top:44px}
+.reserve>p:first-child{font-family:var(--serif);font-size:24px;font-weight:400;line-height:1.2;letter-spacing:-.01em}
+.sleeve button{border-radius:6px}
+.sleeve button b{font-family:var(--serif);font-weight:400;font-size:24px}
+.sleeve::before{height:6px;margin-top:-3px;background:color-mix(in srgb,var(--fg) 22%,transparent)}
+
+/* plan */
+.next{padding:24px 28px;border-radius:var(--r-lg)}
+.next h3{font-family:var(--serif);font-weight:400;font-size:clamp(30px,3.4vw,40px);letter-spacing:-.015em}
+.wk,.day{border-radius:var(--r-md)}
+.wk b,.day b{font-family:var(--serif);font-weight:400;font-size:26px;letter-spacing:-.01em}
+.session-head h2,.session-head h3{font-family:var(--serif);font-weight:400}
+.sh-stat b{font-size:28px}
+.ex{padding:24px}
+.ex-n{font-family:var(--serif);font-weight:400;font-size:40px;-webkit-text-stroke:0;color:var(--dim);line-height:1}
+.ex-name{font-family:var(--body);font-weight:600;font-size:18px;letter-spacing:-.015em}
+.rx span{border-radius:999px;padding:5px 12px}
+.rx .big{font-family:var(--serif);font-weight:400;font-size:20px;background:transparent;padding-left:0}
+.rirb{box-shadow:none;padding-left:12px!important;position:relative}
+.rirb::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+.set input{border-radius:var(--r-sm)}
+.edit{border-radius:var(--r-md);border-style:solid;border-color:var(--line)}
+
+/* cuestionario */
+.quiz{padding:clamp(24px,4vw,48px)}
+.qt{font-family:var(--serif);font-weight:400;font-size:clamp(30px,3.6vw,46px);letter-spacing:-.015em;line-height:1.05}
+.qbar{height:2px;background:var(--line)} .qbar i{background:var(--fg)}
+.opt{position:relative;border-radius:var(--r-md);padding:18px 20px 18px 52px;background:transparent;border:1px solid var(--line-2);text-align:left}
+.opt::before{content:"";position:absolute;left:20px;top:21px;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2)}
+.opt[aria-pressed="true"]{border-color:var(--fg);background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.opt[aria-pressed="true"]::before{border-color:var(--fg);background:radial-gradient(circle,var(--fg) 0 4px,transparent 5px)}
+.opt b{font-weight:600;font-size:16px}
+
+/* generador */
+.gday h3{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-.01em}
+.tbl th{font-weight:500;color:var(--mut);font-size:12.5px;white-space:nowrap}
+.tbl td{vertical-align:top}
+.tbl td:nth-child(4),.tbl td:nth-child(5),.tbl td:nth-child(6),.tbl td:nth-child(7){white-space:nowrap}
+.fin{border-radius:var(--r-md);border:1px solid var(--line);border-left:3px solid var(--p0);background:var(--surface-2)}
+.gen-meta h3,#genOut h3:first-of-type{font-family:var(--serif);font-weight:400}
+.seg button{border-radius:999px}
+
+/* herramientas */
+.tabs{gap:0;border-bottom:1px solid var(--line);margin-bottom:24px}
+.tab{min-height:48px;border:0;border-radius:0;background:transparent;color:var(--mut);padding:0 18px;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.tab[aria-selected=true]{background:transparent;color:var(--fg);border-color:var(--fg)}
+.tf input,.tf select,.input,select,textarea{border-radius:var(--r-sm)}
+
+/* técnicas */
+.tch{padding:28px;gap:10px}
+.tch h3{order:-1;font-family:var(--serif);font-weight:400;font-size:32px;letter-spacing:-.01em;line-height:1.02}
+.tch .eyebrow{color:var(--fg2);font-size:14px;font-weight:500}
+.tch p{color:var(--mut);font-size:15px}
+.tch small{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+
+/* método y consejos */
+.m{padding:28px}
+.m h3{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-.01em}
+.tip-day{padding:36px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
+.tip-day p{font-family:var(--serif);font-size:clamp(26px,2.8vw,36px);line-height:1.15;letter-spacing:-.01em;color:var(--fg)}
+.tip{padding:22px}
+.tip small{font-weight:600;color:var(--fg2)}
+
+/* descanso */
+.rest{border-radius:999px;padding:10px 12px 10px 24px;background:color-mix(in srgb,var(--surface-2) 92%,transparent);backdrop-filter:blur(12px)}
+#restT{font-size:28px}
+
+footer{border-top:1px solid var(--line);font-size:13.5px}
+@media (max-width:640px){h1{font-size:clamp(44px,12vw,60px)}.strip>div{padding:20px 16px}.ex{padding:18px}.tch h3{font-size:28px}}
+/* ajustes tras revisión */
+.wk b,.day b{font-family:var(--body);font-weight:600;font-size:20px;letter-spacing:-.02em}
+.next h3{font-family:var(--body);font-weight:600;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.025em}
+.ex-n{color:var(--dim)!important;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0!important;font-family:var(--body);font-weight:300;font-size:32px;letter-spacing:-.03em}
+.tip-day{align-self:start;position:sticky;top:88px}
+.toolrow{gap:8px}
+.toolrow .btn{min-height:40px;padding:0 16px;font-size:14px}
+.toolrow .mut.small{font-size:13.5px;color:var(--mut)}
+.rx .big{font-size:22px}
+.mz.on{fill:color-mix(in srgb,var(--fg) 80%,transparent);stroke:none}
+.rx .big{font-size:22px!important}
+.sec-head>div:only-child{grid-column:1/-1}
 
 </style>
 
@@ -988,7 +1141,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,te
     exp:['Explosivas','Sube lo más rápido posible','Baja controlado y sube con la intención de mover la carga lo más rápido posible, sin soltarla. Usa 60–75 % de tu máximo, 4–6 repeticiones y descansos largos de 2–3 min.','Recluta fibras rápidas; no uses cargas que te obliguen a sacrificar la técnica']
   };
   const TECH_ORDER = ['fst7','drop','rp','ss','parc','comp','neg','pos','exp'];
-  (function(){ const box = $('#techList'); TECH_ORDER.forEach(k => { const [n, s, h, u] = TECH[k]; const c = el('article','panel tch'); c.append(el('div','eyebrow',s), el('h3',null,n), el('p',null,h), el('small',null,'CUÁNDO: '+u)); box.append(c); }); })();
+  (function(){ const box = $('#techList'); TECH_ORDER.forEach(k => { const [n, s, h, u] = TECH[k]; const c = el('article','panel tch'); c.append(el('div','eyebrow',s), el('h3',null,n), el('p',null,h), el('small',null,'Cuándo: '+u)); box.append(c); }); })();
   function parseRest(s){ const m = String(s).match(/(\d+(?:[,.]\d+)?)\s*(?:[–-]\s*\d+(?:[,.]\d+)?\s*)?(min|s)/i); if (!m) return 90; const v = parseFloat(m[1].replace(',','.')); return Math.round(/min/i.test(m[2]) ? v*60 : v); }
   let restEnd = 0, restTotal = 0, restTick = null, restCtx = {}, wakeLock = null, silentEl = null, lockOn = false;
   try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
@@ -1089,12 +1242,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,te
     const mk = (t, a) => { const n = document.createElementNS(ns,t); for (const k in a) n.setAttribute(k,a[k]); return n; };
     const nice = (() => { const raw = max/4, p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; })();
     const top = nice*4, y = v => pt + (H-pt-pb) * (1 - v/top);
-    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#A6A6AE','font-family':'Archivo, sans-serif'}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
+    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#A6A6AE','font-family':'Geist, sans-serif'}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
     vals.forEach((v,i) => {
       const x = pl + 8 + i*bw, bh = Math.max(0, (H-pt-pb) - (y(v)-pt)), col = isDeload(i+1) ? 'var(--p1)' : (i+1===S.week ? 'var(--fg)' : 'var(--line-2)');
       svg.append(mk('rect',{x, y:y(v), width:bw-16, height:Math.max(bh, v>0?2:0), rx:5, fill:col}));
-      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:'var(--fg)','font-family':'Archivo, sans-serif'}); lab.textContent = 'S'+(i+1); svg.append(lab);
-      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:'var(--fg)','font-family':'Archivo, sans-serif'}); vt.textContent = fmt(v); svg.append(vt); }
+      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:'var(--fg)','font-family':'Geist, sans-serif'}); lab.textContent = 'S'+(i+1); svg.append(lab);
+      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:'var(--fg)','font-family':'Geist, sans-serif'}); vt.textContent = fmt(v); svg.append(vt); }
     });
     $('#chart').replaceChildren(svg);
     if (max <= 1) { const p = el('p','mut','Aún no hay series marcadas. Marca tu primera serie en el plan y aquí aparecerá tu volumen.'); p.style.cssText='font-size:13px;margin-top:10px'; $('#chart').append(p); }
@@ -1431,7 +1584,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,te
     const mk = (tag, a) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); return n; };
     svg.append(mk('polyline',{points:pts.map((x,i) => X(i)+','+Y(x.kg)).join(' '), fill:'none', stroke:'var(--fg)', 'stroke-width':2.5, 'stroke-linejoin':'round'}));
     pts.forEach((x,i) => svg.append(mk('circle',{cx:X(i), cy:Y(x.kg), r:4, fill:'var(--fg)'})));
-    [[0,pts[0]],[pts.length-1,pts[pts.length-1]]].forEach(([i,x]) => { const tx = mk('text',{x:X(i), y:Y(x.kg)-10, 'text-anchor': i===0 ? 'start' : 'end', 'font-size':12, fill:'var(--fg)', 'font-family':'Archivo, sans-serif'}); tx.textContent = x.kg+' kg'; svg.append(tx); });
+    [[0,pts[0]],[pts.length-1,pts[pts.length-1]]].forEach(([i,x]) => { const tx = mk('text',{x:X(i), y:Y(x.kg)-10, 'text-anchor': i===0 ? 'start' : 'end', 'font-size':12, fill:'var(--fg)', 'font-family':'Geist, sans-serif'}); tx.textContent = x.kg+' kg'; svg.append(tx); });
     return svg;
   }
   function toolPeso(box){
@@ -1540,7 +1693,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,te
   const RES = ['Fallo técnico: no salía otra con buena técnica. Úsalo solo en la última serie de un aislamiento.','Te quedaba una. Máximo esfuerzo útil para series pesadas.','Te quedaban dos. Es la zona donde haces casi todo el trabajo.','Te quedaban tres. Sirve para calentar y para la semana de descarga.','Cuatro o más: demasiado lejos del fallo para que cuente como serie efectiva.'];
   document.querySelectorAll('.sleeve button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.sleeve button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#resOut').textContent = RES[+b.dataset.r]; }));
   $('#resOut').textContent = RES[2];
-  function drawTheme(){ const l = document.documentElement.dataset.theme === 'light', b = $('#themeBtn'); if (!b) return; b.textContent = l ? 'Oscuro' : 'Claro'; b.setAttribute('aria-label', l ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#E3E6E4' : '#191C1F'; }
+  function drawTheme(){ const l = document.documentElement.dataset.theme === 'light', b = $('#themeBtn'); if (!b) return; b.textContent = l ? 'Oscuro' : 'Claro'; b.setAttribute('aria-label', l ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#ECEDE9' : '#141618'; }
   if (!window.RIR_THEME) $('#themeBtn').addEventListener('click', () => { const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = n; try { localStorage.setItem('rir-theme', n); } catch(e){} drawTheme(); });
   drawTheme();
   // copia de tus datos (sirve también para pasar de un teléfono a otro)

@@ -33,6 +33,6 @@ if '@media print' in c:
     c = fixcss(c[:a]) + c[a:b] + fixcss(c[b:])
 else:
     c = fixcss(c)
-c = c.rstrip() + '\n\n' + open(os.path.join(H, 'rir-layer.css'), encoding='utf-8').read() + '\n' + open(os.path.join(H, 'rir-layer-php.css'), encoding='utf-8').read()
+c = c.rstrip() + '\n\n' + open(os.path.join(H, 'rir-layer.css'), encoding='utf-8').read() + '\n' + open(os.path.join(H, 'premium-layer.css'), encoding='utf-8').read() + '\n' + open(os.path.join(H, 'rir-layer-php.css'), encoding='utf-8').read()
 open(P, 'w', encoding='utf-8').write(c)
 print('ok')

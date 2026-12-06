@@ -134,7 +134,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 
 <div class="band">
   <div class="wrap">
-    <h2>Tu semana 1 empieza hoy</h2>
+    <h2>Tu primera semana empieza hoy</h2>
     <a class="btn" href="<?= $u ? 'app.php' : 'registro.php' ?>"><?= $u ? 'Ir a mi plan' : 'Crear cuenta gratis' ?></a>
   </div>
 </div>

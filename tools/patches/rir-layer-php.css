@@ -27,3 +27,14 @@ footer a{color:var(--fg2)}
 .cuenta-grid>.head,.cuenta-grid>.pricing{grid-column:1/-1}
 .cuenta-grid form.panel,.cuenta-grid>.panel{max-width:none!important}
 footer{border-top:0}
+/* premium: portada, acceso y cuenta */
+.price .amt{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4vw,48px);letter-spacing:-.01em}
+.price h3,.goal h3,.feature h3,.step h3{font-family:var(--body);font-weight:600}
+.step .n{font-family:var(--serif);font-weight:400;font-size:64px;line-height:1;color:var(--dim)}
+.auth-brand h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,4.4vw,64px)}
+.auth-brand h2 span{font-family:var(--serif);font-style:italic;font-weight:400;font-stretch:normal;color:var(--fg2)}
+.auth-form h1{font-size:clamp(44px,5vw,64px)}
+.cta-band h2,.final h2{font-family:var(--serif);font-weight:400}
+.faq summary{font-weight:500}
+.nav a.cta-link{border-radius:999px;padding:8px 16px}
+.input{min-height:48px;border-radius:var(--r-sm)}
