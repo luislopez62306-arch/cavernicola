@@ -1045,6 +1045,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .phase .wk-facts,.phase .wk-curve,.phase .wk-guide{flex:1 1 100%;width:100%}
 .phase .wk-curve{max-width:520px}
 
+/* ---- Bloques y chequeo diario ---- */
+.blk-line{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:10px}
+.blk-line b{font-size:15px;font-weight:650}
+.blk-line span{font-size:13.5px;color:var(--fg2)}
+.blk-next{flex:1 1 100%;margin-top:16px;padding:16px 18px;border-radius:12px;border:1px dashed var(--line-2);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.blk-next p{font-size:14px;color:var(--fg2);margin:0 0 6px}
+.ready{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px}
+.ready>span{font-size:13.5px;font-weight:600;margin-right:4px}
+.ready .chip{cursor:pointer;background:transparent;font:inherit;font-size:13px;padding:6px 12px}
+.ready .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.ready-msg{flex:1 1 100%;font-size:13.5px;color:var(--fg2);margin:4px 0 0}
+
 /* ---- solo app PHP (portada, acceso, cuenta) ---- */
 :root{--bg-2:var(--bg);--line-soft:var(--line);--r:var(--r-lg);--r-s:var(--r-md);--ice:var(--p1)}
 .goal,.feature,.step,.price{background:var(--surface)}
