@@ -73,6 +73,9 @@ Lee y sigue **`references/prompt-maestro.md`** en cada encargo: rol de creador d
 - **No repitas**: revisa `disenos/` y usa una invitación distinta a la última pieza.
 - **Excepción de texto mínimo**: en publicidad de servicios (Invitto) una lista corta de 3–4 funciones está bien, pero **solo funciones que la invitación mostrada sí trae**; si no lo sabes, deja título + gancho.
 
+## 1a-bis. Mirar bien las fotos antes de titular
+- **Abre cada foto a tamaño real y descríbela** (cuántos lugares en la mesa, tipo de evento, texto o personas visibles) ANTES de escribir el título. Más de 2 lugares = grupal; nunca "date", "cena para dos" ni "pareja". Deja la clasificación en un `fotos.md` y úsalo en todas las piezas (ejemplo: `disenos/picnic-grupal/fotos.md`).
+
 ## 1c. Recetas y herramientas
 Lee `references/recetas.md` antes de un carrusel o mockup: recetas probadas (moño + etiqueta, invitación abierta, panorámico, galería de marcos, portada editorial, celular), cómo capturar invitaciones web, recortar elementos (`python3 scripts/recortar.py entrada salida.png [tolerancia] [erosion]`, requiere `pip install scipy`), imprimir diseño sobre foto y generar fotos con IA.
 
