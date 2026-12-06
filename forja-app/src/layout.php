@@ -22,14 +22,15 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <script>try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
-<nav class="nav" aria-label="Principal">
+<nav class="nav<?= $links ? ' nav-many' : '' ?>" aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>" aria-label="RIR, inicio"><svg class="plates" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="0" y="0" width="6" height="22" rx="1.5" fill="var(--p0)"/><rect x="8" y="2" width="6" height="18" rx="1.5" fill="var(--p1)"/><rect x="16" y="4" width="6" height="14" rx="1.5" fill="var(--p2)"/><rect x="24" y="6" width="6" height="10" rx="1.5" fill="var(--p3)"/></svg>RIR</a>
-    <ul>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="navMenu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Menú</button>
+    <ul id="navMenu">
       <?php foreach ($links as $href => $label): ?>
         <li><a href="<?= e($href) ?>"><?= e($label) ?></a></li>
       <?php endforeach; ?>
@@ -52,7 +53,8 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 function page_end(): void {
     ?>
 <footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
-<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#ECEDE9':'#141618';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();</script>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#ECEDE9':'#141618';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();
+(function(){var n=document.querySelector('.nav'),b=n&&n.querySelector('.nav-toggle'),m=n&&n.querySelector('#navMenu');if(!b||!m||n.dataset.menu)return;n.dataset.menu='1';function set(o){b.setAttribute('aria-expanded',String(o));n.classList.toggle('open',o);}b.addEventListener('click',function(){set(b.getAttribute('aria-expanded')!=='true');});m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus();}});document.addEventListener('click',function(e){if(n.classList.contains('open')&&!n.contains(e.target))set(false);});})();</script>
 </body>
 </html>
 <?php
