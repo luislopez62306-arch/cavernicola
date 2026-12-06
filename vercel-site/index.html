@@ -646,6 +646,73 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
 .rx .big{font-size:22px!important}
 .sec-head>div:only-child{grid-column:1/-1}
 
+/* ---- RIR 3: medidor, insignia con puntos, coach por serie, claves, consejos ---- */
+.rirg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 56px;padding-top:56px;padding-bottom:56px;border-top:1px solid var(--line);align-items:center}
+.rirg-intro h2{font-family:var(--serif);font-weight:400;font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.015em;margin:0 0 12px}
+.rirg-intro p{color:var(--fg2);max-width:34em;margin:0}
+.rirg-bar{grid-column:1;padding:26px 8px 6px}
+.rirg-sleeve{position:relative;display:flex;align-items:center;gap:8px;height:150px;padding-left:22px}
+.rirg-sleeve::before{content:"";position:absolute;left:0;right:-12px;top:50%;margin-top:-5px;height:10px;border-radius:5px;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 34%,transparent),color-mix(in srgb,var(--fg) 14%,transparent))}
+.rirg-sleeve .collar{position:absolute;left:4px;top:50%;margin-top:-17px;width:12px;height:34px;border-radius:3px;background:color-mix(in srgb,var(--fg) 40%,var(--surface))}
+.rirg-sleeve button{--c:var(--p2);--h:84px;position:relative;flex:1;max-width:64px;height:var(--h);border-radius:8px;border:0;padding:0;background:var(--c);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 1px color-mix(in srgb,#000 18%,transparent),inset 0 -10px 18px color-mix(in srgb,#000 16%,transparent);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.rirg-sleeve button b{font-family:var(--body);font-weight:650;font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
+.rirg-sleeve [data-r="0"]{--c:var(--p0);--h:122px}
+.rirg-sleeve [data-r="1"]{--c:var(--p1);--h:108px}
+.rirg-sleeve [data-r="2"]{--c:var(--p2);--h:94px} .rirg-sleeve [data-r="2"] b{color:#16191C}
+.rirg-sleeve [data-r="3"]{--c:var(--p3);--h:80px}
+.rirg-sleeve [data-r="4"]{--c:var(--p4);--h:66px;box-shadow:inset 0 0 0 1px var(--line-2)} .rirg-sleeve [data-r="4"] b{color:#16191C}
+.rirg-sleeve button:hover{transform:translateY(-4px)}
+.rirg-sleeve button[aria-pressed="true"]{transform:translateY(-14px);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fg),0 14px 24px -10px color-mix(in srgb,#000 55%,transparent)}
+.rirg-out{grid-column:2;grid-row:1/span 2;padding:30px 32px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
+.rirg-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.rirg-title b{font-family:var(--body);font-weight:300;font-size:clamp(46px,5.6vw,64px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rirg-title span{font-size:17px;font-weight:600;color:var(--fg2)}
+.rirg-reps{--c:var(--p2);display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-bottom:12px}
+.rirg-reps[data-r="0"]{--c:var(--p0)} .rirg-reps[data-r="1"]{--c:var(--p1)} .rirg-reps[data-r="3"]{--c:var(--p3)} .rirg-reps[data-r="4"]{--c:var(--fg2)}
+.rirg-reps i{height:34px;border-radius:5px;transition:background .3s,border-color .3s}
+.rirg-reps i.on{background:color-mix(in srgb,var(--fg) 82%,transparent)}
+.rirg-reps i.res{border:2px dashed var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.rirg-cap{font-size:13.5px;color:var(--fg2);margin:0 0 22px}
+.rirg-meta{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0;padding-top:20px;border-top:1px solid var(--line)}
+.rirg-meta dt{font-size:13px;font-weight:600;color:var(--fg2);margin-bottom:4px}
+.rirg-meta dd{margin:0;font-size:14.5px;line-height:1.5}
+@media (max-width:860px){
+  .rirg{grid-template-columns:1fr;gap:20px;padding-top:40px;padding-bottom:40px}
+  .rirg-bar,.rirg-out{grid-column:1;grid-row:auto}
+  .rirg-out{padding:22px 20px}
+  .rirg-meta{grid-template-columns:1fr}
+  .rirg-reps i{height:26px}
+}
+@media (prefers-reduced-motion:reduce){.rirg-sleeve button,.rirg-reps i{transition:none}}
+
+.rirb{display:inline-flex!important;align-items:center;gap:8px;padding-left:11px!important}
+.rirb::before{display:none!important}
+.rx{align-items:center}
+.rx .rirb span{background:none;padding:0;border-radius:0;font-size:inherit;color:inherit}
+.rirb .pips{display:inline-flex;gap:3px}
+.rirb .pips i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--fg) 18%,transparent)}
+.rirb .pips i.on[data-r="0"]{background:var(--p0)} .rirb .pips i.on[data-r="1"]{background:var(--p1)} .rirb .pips i.on[data-r="2"]{background:var(--p2)} .rirb .pips i.on[data-r="3"]{background:var(--p3)} .rirb .pips i.on[data-r="4"]{background:var(--fg2)}
+.rir-scale b[data-r="4"]{background:var(--p4);color:#16191C;box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px}
+.rir-scale b{font-family:var(--body)!important;font-weight:650}
+
+.set-coach{display:flex;flex-direction:column;gap:3px;margin:14px 0 10px;padding:12px 14px 12px 16px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--p2)}
+.set-coach b{font-size:13px;font-weight:650}
+.set-coach span{font-size:14px;line-height:1.45;color:var(--fg2)}
+.set-coach.done{border-left-color:var(--p3)}
+.cues{margin:10px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.cues summary{cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+.cues summary::-webkit-details-marker{display:none}
+.cues summary::after{content:"+";font-weight:400;font-size:18px;line-height:1;color:var(--fg2)}
+.cues[open] summary::after{content:"−"}
+.cues ul{margin:8px 0 4px;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.cues li{font-size:14px;line-height:1.45;color:var(--fg2)}
+.cues li::marker{color:var(--p2)}
+
+.tip-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tip-filter{display:flex;flex-wrap:wrap;gap:6px}
+.tip-filter .chip{cursor:pointer;background:transparent;font:inherit;font-size:13px;padding:6px 13px}
+.tip-filter .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tip-list{max-height:640px;overflow:auto;padding-right:4px}
 </style>
 
 <a class="skip" href="#plan">Saltar al plan</a>
@@ -675,17 +742,6 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
       <a class="btn gold" href="#plan">Entrenar hoy</a>
       <a class="btn" href="#perfil">Hacer el cuestionario</a>
     </div>
-    <div class="reserve" role="group" aria-labelledby="resQ">
-      <p id="resQ">¿Cuántas repeticiones te quedaban al terminar la serie?</p>
-      <div class="sleeve">
-        <button type="button" data-r="0" aria-pressed="false"><b>0</b></button>
-        <button type="button" data-r="1" aria-pressed="false"><b>1</b></button>
-        <button type="button" data-r="2" aria-pressed="true"><b>2</b></button>
-        <button type="button" data-r="3" aria-pressed="false"><b>3</b></button>
-        <button type="button" data-r="4" aria-pressed="false"><b>4+</b></button>
-      </div>
-      <p class="res-out" id="resOut" aria-live="polite"></p>
-    </div>
   </div>
   <div class="panel stat-card" aria-live="polite">
     <div class="ring-row">
@@ -709,6 +765,31 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
     <div class="save-state" id="saveState"><i></i><span>Cargando tu progreso…</span></div>
   </div>
 </div></div>
+<div class="wrap rirg" role="group" aria-labelledby="rgQ">
+  <div class="rirg-intro">
+    <h2 id="rgQ">¿Cuántas te quedaban?</h2>
+    <p>RIR son las repeticiones que te quedaban en reserva al terminar la serie. Es la forma de medir el esfuerzo de cada serie sin llegar siempre al fallo. Toca un disco.</p>
+  </div>
+  <div class="rirg-bar">
+    <div class="rirg-sleeve">
+      <i class="collar" aria-hidden="true"></i>
+      <button type="button" data-r="0" aria-pressed="false" aria-label="RIR 0, fallo"><b>0</b></button>
+      <button type="button" data-r="1" aria-pressed="false" aria-label="RIR 1"><b>1</b></button>
+      <button type="button" data-r="2" aria-pressed="true" aria-label="RIR 2"><b>2</b></button>
+      <button type="button" data-r="3" aria-pressed="false" aria-label="RIR 3"><b>3</b></button>
+      <button type="button" data-r="4" aria-pressed="false" aria-label="RIR 4 o más"><b>4+</b></button>
+    </div>
+  </div>
+  <div class="rirg-out" aria-live="polite">
+    <div class="rirg-title"><b id="rgN">RIR 2</b><span id="rgName"></span></div>
+    <div class="rirg-reps" id="rgReps" aria-hidden="true"></div>
+    <p class="rirg-cap" id="rgCap"></p>
+    <dl class="rirg-meta">
+      <div><dt>Cómo se siente</dt><dd id="rgFeel"></dd></div>
+      <div><dt>Cuándo usarlo</dt><dd id="rgWhen"></dd></div>
+    </dl>
+  </div>
+</div>
 <div class="wrap strip" aria-label="El plan en cifras">
   <div><b id="stW">6</b><span>Semanas</span></div><div><b id="stE">–</b><span>Ejercicios</span></div><div><b id="stS">–</b><span>Series por semana</span></div><div><b>2×</b><span>Frecuencia por músculo</span></div>
 </div>
@@ -815,6 +896,7 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
           <div><b data-r="1">1</b>Máximo esfuerzo útil.</div>
           <div><b data-r="2">2</b>Zona principal de trabajo.</div>
           <div><b data-r="3">3</b>Calentamiento y descarga.</div>
+          <div><b data-r="4">4+</b>No cuenta como serie efectiva.</div>
         </div></div>
       <div class="panel m"><h3>Tempo 3-1-1</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza. La bajada es donde está el estímulo.</p>
         <div class="tempo" aria-hidden="true"><div style="background:var(--gold);color:var(--ink)">3 s bajando</div><div style="background:var(--surface-2)">1 s</div><div style="background:var(--line)">1 s</div></div></div>
@@ -834,7 +916,7 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
     </div>
     <div class="tips">
       <div class="tip-day"><div class="eyebrow" id="tipCat">Consejo del día</div><p id="tipTxt"></p><button class="btn" type="button" id="tipNext">Otro consejo</button></div>
-      <div class="tip-list" id="tipList"></div>
+      <div class="tip-col"><div class="tip-list" id="tipList" tabindex="0" role="region" aria-label="Lista de consejos"></div></div>
     </div>
   </div>
 </section>
@@ -1094,7 +1176,8 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
       top.append(num, info);
       const rx = el('div','rx'); rx.append(el('span','big',n+' × '+reps), rirBadge(rir), el('span',null,'Tempo '+tempo), el('span',null,'Descanso '+rest));
       const tcx = el('p','ex-tec',tec); const al = el('p','ex-alt','Alternativa: '+alt+' · '); const vl = el('a','vid','Ver técnica en video ↗'); vl.href = 'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' técnica correcta ejecución'); vl.target = '_blank'; vl.rel = 'noopener noreferrer'; al.append(vl);
-      const sets = el('div','sets'); let allOk = true;
+      const sets = el('div','sets'); let allOk = true; const coach = el('div','set-coach'); coach.setAttribute('aria-live','polite');
+      const drawCoach = () => { let p = -1; for (let q = 0; q < n; q++) if (!(wk(w)[key(d.n,i,q)]||{}).ok) { p = q; break; } coach.replaceChildren(); if (p < 0) { coach.classList.add('done'); coach.append(el('b',null,'Ejercicio terminado'), el('span',null,'Buen trabajo. Pasa al siguiente con el descanso indicado.')); return; } coach.classList.remove('done'); coach.append(el('b',null,'Serie '+(p+1)+' de '+n), el('span',null,setCue(X, p, w, tkey))); };
       for (let j = 0; j < n; j++) {
         const k = key(d.n,i,j), v = wk(w)[k] || {}, prev = w>1 ? (S.prog['w'+(w-1)]||{})[k] : null; const sg = suggestLoad(prev, reps);
         if (!v.ok) allOk = false;
@@ -1107,7 +1190,7 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
         const upd = (patch) => { wk(w)[k] = Object.assign({}, wk(w)[k] || {}, patch); persist(w); };
         kg.addEventListener('input', () => upd({kg: kg.value.trim()}));
         rp.addEventListener('input', () => upd({r: rp.value.trim()}));
-        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); if (ok) startRest(parseRest(rest), name, j+1, n); });
+        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) startRest(parseRest(rest), name, j+1, n); });
         row.append(lb, kg, rp, tk); sets.append(row);
       }
       if (allOk) card.classList.add('complete');
@@ -1129,12 +1212,13 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
         if (ovr.n || ovr.reps || ovr.swap || ovr.tech) { const rb = el('button','link','Restaurar todo'); rb.type='button'; rb.addEventListener('click', () => { delete S.over[d.n+'|'+i]; persistPlan(); renderAll(); }); ed.append(rb); }
         card.append(ed);
       }
-      if (tkey && TECH[tkey]) { const tb = el('div','tech'); tb.append(el('b',null,'Técnica: '+TECH[tkey][0]+(ovr.tech ? '' : ' (SUGERIDA)')), el('span',null,TECH[tkey][2])); card.append(tb); }
+      if (tkey && TECH[tkey]) { const tb = el('div','tech'); tb.append(el('b',null,'Técnica: '+TECH[tkey][0]+(ovr.tech ? '' : ' (sugerida)')), el('span',null,TECH[tkey][2])); card.append(tb); }
       { const sp = exSpark(d.n, i); if (sp) card.append(sp); }
-      card.append(tcx); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, sets);
+      drawCoach(); const cz = el('details','cues'); cz.append(el('summary',null,'Claves de ejecución')); const cl = el('ul'); cuesFor(name).forEach(c => cl.append(el('li',null,c))); cz.append(cl);
+      card.append(tcx, cz); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, coach, sets);
       list.append(card);
     });
-    if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'FINISHER FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
+    if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'Finisher FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
 
     const side = $('#side'); side.replaceChildren();
     const ks = el('ul'); d.k.forEach(t => ks.append(el('li',null,t)));
@@ -1688,23 +1772,97 @@ footer{border-top:1px solid var(--line);font-size:13.5px}
     ['Técnica','En los presses, retrae y deprime las escápulas antes de bajar el peso. Protege el hombro y carga más el pecho.'],
     ['Descarga','La semana de descarga no es perder el tiempo: es cuando se consolida lo que construiste.'],
     ['Esfuerzo','Descansa lo suficiente en los compuestos (2–3 min). Descansar poco te roba repeticiones de calidad.'],
-    ['Mentalidad','Las piernas no crecen en la zona cómoda. Profundidad completa en cada repetición.']
+    ['Mentalidad','Las piernas no crecen en la zona cómoda. Profundidad completa en cada repetición.'],
+    ['Series','Cuenta solo las series efectivas: las que terminas a RIR 0–3. Las de calentamiento no suman volumen.'],
+    ['Series','Si en la primera serie haces muchas más repeticiones de las previstas, el peso es bajo: súbelo ya, no esperes a la semana siguiente.'],
+    ['Series','Entre series, no mires el móvil más allá del temporizador. Descansos largos sin control te enfrían.'],
+    ['Series','Graba de lado tu serie más pesada una vez por semana para revisar la técnica.'],
+    ['Series','Si una repetición sale con trampa, no la cuentes. Anota solo las limpias.'],
+    ['Series','Mantén el mismo tempo en todas las series: si aceleras al final, estás quitando estímulo.'],
+    ['Series','Las series de aproximación son pocas y cortas (3–5 reps): calientan sin cansar.'],
+    ['Técnica','En los remos, piensa en llevar el codo al bolsillo de atrás: así trabaja el dorsal y no el bíceps.'],
+    ['Técnica','En la sentadilla búlgara, el pie de atrás solo apoya: el 90 % del peso va en la pierna de delante.'],
+    ['Técnica','En el peso muerto rumano, para cuando sientas el femoral estirado, no cuando toques el suelo.'],
+    ['Técnica','En las poleas, colócate de forma que la resistencia sea máxima con el músculo estirado.'],
+    ['Progresión','Sube primero las repeticiones hasta el tope del rango en todas las series; después sube el peso.'],
+    ['Progresión','Cuando subas el peso, es normal bajar al mínimo del rango. Vuelve a construir desde ahí.'],
+    ['Progresión','Usa la misma máquina y los mismos ajustes cada semana para que tus marcas sean comparables.'],
+    ['Recuperación','Si un músculo sigue con agujetas fuertes el día que toca entrenarlo, quita una serie de ese músculo.'],
+    ['Recuperación','Hidrátate: 35 ml de agua por kilo de peso al día, más en días de calor o de sesión larga.'],
+    ['Nutrición','Come carbohidratos 1–3 horas antes de entrenar para rendir más en las últimas series.'],
+    ['Nutrición','Una comida con 30–50 g de proteína en las 2 horas después de entrenar ayuda a recuperar.'],
+    ['Esfuerzo','Si fallas antes del rango mínimo, baja 5–10 % el peso en la siguiente serie en lugar de seguir fallando.'],
+    ['Mentalidad','Llega con un objetivo claro para cada ejercicio: el peso y las repeticiones que vas a intentar superar.']
   ];
   let tipIdx = Math.floor(Date.now()/86400000) % TIPS.length;
   function showTip(){ const [c,t] = TIPS[tipIdx]; $('#tipCat').textContent = 'Consejo del día · '+c; $('#tipTxt').textContent = t; }
   $('#tipNext').addEventListener('click', () => { tipIdx = (tipIdx+1) % TIPS.length; showTip(); });
-  const tl = $('#tipList'); TIPS.slice(0,8).forEach(([c,t]) => { const d = el('div','panel tip'); d.append(el('small',null,c), el('p',null,t)); tl.append(d); });
+  const tl = $('#tipList'), tipCats = ['Todos', 'Series', ...new Set(TIPS.map(x => x[0]).filter(c => c !== 'Series'))]; let tipCat = 'Series';
+  const tf = el('div','tip-filter'); tf.setAttribute('role','group'); tf.setAttribute('aria-label','Filtrar consejos');
+  function drawTips(){ tl.replaceChildren(); tf.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === tipCat))); TIPS.filter(([c]) => tipCat === 'Todos' || c === tipCat).forEach(([c,t]) => { const d = el('div','panel tip'); d.append(el('small',null,c), el('p',null,t)); tl.append(d); }); }
+  tipCats.forEach(c => { const b = el('button','chip',c + ' ' + (c === 'Todos' ? TIPS.length : TIPS.filter(x => x[0] === c).length)); b.type = 'button'; b.dataset.c = c; b.addEventListener('click', () => { tipCat = c; drawTips(); }); tf.append(b); });
+  tl.before(tf); drawTips();
   showTip();
 
   // initial example routine so the generator shows what it does
   renderRoutine(Object.assign(localRoutine({dias:5,nivel:'intermedio',prio:'hombro',les:'ninguna'}), {nombre:'Ejemplo · 5 días, prioridad hombros', resumen:'Rutina de ejemplo. Cambia las opciones y pulsa "Generar rutina".'}));
 
   try { if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); } catch(e){}
-  function rirBadge(r){ const m = String(r).match(/\d/), s = el('span','rirb','RIR '+r); s.dataset.r = m ? Math.min(4, +m[0]) : 2; return s; }
+  function rirRange(r){ const n = (String(r).match(/\d+/g) || ['2']).map(Number); return [Math.min(...n), Math.max(...n)]; }
+  function rirBadge(r){
+    const [lo, hi] = rirRange(r), s = el('span','rirb'); s.dataset.r = Math.min(4, lo); s.title = 'Repeticiones en reserva: ' + r;
+    const pips = el('span','pips'); pips.setAttribute('aria-hidden','true');
+    for (let k = 0; k <= 4; k++) { const p = el('i'); p.dataset.r = k; if (k >= lo && k <= hi) p.className = 'on'; pips.append(p); }
+    s.append(el('span',null,'RIR '+r), pips); return s;
+  }
+  const CUES = [
+    [/curl femoral/i, ['Pega la cadera al banco; si se levanta, el peso es excesivo.','Baja en 3 s hasta estirar del todo la rodilla.','Apunta los pies ligeramente hacia ti para cargar más el femoral.']],
+    [/extensión de cuádriceps/i, ['Ajusta el respaldo para que la rodilla quede alineada con el eje de la máquina.','Pausa 1 s arriba apretando el cuádriceps.','Inclina el torso hacia atrás para estirar más el recto femoral.']],
+    [/press militar/i, ['Antebrazos verticales vistos de frente.','Baja hasta la altura de las orejas, sin rebotar.','Aprieta glúteos y abdomen para no arquear la zona lumbar.']],
+    [/prensa/i, ['Baja hasta que la cadera empiece a despegarse del respaldo, no más.','Rodillas en la línea de los pies durante todo el recorrido.','No bloquees las rodillas arriba: mantén la tensión.']],
+    [/sentadilla búlgara/i, ['Torso un poco inclinado para glúteo, recto para cuádriceps.','La rodilla de delante avanza por encima del pie.','Empieza por la pierna más débil y haz las mismas reps con la otra.']],
+    [/sentadilla/i, ['Respira y bloquea el abdomen antes de bajar.','Baja hasta romper el paralelo si tu movilidad lo permite.','Empuja el suelo con todo el pie, sin que se levanten los talones.']],
+    [/peso muerto rumano/i, ['Cadera atrás como si cerraras una puerta con el glúteo.','La barra baja pegada a las piernas; para cuando la espalda deje de estar neutra.','Rodillas ligeramente flexionadas y fijas todo el recorrido.']],
+    [/hip thrust/i, ['Barbilla al pecho y costillas abajo.','Sube hasta que el torso quede paralelo al suelo y aprieta 1 s.','Tibias verticales en la posición de arriba.']],
+    [/fondos/i, ['Torso inclinado hacia delante para cargar el pecho.','Baja hasta notar el estiramiento en el pecho, sin dolor de hombro.','Hombros lejos de las orejas en todo momento.']],
+    [/press|convergente/i, ['Retrae y deprime las escápulas antes de sacar el peso.','Codos a 45–60° del torso, no abiertos a 90°.','Baja controlado y pausa 1 s con el pecho estirado.']],
+    [/elevaci/i, ['Sube con el codo, no con la mano.','Detente a la altura del hombro; más arriba trabaja el trapecio.','Inclínate un poco hacia delante y no balancees el cuerpo.']],
+    [/remo/i, ['Lleva el codo hacia la cadera, no hacia arriba.','Pausa 1 s con la escápula atrás.','Deja que la escápula se adelante al bajar para estirar la espalda.']],
+    [/jalón|dominada|pullover/i, ['Inicia bajando los hombros antes de tirar con los brazos.','Lleva los codos hacia los bolsillos.','Estira por completo arriba en cada repetición.']],
+    [/face pull|pájaros/i, ['Peso ligero y recorrido completo: es un músculo pequeño.','Codos altos y separa las manos al final.','Pausa 1 s atrás apretando la parte posterior del hombro.']],
+    [/aperturas|cruces|peck deck/i, ['Codos ligeramente flexionados y fijos.','Busca el estiramiento abajo sin perder la tensión.','Junta las manos como si abrazaras un árbol.']],
+    [/francés|extensión .*tríceps|extensión sobre la cabeza|pushdown/i, ['Codos fijos: solo se mueve el antebrazo.','Extiende del todo y aprieta 1 s.','En las extensiones sobre la cabeza baja hasta estirar bien el tríceps.']],
+    [/curl/i, ['Codos pegados al costado, sin balanceo.','Baja hasta estirar el brazo por completo.','Gira el meñique hacia arriba al final para apretar el bíceps.']],
+    [/pantorrilla/i, ['Pausa 2 s abajo con el talón estirado.','Sube hasta la punta de los dedos y aprieta.','Sin rebotes: el tendón hace el trabajo si rebotas.']]
+  ];
+  function cuesFor(name){ for (const [re, c] of CUES) if (re.test(name)) return c; return ['Controla la bajada en 2–3 s.','Recorrido completo en cada repetición.','Si la técnica se rompe, termina la serie.']; }
+  function setCue(X, j, w, tk){
+    const [lo] = rirRange(X.rir), heavy = parseRest(X.rest) >= 120, last = j === X.n - 1;
+    if (isDeload(w)) return 'Semana de descarga: para con 3–4 repeticiones en reserva y concéntrate en la técnica.';
+    if (j === 0) return heavy ? 'Primera serie: confirma el peso. Si te sobran más de 3 repeticiones del objetivo, sube 2,5–5 kg en la siguiente.' : 'Primera serie: busca sentir el músculo. Si te sobran más de 3 repeticiones, sube un poco el peso.';
+    if (last && tk && TECH[tk]) return 'Última serie: llega a RIR ' + lo + ' y aplica ' + TECH[tk][0] + ' justo después.';
+    if (last) return 'Última serie: apura hasta RIR ' + lo + '. Anota las repeticiones: es la marca que tienes que superar la semana que viene.';
+    return 'Mismo peso que la anterior. Es normal perder 1–2 repeticiones; si pierdes más de 3, descansa 30 s más.';
+  }
   // cuántas te quedaban (portada) y tema
-  const RES = ['Fallo técnico: no salía otra con buena técnica. Úsalo solo en la última serie de un aislamiento.','Te quedaba una. Máximo esfuerzo útil para series pesadas.','Te quedaban dos. Es la zona donde haces casi todo el trabajo.','Te quedaban tres. Sirve para calentar y para la semana de descarga.','Cuatro o más: demasiado lejos del fallo para que cuente como serie efectiva.'];
-  document.querySelectorAll('.sleeve button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.sleeve button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#resOut').textContent = RES[+b.dataset.r]; }));
-  $('#resOut').textContent = RES[2];
+  const RIRD = [
+    { name:'Fallo técnico', feel:'La última repetición sale muy lenta o no sale con buena técnica.', when:'Solo en la última serie de un aislamiento (máquina, polea o mancuerna ligera). Nunca en sentadilla o peso muerto pesados.' },
+    { name:'Te quedaba una', feel:'Sabes que salía una más, pero no dos. La velocidad cae mucho al final.', when:'Últimas series de compuestos y series principales de aislamiento.' },
+    { name:'Te quedaban dos', feel:'Las dos últimas cuestan, la técnica sigue intacta.', when:'La zona donde haces casi todo el trabajo: primeras series de cada ejercicio.' },
+    { name:'Te quedaban tres', feel:'Exigente pero cómodo; podrías seguir sin cambiar la técnica.', when:'Semana de adaptación, series de calentamiento y semana de descarga.' },
+    { name:'Cuatro o más', feel:'Podrías hacer muchas más. Se siente como un calentamiento.', when:'No cuenta como serie efectiva. Sube el peso o haz más repeticiones.' }
+  ];
+  function drawRIR(r){
+    const d = RIRD[r], tot = 10, done = tot - Math.min(r, 4);
+    document.querySelectorAll('.rirg-sleeve button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.r === r)));
+    $('#rgN').textContent = r >= 4 ? 'RIR 4+' : 'RIR ' + r; $('#rgName').textContent = d.name;
+    const box = $('#rgReps'); box.replaceChildren(); box.dataset.r = r;
+    for (let k = 0; k < tot; k++) box.append(el('i', k < done ? 'on' : 'res'));
+    $('#rgCap').textContent = 'Ejemplo con un peso que te deja hacer 10: hiciste ' + done + (r ? ' y te quedaban ' + (r >= 4 ? '4 o más' : r) + '.' : ', no salía ninguna más.');
+    $('#rgFeel').textContent = d.feel; $('#rgWhen').textContent = d.when;
+  }
+  document.querySelectorAll('.rirg-sleeve button').forEach(b => b.addEventListener('click', () => drawRIR(+b.dataset.r)));
+  drawRIR(2);
   function drawTheme(){ const l = document.documentElement.dataset.theme === 'light', b = $('#themeBtn'); if (!b) return; b.textContent = l ? 'Oscuro' : 'Claro'; b.setAttribute('aria-label', l ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#ECEDE9' : '#141618'; }
   if (!window.RIR_THEME) $('#themeBtn').addEventListener('click', () => { const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = n; try { localStorage.setItem('rir-theme', n); } catch(e){} drawTheme(); });
   drawTheme();

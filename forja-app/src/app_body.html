@@ -8,17 +8,6 @@
       <a class="btn gold" href="#plan">Entrenar hoy</a>
       <a class="btn" href="#perfil">Hacer el cuestionario</a>
     </div>
-    <div class="reserve" role="group" aria-labelledby="resQ">
-      <p id="resQ">¿Cuántas repeticiones te quedaban al terminar la serie?</p>
-      <div class="sleeve">
-        <button type="button" data-r="0" aria-pressed="false"><b>0</b></button>
-        <button type="button" data-r="1" aria-pressed="false"><b>1</b></button>
-        <button type="button" data-r="2" aria-pressed="true"><b>2</b></button>
-        <button type="button" data-r="3" aria-pressed="false"><b>3</b></button>
-        <button type="button" data-r="4" aria-pressed="false"><b>4+</b></button>
-      </div>
-      <p class="res-out" id="resOut" aria-live="polite"></p>
-    </div>
   </div>
   <div class="panel stat-card" aria-live="polite">
     <div class="ring-row">
@@ -42,6 +31,31 @@
     <div class="save-state" id="saveState"><i></i><span>Cargando tu progreso…</span></div>
   </div>
 </div></div>
+<div class="wrap rirg" role="group" aria-labelledby="rgQ">
+  <div class="rirg-intro">
+    <h2 id="rgQ">¿Cuántas te quedaban?</h2>
+    <p>RIR son las repeticiones que te quedaban en reserva al terminar la serie. Es la forma de medir el esfuerzo de cada serie sin llegar siempre al fallo. Toca un disco.</p>
+  </div>
+  <div class="rirg-bar">
+    <div class="rirg-sleeve">
+      <i class="collar" aria-hidden="true"></i>
+      <button type="button" data-r="0" aria-pressed="false" aria-label="RIR 0, fallo"><b>0</b></button>
+      <button type="button" data-r="1" aria-pressed="false" aria-label="RIR 1"><b>1</b></button>
+      <button type="button" data-r="2" aria-pressed="true" aria-label="RIR 2"><b>2</b></button>
+      <button type="button" data-r="3" aria-pressed="false" aria-label="RIR 3"><b>3</b></button>
+      <button type="button" data-r="4" aria-pressed="false" aria-label="RIR 4 o más"><b>4+</b></button>
+    </div>
+  </div>
+  <div class="rirg-out" aria-live="polite">
+    <div class="rirg-title"><b id="rgN">RIR 2</b><span id="rgName"></span></div>
+    <div class="rirg-reps" id="rgReps" aria-hidden="true"></div>
+    <p class="rirg-cap" id="rgCap"></p>
+    <dl class="rirg-meta">
+      <div><dt>Cómo se siente</dt><dd id="rgFeel"></dd></div>
+      <div><dt>Cuándo usarlo</dt><dd id="rgWhen"></dd></div>
+    </dl>
+  </div>
+</div>
 <div class="wrap strip" aria-label="El plan en cifras">
   <div><b id="stW">6</b><span>Semanas</span></div><div><b id="stE">–</b><span>Ejercicios</span></div><div><b id="stS">–</b><span>Series por semana</span></div><div><b>2×</b><span>Frecuencia por músculo</span></div>
 </div>
@@ -148,6 +162,7 @@
           <div><b data-r="1">1</b>Máximo esfuerzo útil.</div>
           <div><b data-r="2">2</b>Zona principal de trabajo.</div>
           <div><b data-r="3">3</b>Calentamiento y descarga.</div>
+          <div><b data-r="4">4+</b>No cuenta como serie efectiva.</div>
         </div></div>
       <div class="panel m"><h3>Tempo 3-1-1</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza. La bajada es donde está el estímulo.</p>
         <div class="tempo" aria-hidden="true"><div style="background:var(--gold);color:var(--ink)">3 s bajando</div><div style="background:var(--surface-2)">1 s</div><div style="background:var(--line)">1 s</div></div></div>
@@ -167,7 +182,7 @@
     </div>
     <div class="tips">
       <div class="tip-day"><div class="eyebrow" id="tipCat">Consejo del día</div><p id="tipTxt"></p><button class="btn" type="button" id="tipNext">Otro consejo</button></div>
-      <div class="tip-list" id="tipList"></div>
+      <div class="tip-col"><div class="tip-list" id="tipList" tabindex="0" role="region" aria-label="Lista de consejos"></div></div>
     </div>
   </div>
 </section>
