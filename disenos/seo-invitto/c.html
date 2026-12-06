@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Jost:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}body{display:flex;gap:40px;width:max-content}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#1f1815,#0b0908 72%);color:#f3ead8}
+.a{position:absolute}.frame{inset:36px;border:1px solid rgba(201,169,106,.4)}
+.k{left:90px;top:96px;font:500 21px Jost;letter-spacing:.42em;color:#c9a96a}
+.t{left:90px;top:150px;font:400 108px/.95 'Instrument Serif';letter-spacing:-.025em}.t i{color:#d8bd85}
+.hand{font:600 46px Caveat;color:#e6d3a8}
+.dots{left:90px;bottom:84px;display:flex;gap:12px}.dots b{width:12px;height:12px;border-radius:50%;background:rgba(201,169,106,.3)}.dots b.on{background:#c9a96a;width:36px;border-radius:8px}
+.sw{right:90px;bottom:74px;font:500 20px Jost;letter-spacing:.3em;color:#c9a96a}
+.grain{inset:0;opacity:.07;mix-blend-mode:screen}
+.btn{font:600 22px Jost;letter-spacing:.16em;background:linear-gradient(100deg,#b28a45,#f0d99a,#b28a45);color:#0e0c0b;padding:22px 40px;border-radius:99px;white-space:nowrap}
+.ph{border-radius:56px;background:#050404;padding:11px;box-shadow:0 50px 80px -30px #000,0 0 0 2px #3a3022}
+.sc{width:100%;height:100%;border-radius:46px;background-size:cover;background-position:center 30px;background-repeat:no-repeat;background-color:#f1dfe2;position:relative;overflow:hidden}
+.sc:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 35%)}
+.isl{position:absolute;left:50%;top:12px;width:92px;height:27px;border-radius:20px;background:#000;transform:translateX(-50%);z-index:2}
+/* versus */
+.vs{left:90px;right:90px;top:460px;display:flex;gap:26px}
+.col{flex:1;border-radius:28px;padding:44px 36px;height:640px;position:relative}
+.col h4{font:500 18px Jost;letter-spacing:.34em;margin-bottom:34px}
+.col p{font:400 54px/1.1 'Instrument Serif'}
+.imp{background:#e9dfcd;color:#2b221c;transform:rotate(-1.5deg);box-shadow:0 30px 40px -20px #000}
+.imp h4{color:#8c2f39}.imp .x{position:absolute;right:30px;bottom:26px;font:400 150px/1 'Instrument Serif';color:#8c2f3933}
+.inv{background:linear-gradient(160deg,#2a1f1a,#150f0d);border:1.5px solid #c9a96a;transform:rotate(1.5deg);box-shadow:0 30px 50px -20px #000}
+.inv h4{color:#c9a96a}.inv p{color:#f3ead8}.inv p i{color:#d8bd85}.inv .x{position:absolute;right:30px;bottom:26px;font:400 150px/1 'Instrument Serif';color:#c9a96a44}
+.big{font:400 270px/1 'Instrument Serif';letter-spacing:-.05em}
+</style></head><body>
+<!-- C1 -->
+<div class="s"><div class="a frame"></div><div class="a k">INVITACIONES DIGITALES</div>
+ <div class="a t" style="top:170px;font-size:120px">¿cuánto cuesta<br>invitar a <i>120</i><br>personas?</div>
+ <div class="a" style="left:90px;top:610px;width:420px;background:#e9dfcd;color:#2b221c;border-radius:24px;padding:36px;transform:rotate(-3deg);box-shadow:0 30px 40px -20px #000"><div style="font:500 17px Jost;letter-spacing:.32em;color:#8c2f39">IMPRESAS · $45 C/U</div><div class="big" style="font-size:150px;margin-top:10px">$5,400</div><div style="font:400 30px 'Instrument Serif'">+ sobres, entrega y vueltas</div></div>
+ <div class="a" style="left:560px;top:760px;width:430px;background:linear-gradient(160deg,#2a1f1a,#150f0d);border:1.5px solid #c9a96a;border-radius:24px;padding:36px;transform:rotate(3deg);box-shadow:0 30px 50px -20px #000"><div style="font:500 17px Jost;letter-spacing:.32em;color:#c9a96a">INVITTO · UN SOLO PAGO</div><div class="big gold" style="font-size:150px;margin-top:10px;color:#d8bd85">$1,000</div><div style="font:400 30px 'Instrument Serif'">desde · invitados ilimitados</div></div>
+ <div class="a hand" style="left:90px;top:1040px;transform:rotate(-4deg)">las cuentas claras ✍️</div>
+ <div class="a sw">DESLIZA →</div>
+ <svg class="a grain" width="1080" height="1350"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- C2 -->
+<div class="s"><div class="a frame"></div><div class="a k">REPARTIRLAS</div>
+ <div class="a t">casa por casa<br><i>vs un link</i></div>
+ <div class="a vs"><div class="col imp"><h4>IMPRESA</h4><p>Imprenta, sobres y repartirlas casa por casa</p><div class="x">✗</div></div><div class="col inv"><h4>INVITTO</h4><p>Llega por <i>WhatsApp</i> en segundos</p><div class="x">✓</div></div></div>
+ <div class="a dots"><b class="on"></b><b></b><b></b><b></b><b></b></div><div class="a sw">→</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- C3 -->
+<div class="s"><div class="a frame"></div><div class="a k">¿Y SI CAMBIA ALGO?</div>
+ <div class="a t">cambió el<br>horario <i>¿y ahora?</i></div>
+ <div class="a vs"><div class="col imp"><h4>IMPRESA</h4><p>Si cambia algo, hay que reimprimir</p><div class="x">✗</div></div><div class="col inv"><h4>INVITTO</h4><p>Cambios <i>sin costo extra</i> de impresión</p><div class="x">✓</div></div></div>
+ <div class="a dots"><b></b><b class="on"></b><b></b><b></b><b></b></div><div class="a sw">→</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- C4 -->
+<div class="s"><div class="a frame"></div><div class="a k">CONFIRMACIONES</div>
+ <div class="a t">¿quién<br><i>sí va?</i></div>
+ <div class="a vs"><div class="col imp"><h4>IMPRESA</h4><p>Confirmas llamando uno por uno</p><div class="x">✗</div></div><div class="col inv"><h4>INVITTO</h4><p>Confirmaciones <i>directo a tu WhatsApp</i></p><div class="x">✓</div></div></div>
+ <div class="a dots"><b></b><b></b><b class="on"></b><b></b><b></b></div><div class="a sw">→</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- C5 -->
+<div class="s"><div class="a frame"></div><div class="a k">Y ADEMÁS…</div>
+ <div class="a t">lo que el papel<br><i>no puede hacer</i></div>
+ <div class="a vs"><div class="col imp"><h4>IMPRESA</h4><p>Sin música, mapa ni fotos. Se pierde o se queda en un cajón</p><div class="x">✗</div></div><div class="col inv"><h4>INVITTO</h4><p>Tu <i>canción</i>, ubicación con mapa y galería</p><div class="x">✓</div></div></div>
+ <div class="a dots"><b></b><b></b><b></b><b class="on"></b><b></b></div><div class="a sw">→</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- C6 -->
+<div class="s"><div class="a frame"></div>
+ <img class="a" src="logo-dorado.png" style="left:50%;top:130px;height:66px;transform:translateX(-50%)">
+ <div class="a t" style="left:0;right:0;top:260px;text-align:center;font-size:116px">un solo pago,<br><i>invitados ilimitados</i></div>
+ <div class="a ph" style="left:380px;top:640px;width:320px;height:560px;transform:rotate(-4deg)"><div class="sc" style="background-image:url(lilia.jpg)"><div class="isl"></div></div></div>
+ <img class="a" src="sello-colibri.png" style="left:620px;top:1000px;width:170px;transform:rotate(14deg);filter:drop-shadow(0 14px 16px #000)">
+ <div class="a hand" style="left:70px;top:640px;transform:rotate(-6deg);font-size:46px">desde $1,000<br>sin mensualidades</div>
+ <div class="a btn" style="left:50%;top:1240px;transform:translateX(-50%)">COTIZA · 668 358 6262</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- P1 precio -->
+<div class="s"><div class="a frame"></div><div class="a k" style="left:0;right:0;text-align:center">PRECIOS CLAROS · MXN</div>
+ <div class="a" style="left:0;right:0;top:150px;text-align:center;font:400 60px 'Instrument Serif'">tu invitación digital</div>
+ <div class="a" style="left:0;right:0;top:200px;text-align:center;font:400 330px/1 'Instrument Serif';letter-spacing:-.05em;color:#d8bd85">$1,000</div>
+ <div class="a" style="left:0;right:0;top:530px;text-align:center;font:italic 400 52px 'Instrument Serif';color:#e6d3a8">desde · un solo pago por evento</div>
+ <div class="a ph" style="left:90px;top:680px;width:300px;height:560px;transform:rotate(-6deg)"><div class="sc" style="background-image:url(danna.jpg)"><div class="isl"></div></div></div>
+ <div class="a ph" style="left:690px;top:680px;width:300px;height:560px;transform:rotate(6deg)"><div class="sc" style="background-image:url(posada.jpg)"><div class="isl"></div></div></div>
+ <div class="a" style="left:395px;top:730px;width:290px;font:500 22px/2.2 Jost;white-space:nowrap;letter-spacing:.04em;color:#e9dcc3;text-align:center">✓ invitados ilimitados<br>✓ sin mensualidades<br>✓ confirmas por WhatsApp<br>✓ música y mapa</div>
+ <div class="a btn" style="left:50%;top:1252px;transform:translateX(-50%)">COTIZA · 668 358 6262</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+<!-- P2 Los Mochis -->
+<div class="s"><div class="a frame"></div><div class="a k" style="left:0;right:0;text-align:center">DESDE LOS MOCHIS, SINALOA</div>
+ <div class="a t" style="left:0;right:0;text-align:center;top:140px;font-size:112px">invitaciones<br><i>digitales</i> pa’ tu fiesta</div>
+ <div class="a" style="left:0;right:0;top:470px;text-align:center;font:500 22px Jost;letter-spacing:.32em;color:#c9a96a">XV AÑOS · BODAS · BAUTIZOS · POSADAS</div>
+ <div class="a ph" style="left:140px;top:560px;width:330px;height:690px;transform:rotate(-5deg)"><div class="sc" style="background-image:url(lilia.jpg)"><div class="isl"></div></div></div>
+ <div class="a ph" style="left:560px;top:600px;width:330px;height:690px;transform:rotate(5deg)"><div class="sc" style="background-image:url(boda.png)"><div class="isl"></div></div></div>
+ <img class="a" src="sello-colibri.png" style="left:450px;top:1070px;width:190px;transform:rotate(-10deg);filter:drop-shadow(0 14px 16px #000);z-index:3">
+ <div class="a btn" style="left:50%;top:1250px;transform:translateX(-50%)">COTIZA · 668 358 6262</div>
+ <svg class="a grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+</body></html>
