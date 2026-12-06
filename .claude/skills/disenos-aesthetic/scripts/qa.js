@@ -22,7 +22,7 @@ const [file, sel = '.s', M = '40'] = process.argv.slice(2);
         const rg = document.createRange(); rg.selectNodeContents(n);
         for (const R of rg.getClientRects()) if (R.width > 2 && R.height > 2) boxes.push({ e, R, t: n.textContent.trim().slice(0, 28) }); }
       for (const { e, R, t } of boxes) {
-        const cs = getComputedStyle(e); fam.add(cs.fontWeight + '|' + cs.fontFamily.split(',')[0].replace(/"/g, ''));
+        const cs = getComputedStyle(e); fam.add(cs.fontWeight + '|' + cs.fontFamily.split(',').map(x=>x.trim().replace(/"/g,'')).find(x=>!x.startsWith('-')) || ''.replace(/"/g, ''));
         if (R.left < S.left || R.right > S.right || R.top < S.top || R.bottom > S.bottom) out.push(['ERROR', tag, `texto cortado por el borde: "${t}"`]);
         else if (R.left < S.left + M || R.right > S.right - M || R.top < S.top + M || R.bottom > S.bottom - M) out.push(['AVISO', tag, `texto pegado al borde (<${M}px): "${t}"`]);
         if (parseFloat(cs.fontSize) < 22) out.push(['AVISO', tag, `texto chico (${cs.fontSize}) ilegible en celular: "${t}"`]);

@@ -12,6 +12,13 @@ Objetivo: que el resultado parezca hecho a mano por un ilustrador o diseñador d
 ## 000. Flujo PRO (empieza aquí)
 Sigue **`references/playbook-pro.md`**: lo que la clienta rechazó, material → limpieza → formato de SU feed → composición → **QA automático (`scripts/qa.js`)** → rúbrica → entrega. Herramientas: `scripts/ig_perfil.js` (perfil), `scripts/sticker.py` (recortes tipo sticker), `templates/componentes-ig.html` (pill, notificación iOS, burbuja, etiqueta de cuadritos, polaroid, estampilla, marco, rayas, doodles).
 
+### Conocimiento de agentes (léelo según el encargo)
+- `references/perfil-elpicnicdefrancia.md` (+ `-feed.jpg`): análisis post por post del cliente, paleta medida, 5 recetas en CSS.
+- `references/tendencias-girly.md`: 11 tendencias girly 2026 con fuentes, 10 formatos de carrusel, tipografías, qué evitar.
+- `references/referentes-girly.md`: referentes del nicho y 10 recetas girly en px.
+- `templates/componentes-girly.html`: moño de satín, cereza, perlas, nota rasgada, festón, ticket, iMessage, sello de cera, etiqueta colgante, recorte. Combínalo con `componentes-ig.html` (ejemplo: `picnic-francia/posts-girly.html`).
+Regla girly: **un solo moño protagonista por pieza**, encaje/perlas como detalle, mucho aire.
+
 ## 00. Antes que nada: prompt maestro
 Lee y sigue **`references/prompt-maestro.md`** en cada encargo: rol de creador de contenido viral, formatos virales para negocios de eventos, banco de ganchos, rúbrica de autocrítica (rehacer si < 8), diagnóstico cuando el cliente dice "no me gusta" y paquete de entrega final (PNG + caption + hashtags + alt + idea de reel).
 
