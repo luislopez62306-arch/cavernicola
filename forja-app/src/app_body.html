@@ -5,7 +5,7 @@
     <h1>Entrena cerca del fallo.<span>Anota cada serie.</span></h1>
     <p class="lead">Registra el peso y las repeticiones de cada serie, sigue tu progreso semana a semana y genera nuevas rutinas con técnica y método de hipertrofia. Seis semanas, con prioridad en piernas y pecho.</p>
     <div class="cta">
-      <a class="btn gold" href="#plan">Entrenar hoy</a>
+      <a class="btn gold" href="#plan" id="ctaToday">Entrenar hoy</a>
       <a class="btn" href="#perfil">Hacer el cuestionario</a>
     </div>
   </div>
@@ -28,13 +28,14 @@
       <div class="kpi"><b class="num" id="kVol">0</b><span>Kilos movidos</span></div>
       <div class="kpi"><b class="num" id="kDays">0/6</b><span>Días listos</span></div>
     </div>
+    <p class="hero-next" id="heroNext"></p>
     <div class="save-state" id="saveState"><i></i><span>Cargando tu progreso…</span></div>
   </div>
 </div></div>
 <div class="wrap rirg" role="group" aria-labelledby="rgQ">
   <div class="rirg-intro">
     <h2 id="rgQ">¿Cuántas te quedaban?</h2>
-    <p>RIR son las repeticiones que te quedaban en reserva al terminar la serie. Es la forma de medir el esfuerzo de cada serie sin llegar siempre al fallo. Toca un disco.</p>
+    <p>RIR son las repeticiones que te quedaban en reserva al terminar la serie. Es la forma de medir el esfuerzo de cada serie sin llegar siempre al fallo. Toca un disco o usa las flechas del teclado.</p>
   </div>
   <div class="rirg-bar">
     <div class="rirg-sleeve">
@@ -53,6 +54,7 @@
     <dl class="rirg-meta">
       <div><dt>Cómo se siente</dt><dd id="rgFeel"></dd></div>
       <div><dt>Cuándo usarlo</dt><dd id="rgWhen"></dd></div>
+      <div class="fix"><dt>Qué ajustar en la siguiente serie</dt><dd id="rgFix"></dd></div>
     </dl>
   </div>
 </div>
@@ -85,8 +87,10 @@
   <div class="wrap">
     <div class="sec-head">
       <div><h2>Tu curva de 6 semanas</h2></div>
-      <p class="mut">Kilos totales movidos por semana (peso × reps de las series marcadas) y qué días completaste.</p>
+      <p class="mut">Series hechas frente a las planeadas, volumen por músculo, tus récords y los kilos movidos cada semana.</p>
     </div>
+    <div id="progEmpty"></div>
+    <div class="wsum" id="weekSum"></div>
     <div class="prog">
       <div class="panel chart"><div class="eyebrow" style="margin-bottom:12px">Volumen semanal (kg)</div><div id="chart"></div></div>
       <div class="panel heat">
@@ -95,6 +99,7 @@
         <div class="legend"><span><i style="background:var(--done)"></i>Completo</span><span><i style="background:var(--line-2)"></i>En curso</span><span><i style="background:var(--surface-2)"></i>Pendiente</span></div>
       </div>
     </div>
+    <div class="panel prs" id="prList"></div>
   </div>
 </section>
 
@@ -136,7 +141,7 @@
 
 <section id="herramientas">
   <div class="wrap">
-    <div class="sec-head"><div><h2>Mide, calcula y ajusta</h2></div><p class="mut">Registra tu peso y tus medidas, calcula tus calorías y tus macros, y estima tu 1RM con los discos de cada lado.</p></div>
+    <div class="sec-head"><div><h2>Mide, calcula y ajusta</h2></div><p class="mut">Registra tu peso y tus medidas, calcula calorías y proteína, estima tu 1RM y el peso para tus próximas reps, y monta la barra con sus series de aproximación.</p></div>
     <div class="tabs" id="toolTabs" role="tablist" aria-label="Herramientas"></div>
     <div class="panel tool" id="toolBody"></div>
   </div>
@@ -156,7 +161,7 @@
       <p class="mut">Lo que hace funcionar cualquier rutina de este sitio, en seis piezas.</p>
     </div>
     <div class="method">
-      <div class="panel m"><h3>RIR · reps en reserva</h3><p>Cuántas repeticiones te quedaban antes del fallo técnico. Trabaja casi siempre entre 1 y 2.</p>
+      <div class="panel m"><h3>RIR · reps en reserva</h3><p>Cuántas repeticiones te quedaban antes del fallo técnico. Trabaja casi siempre entre 1 y 2.</p><p class="m-ex"><b>Ejemplo:</b> objetivo 8–10 reps a RIR 2. Si haces 10 y sabes que salían 2 más, vas bien; si salían 5, sube el peso en la siguiente serie.</p>
         <div class="rir-scale">
           <div><b data-r="0">0</b>Fallo técnico. Solo en el último aislamiento.</div>
           <div><b data-r="1">1</b>Máximo esfuerzo útil.</div>
@@ -164,13 +169,14 @@
           <div><b data-r="3">3</b>Calentamiento y descarga.</div>
           <div><b data-r="4">4+</b>No cuenta como serie efectiva.</div>
         </div></div>
-      <div class="panel m"><h3>Tempo 3-1-1</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza. La bajada es donde está el estímulo.</p>
+      <div class="panel m"><h3>Tempo 3-1-1</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza. La bajada es donde está el estímulo.</p><p class="m-ex"><b>Ejemplo:</b> una serie de 10 reps a 3-1-1 dura unos 50 s. Si te dura 20 s, estás dejando caer el peso.</p>
         <div class="tempo" aria-hidden="true"><div style="background:var(--gold);color:var(--ink)">3 s bajando</div><div style="background:var(--surface-2)">1 s</div><div style="background:var(--line)">1 s</div></div></div>
-      <div class="panel m"><h3>Doble progresión</h3><p>Trabaja dentro del rango (por ejemplo 6–8). Cuando completes todas las series en el tope del rango, sube 2,5–5 % de peso y vuelve al mínimo.</p></div>
+      <div class="panel m"><h3>Doble progresión</h3><p>Trabaja dentro del rango (por ejemplo 6–8). Cuando completes todas las series en el tope del rango, sube 2,5–5 % de peso y vuelve al mínimo.</p>
+        <div class="twrap"><table class="m-prog"><caption>Ejemplo en press inclinado, rango 6–8, 3 series</caption><tr><th scope="col">Semana</th><th scope="col">Peso</th><th scope="col">Reps</th><th scope="col">Decisión</th></tr><tr><td>1</td><td class="num">60 kg</td><td class="num">8 · 7 · 6</td><td>Mantén</td></tr><tr><td>2</td><td class="num">60 kg</td><td class="num">8 · 8 · 7</td><td>Mantén</td></tr><tr><td>3</td><td class="num">60 kg</td><td class="num">8 · 8 · 8</td><td>Sube</td></tr><tr><td>4</td><td class="num">62,5 kg</td><td class="num">7 · 6 · 6</td><td>Mantén</td></tr></table></div></div>
       <div class="panel m vol"><h3>Volumen semanal</h3><p>Series efectivas por músculo y semana.</p>
-        <table><tr><th>Nivel</th><th>Series</th></tr><tr><td>Principiante</td><td class="num">8–12</td></tr><tr><td>Intermedio</td><td class="num">12–18</td></tr><tr><td>Avanzado</td><td class="num">16–22</td></tr><tr><td><b>Prioritario</b></td><td class="num"><b>hasta 24</b></td></tr></table></div>
-      <div class="panel m"><h3>FST-7</h3><p>Último ejercicio del músculo prioritario: 7 series de 10–15 reps con 30–45 s de descanso. Estira el músculo 10 s y bebe agua entre series. Solo intermedios y avanzados, desde la semana 2.</p></div>
-      <div class="panel m"><h3>Descarga</h3><p>Cada 4–6 semanas, una semana con la mitad de las series y RIR 3–4, sin técnicas de intensidad. Llegas a la siguiente fase más fuerte.</p></div>
+        <table><tr><th>Nivel</th><th>Series</th></tr><tr><td>Principiante</td><td class="num">8–12</td></tr><tr><td>Intermedio</td><td class="num">12–18</td></tr><tr><td>Avanzado</td><td class="num">16–22</td></tr><tr><td><b>Prioritario</b></td><td class="num"><b>hasta 24</b></td></tr></table><p class="m-ex"><b>Cómo contarlas:</b> una serie de press inclinado suma 1 a pecho; los hombros y el tríceps que ayudan no cuentan. Revisa tu reparto en Progreso.</p></div>
+      <div class="panel m"><h3>FST-7</h3><p>Último ejercicio del músculo prioritario: 7 series de 10–15 reps con 30–45 s de descanso. Estira el músculo 10 s y bebe agua entre series. Solo intermedios y avanzados, desde la semana 2.</p><p class="m-ex"><b>No lo uses</b> en compuestos pesados (sentadilla, peso muerto) ni si dormiste mal: la técnica se rompe antes que el músculo.</p></div>
+      <div class="panel m"><h3>Descarga</h3><p>Cada 4–6 semanas, una semana con la mitad de las series y RIR 3–4, sin técnicas de intensidad. Llegas a la siguiente fase más fuerte.</p><p class="m-ex"><b>Señales de que la necesitas antes:</b> dos sesiones seguidas con menos reps al mismo peso, articulaciones cargadas o sueño peor de lo normal.</p></div>
     </div>
   </div>
 </section>

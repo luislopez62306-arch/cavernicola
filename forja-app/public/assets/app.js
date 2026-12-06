@@ -49,7 +49,7 @@
       if (variant) { const w2 = VAR_WHY[name] || ['Cambia el ángulo y el equipo para estimular fibras distintas.','Un estímulo nuevo evita que el cuerpo se adapte y la progresión se estanque.']; tag = 'Variante'; vr = { from: name, to: alt, why: w2[1] }; tec = w2[0]; [name, alt] = [alt, name]; }
       if (ov && ov.swap && alt && alt !== '—') { [name, alt] = [alt, name]; if (vr) vr = null; tag = tag || 'Alternativa'; }
       let n = setsFor(w, series);
-      if (w === 4 && i === 0 && !deload) { n += 1; tag = tag || '+1 SERIE'; note = note || 'Semana de sobrecarga: una serie más que en la semana 3.'; }
+      if (w === 4 && i === 0 && !deload) { n += 1; tag = tag || '+1 serie'; note = note || 'Semana de sobrecarga: una serie más que en la semana 3.'; }
       if (deload) { rir = '3–4'; } else if (w === 1) { rir = '2–3'; }
       if (w === 3 && i < 2) note = note || 'Si llegaste al tope del rango en todas las series, sube 2,5–5 % de peso.';
       if (w === 5 && i === d.ex.length-1) { tag = tag || 'Drop set'; note = note || 'Última serie a RIR 0 y al terminar baja 25 % el peso y haz otra al fallo técnico.'; }
@@ -118,7 +118,40 @@
     return { tot, done, vol };
   }
   function weekStats(w){ let tot=0,done=0,vol=0,days=0; for (let d=1; d<=PLAN.length; d++){ const s = dayStats(w,d); tot+=s.tot; done+=s.done; vol+=s.vol; if (s.tot && s.done===s.tot) days++; } return {tot,done,vol,days}; }
-  const fmt = n => Math.round(n).toLocaleString('es-MX');
+  const fmt = n => Math.round(n).toLocaleString('es-ES');
+  // ---------- registro: e1RM, récords y series por músculo ----------
+  const kgNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(',','.')); return isFinite(n) ? n : 0; };
+  const fmtKg = n => String(Math.round(n*10)/10).replace('.',',');
+  const e1rm = (kg, r) => !(kg > 0) || !(r > 0) ? 0 : r === 1 ? kg : kg * (1 + Math.min(r, 15)/30);
+  const groupsOf = mus => { const m = String(mus).toLowerCase(), g = []; MUS_KEYS.forEach(([k,v]) => { if (m.includes(k) && !g.includes(v)) g.push(v); }); return g; };
+  function nextDay(w){ for (const d of PLAN) { const s = dayStats(w, d.n); if (s.tot && s.done < s.tot) return d; } return null; }
+  // Mejor serie (por e1RM) de cada ejercicio, recorriendo las 6 semanas del plan actual
+  function bestSets(){
+    const best = {}, order = [];
+    SEM.forEach(([w]) => PLAN.forEach(d => exFor(w, d).forEach(x => { for (let j = 0; j < x.n; j++) {
+      const v = wk(w)[key(d.n, x.i, j)]; if (!v || !v.ok) continue;
+      const kg = kgNum(v.kg), r = parseInt(v.r, 10) || 0, e = e1rm(kg, r); if (!e) continue;
+      let b = best[x.name]; if (!b) { b = best[x.name] = { name: x.name, mus: x.mus, first: e, firstW: w, e: 0 }; order.push(x.name); }
+      if (w === b.firstW && e > b.first) b.first = e;
+      if (e > b.e) Object.assign(b, { e, kg, r, w, d: d.n });
+    } })));
+    return order.map(n => best[n]);
+  }
+  // Récords conseguidos en una semana (y opcionalmente en un día): e1RM por encima de todo lo anterior
+  function prsIn(w, dn){
+    const prev = {}, out = [];
+    for (let q = 1; q < w; q++) PLAN.forEach(d => exFor(q, d).forEach(x => { for (let j = 0; j < x.n; j++) { const v = wk(q)[key(d.n, x.i, j)]; if (v && v.ok) { const e = e1rm(kgNum(v.kg), parseInt(v.r,10)||0); if (e > (prev[x.name]||0)) prev[x.name] = e; } } }));
+    PLAN.forEach(d => { if (dn && d.n !== dn) return; exFor(w, d).forEach(x => { let top = null; for (let j = 0; j < x.n; j++) { const v = wk(w)[key(d.n, x.i, j)]; if (v && v.ok) { const kg = kgNum(v.kg), r = parseInt(v.r,10)||0, e = e1rm(kg, r); if (e && (!top || e > top.e)) top = { name: x.name, kg, r, e }; } }
+      if (top && prev[x.name] && top.e > prev[x.name] + 0.05) out.push(Object.assign(top, { gain: top.e - prev[x.name] })); }); });
+    return out;
+  }
+  // Series planeadas y hechas por grupo muscular en una semana
+  function muscleSets(w){
+    const g = {};
+    PLAN.forEach(d => exFor(w, d).forEach(x => { const gs = groupsOf(x.mus); let done = 0; for (let j = 0; j < x.n; j++) { const v = wk(w)[key(d.n, x.i, j)]; if (v && v.ok) done++; }
+      gs.forEach(k => { g[k] = g[k] || { plan: 0, done: 0 }; g[k].plan += x.n; g[k].done += done; }); }));
+    return Object.keys(g).map(k => ({ k, label: MUS_LABEL[k], plan: g[k].plan, done: g[k].done })).sort((a, b) => b.plan - a.plan);
+  }
 
   // ---------- render: hero ----------
   function renderHero(){
@@ -130,7 +163,11 @@
     $('#heroPhase').textContent = SEM[S.week-1][1];
     $('#heroPhaseTxt').textContent = SEM[S.week-1][2];
     $('#kSets').textContent = s.done; $('#kVol').textContent = fmt(s.vol); $('#kDays').textContent = s.days+'/'+PLAN.length;
+    const hn = $('#heroNext'), nd = nextDay(S.week);
+    if (hn) { hn.replaceChildren(); if (nd) { const ds = dayStats(S.week, nd.n); hn.append(el('span',null,ds.done ? 'Sesión a medias' : 'Hoy toca'), el('b',null,'Día '+nd.n+' · '+nd.t), el('span',null,(ds.tot-ds.done)+' series · '+nd.dur)); } else hn.append(el('span',null,'Semana '+S.week), el('b',null,'Semana completa'), el('span',null, S.week < 6 ? 'Pasa a la semana '+(S.week+1)+' cuando quieras' : 'Terminaste las 6 semanas')); }
+    const ct = $('#ctaToday'); if (ct) ct.textContent = nd ? (dayStats(S.week, nd.n).done ? 'Seguir con el día '+nd.n : 'Entrenar hoy: día '+nd.n) : 'Ver el plan';
   }
+  { const ct = $('#ctaToday'); if (ct) ct.addEventListener('click', () => { const nd = nextDay(S.week); if (nd && nd.n !== S.day) { S.day = nd.n; persistState(); renderDays(); renderSession(); } }); }
 
   // ---------- render: plan ----------
   function renderWeeks(){
@@ -147,17 +184,19 @@
     const [n, fase, det] = SEM[S.week-1];
     const t = el('span','tag','Semana '+n+': '+fase); const p = el('p',null,det); p.style.fontSize='14px';
     ph.append(t, p);
-    if (CUSTOM) { const bar = el('div','mine'); bar.append(el('b',null,'TU RUTINA · '+CUSTOM.nombre)); const rb = el('button','link','Volver al plan original'); rb.type='button'; rb.addEventListener('click', () => { setPlan(null); S.over = {}; S.prog = {}; persistAllClear(); renderAll(); }); bar.append(rb); ph.append(bar); }
+    if (CUSTOM) { const bar = el('div','mine'); bar.append(el('b',null,'Tu rutina: '+CUSTOM.nombre)); const rb = el('button','link','Volver al plan original'); rb.type='button'; rb.addEventListener('click', () => { setPlan(null); S.over = {}; S.prog = {}; persistAllClear(); renderAll(); }); bar.append(rb); ph.append(bar); }
     if (isDeload(S.week)) { const q = el('p','mut','Las series ya están reducidas a la mitad en esta semana.'); q.style.fontSize='13px'; ph.append(q); }
   }
 
 
   function renderDays(){
-    const box = $('#days'); box.replaceChildren();
+    const box = $('#days'); box.replaceChildren(); const nd = nextDay(S.week);
     PLAN.forEach(d => {
       const b = el('button','day'); b.type='button'; b.setAttribute('aria-pressed', String(d.n===S.day));
-      const s = dayStats(S.week, d.n); if (s.tot && s.done===s.tot) b.classList.add('done');
-      b.append(el('b',null,'D'+d.n+(s.tot&&s.done===s.tot?' ✓':'')), el('small',null,d.t.charAt(0)+d.t.slice(1).toLowerCase()));
+      const s = dayStats(S.week, d.n), full = s.tot && s.done===s.tot; if (full) b.classList.add('done');
+      b.append(el('b',null,'D'+d.n+(full?' ✓':'')), el('small',null,d.t.charAt(0)+d.t.slice(1).toLowerCase()));
+      if (nd && nd.n === d.n) { b.classList.add('is-next'); b.append(el('span','day-now', s.done ? 'A medias' : 'Toca hoy')); }
+      else if (!full && s.done) b.append(el('span','day-now part', s.done+'/'+s.tot));
       b.addEventListener('click', () => { S.day = d.n; persistState(); renderSession(); renderDays(); });
       box.append(b);
     });
@@ -287,9 +326,36 @@
     });
     if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'Finisher FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
 
+    const sum = el('div','panel sess-sum'); sum.id = 'sessSum'; sum.setAttribute('aria-live','polite'); list.append(sum); drawSessSum();
+
     const side = $('#side'); side.replaceChildren();
     const ks = el('ul'); d.k.forEach(t => ks.append(el('li',null,t)));
     side.append(el('div','eyebrow','Claves de la sesión'), ks, el('p','quote','“'+d.fr+'”'));
+    // nota de la sesión (se guarda con tus ajustes del plan)
+    const nk = 'nota|'+w+'|'+d.n, nw = el('div','sess-note'), lab = el('label',null,'Notas de esta sesión'); lab.htmlFor = 'sessNote';
+    const ta = el('textarea'); ta.id = 'sessNote'; ta.rows = 4; ta.maxLength = 500; ta.placeholder = 'Cómo dormiste, molestias, qué peso probar la próxima vez…'; ta.value = (S.over[nk] || {}).t || '';
+    const nst = el('span','sn-state'); nst.setAttribute('aria-live','polite'); let nT = null;
+    ta.addEventListener('input', () => { clearTimeout(nT); nT = setTimeout(() => { const v = ta.value.trim().slice(0, 500); if (v) S.over[nk] = { t: v }; else delete S.over[nk]; persistPlan(); nst.textContent = v ? 'Nota guardada' : ''; }, 500); });
+    nw.append(lab, ta, nst);
+    const pn = w > 1 ? (S.over['nota|'+(w-1)+'|'+d.n] || {}).t : '';
+    if (pn) { const q = el('p','sn-prev'); q.append(el('b',null,'La semana pasada anotaste'), el('span',null,pn)); nw.append(q); }
+    side.append(nw);
+  }
+  function drawSessSum(){
+    const box = $('#sessSum'); if (!box) return; const d = PLAN[S.day-1], w = S.week, st = dayStats(w, d.n);
+    box.replaceChildren(); box.hidden = !(st.tot && st.done === st.tot); if (box.hidden) return;
+    const prev = w > 1 ? dayStats(w-1, d.n) : null, prs = prsIn(w, d.n);
+    box.append(el('div','eyebrow','Sesión completada · semana '+w+', día '+d.n), el('h3',null, prs.length ? (prs.length === 1 ? 'Hoy batiste un récord' : 'Hoy batiste '+prs.length+' récords') : 'Día '+d.n+' terminado'));
+    const k = el('div','ss-kpis'), dv = prev && prev.vol ? Math.round((st.vol/prev.vol - 1)*100) : null;
+    [[String(st.done), 'Series hechas'], [fmt(st.vol)+' kg', 'Kilos movidos'], [dv == null ? '—' : (dv > 0 ? '+' : dv < 0 ? '−' : '')+Math.abs(dv)+' %', w > 1 ? 'Frente a la semana '+(w-1) : 'Primera semana: tu base']].forEach(([v, l]) => { const b = el('div'); b.append(el('b',null,v), el('span',null,l)); k.append(b); });
+    box.append(k);
+    if (prs.length) { prs.sort((a, b) => b.gain/b.e - a.gain/a.e); const ul = el('ul','ss-prs'); prs.slice(0, 3).forEach(p => { const li = el('li'); li.append(el('b',null,p.name), el('span',null,fmtKg(p.kg)+' kg × '+p.r+' · 1RM estimado '+fmtKg(p.e)+' kg (+'+fmtKg(p.gain)+' kg)')); ul.append(li); }); box.append(ul); if (prs.length > 3) box.append(el('p','mut','Y '+(prs.length-3)+' más. Los tienes todos en Progreso.')); }
+    else box.append(el('p','mut', w === 1 ? 'Estas marcas son tu punto de partida. La semana que viene intenta sumar una repetición o 2,5 kg en cada ejercicio.' : dv != null && dv < 0 ? 'Moviste menos que la semana pasada. Si dormiste o comiste peor, es normal; si se repite, revisa la recuperación.' : 'Sin récords hoy, pero cada serie cuenta. Revisa tus cargas sugeridas para la próxima semana.'));
+    const nd = nextDay(w), act = el('div','cta');
+    if (nd) { const b = el('button','btn gold','Siguiente: día '+nd.n+' · '+nd.t); b.type = 'button'; b.addEventListener('click', () => { S.day = nd.n; persistState(); renderDays(); renderSession(); const h = $('#sessHead'); if (h) h.scrollIntoView({behavior:'smooth', block:'start'}); }); act.append(b); }
+    else if (w < 6) { const b = el('button','btn gold','Semana completa: ir a la semana '+(w+1)); b.type = 'button'; b.addEventListener('click', () => { S.week = w+1; S.day = 1; persistState(); renderAll(); }); act.append(b); }
+    const pg = el('a','btn','Ver mi progreso'); pg.href = '#progreso'; act.append(pg);
+    box.append(act);
   }
 
   const TECH = {
@@ -304,7 +370,21 @@
     exp:['Explosivas','Sube lo más rápido posible','Baja controlado y sube con la intención de mover la carga lo más rápido posible, sin soltarla. Usa 60–75 % de tu máximo, 4–6 repeticiones y descansos largos de 2–3 min.','Recluta fibras rápidas; no uses cargas que te obliguen a sacrificar la técnica']
   };
   const TECH_ORDER = ['fst7','drop','rp','ss','parc','comp','neg','pos','exp'];
-  (function(){ const box = $('#techList'); TECH_ORDER.forEach(k => { const [n, s, h, u] = TECH[k]; const c = el('article','panel tch'); c.append(el('div','eyebrow',s), el('h3',null,n), el('p',null,h), el('small',null,'Cuándo: '+u)); box.append(c); }); })();
+  // Ejemplo concreto y cuándo no usar cada técnica
+  const TECH_MORE = {
+    fst7:['Último ejercicio de hombro: laterales en polea, 7 × 12 con 35 s de descanso y 10 s de estiramiento del deltoides entre series.','En compuestos pesados, en semana 1 o de descarga, o si ese músculo ya lleva más de 20 series esa semana.'],
+    drop:['Curl en máquina: 30 kg × 10 al fallo, bajas a 22,5 kg × 6, luego a 15 kg × 5. Todo cuenta como una serie.','En sentadilla, peso muerto o press con barra: cambiar discos lleva demasiado y fallar con barra es peligroso.'],
+    rp:['Prensa: 160 kg × 12 al fallo, 15 s de pausa, 4 reps más, otros 15 s y 3 más.','Si la técnica ya se rompió en la serie principal, o en ejercicios donde fallar te deja atrapado bajo la barra.'],
+    ss:['Curl con barra Z 3 × 10 y, sin descanso, pushdown con cuerda 3 × 12; descansa 75 s al acabar el par.','En dos compuestos pesados seguidos (por ejemplo, sentadilla y peso muerto): la fatiga cae en la zona lumbar.'],
+    parc:['Laterales con mancuerna: 12 completas al fallo y 6 parciales en la mitad baja, sin balanceo.','Como sustituto del rango completo, o en ejercicios donde la parte corta carga la articulación (fondos profundos).'],
+    comp:['Press inclinado 3 × 8 a tempo 3-1-1 con 2 min de descanso: la serie base del plan.','Nunca hay que evitarla: si dudas, elige esta.'],
+    neg:['Dominada: subes con un salto desde el banco y bajas en 5 s. 4 repeticiones por serie.','Más de una vez por semana por músculo, con tendones irritados o sin compañero que te ayude a subir.'],
+    pos:['Remo con barra: 5 × 6 con 2 min de descanso, subiendo lo más fuerte posible y aguantando 1 s arriba.','En aislamiento ligero o si notas dolor en la articulación al acelerar.'],
+    exp:['Press plano con 60 % del 1RM: 5 × 5 subiendo rápido; si la barra se frena, termina la serie.','Si eres principiante o con lesión reciente: primero domina la técnica a velocidad controlada.']
+  };
+  (function(){ const box = $('#techList'); TECH_ORDER.forEach(k => { const [n, s, h, u] = TECH[k], [ex, no] = TECH_MORE[k] || []; const c = el('article','panel tch'); c.append(el('div','eyebrow',s), el('h3',null,n), el('p',null,h));
+    if (ex) { const dl = el('dl','tch-more'); [['Ejemplo', ex], ['Evítala', no]].forEach(([a, b]) => { const d = el('div'); d.append(el('dt',null,a), el('dd',null,b)); dl.append(d); }); c.append(dl); }
+    c.append(el('small',null,'Cuándo: '+u)); box.append(c); }); })();
   function parseRest(s){ const m = String(s).match(/(\d+(?:[,.]\d+)?)\s*(?:[–-]\s*\d+(?:[,.]\d+)?\s*)?(min|s)/i); if (!m) return 90; const v = parseFloat(m[1].replace(',','.')); return Math.round(/min/i.test(m[2]) ? v*60 : v); }
   let restEnd = 0, restTotal = 0, restTick = null, restCtx = {}, wakeLock = null, silentEl = null, lockOn = false;
   try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
@@ -385,7 +465,7 @@
     const pts = []; let best = null;
     for (let w = 1; w <= 6; w++) { let mx = 0; Object.keys(wk(w)).forEach(k => { const p = k.split('|'); if (+p[0]===dn && +p[1]===i) { const v = wk(w)[k]; if (v && v.ok) { const kg = parseFloat(String(v.kg).replace(',','.'))||0; if (kg > mx) mx = kg; if (kg && (!best || kg > best.kg)) best = { kg, r: v.r, w }; } } }); pts.push(mx); }
     if (!best) return null;
-    const box = el('div','spark'); box.append(el('span',null,'TU MEJOR: '+best.kg+' kg × '+(best.r||'?')+' · S'+best.w));
+    const box = el('div','spark'); box.append(el('span',null,'Tu mejor serie: '+fmtKg(best.kg)+' kg × '+(best.r||'?')+' · semana '+best.w));
     const mxv = Math.max(...pts), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns,'svg'); svg.setAttribute('viewBox','0 0 120 28'); svg.setAttribute('width','120'); svg.setAttribute('height','28'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Kilos máximos por semana: '+pts.map((v,k)=>'S'+(k+1)+' '+v).join(', '));
     pts.forEach((v,k) => { const h = mxv ? Math.max(2, v/mxv*24) : 2, r = document.createElementNS(ns,'rect'); r.setAttribute('x', k*20+3); r.setAttribute('y', 26-h); r.setAttribute('width', 14); r.setAttribute('height', h); r.setAttribute('rx', 2); r.setAttribute('fill', v ? 'var(--done)' : 'var(--line)'); svg.append(r); });
     box.append(svg); return box;
@@ -393,7 +473,7 @@
   function refreshCounts(){ renderNext(); renderHero(); renderWeeks(); renderDays(); renderProgress();
     const d = PLAN[S.day-1]; const cards = document.querySelectorAll('#exList .ex');
     exFor(S.week, d).forEach((x,idx) => { let ok = true; for (let j=0;j<x.n;j++){ const v = wk(S.week)[key(d.n,x.i,j)]; if (!v||!v.ok) ok=false; } if (cards[idx]) cards[idx].classList.toggle('complete', ok); });
-    updateHead();
+    updateHead(); drawSessSum();
   }
 
   // ---------- render: progress ----------
@@ -421,11 +501,54 @@
       heat.append(el('span',null,'S'+n));
       PLAN.forEach(d => { const s = dayStats(n,d.n), c = el('div','cell'); const full = s.tot && s.done===s.tot; c.style.background = full ? 'var(--done)' : s.done ? 'var(--line-2)' : 'var(--surface-2)'; if (full) c.textContent='✓'; c.title = 'Semana '+n+', día '+d.n+': '+s.done+'/'+s.tot+' series'; heat.append(c); });
     });
+    renderWeekSum(); renderPRs();
+  }
+  const VOL_RANGE = { principiante:[8,12], intermedio:[12,18], avanzado:[16,22] };
+  function renderWeekSum(){
+    const box = $('#weekSum'), emp = $('#progEmpty'); if (!box) return; box.replaceChildren(); if (emp) emp.replaceChildren();
+    const any = SEM.some(([n]) => weekStats(n).done > 0);
+    if (!any && emp) {
+      const e = el('div','panel prog-empty'); const tx = el('div');
+      tx.append(el('h3',null,'Aquí verás tu progreso desde la primera serie'), el('p','mut','Anota kilos y repeticiones y marca cada serie como hecha. Con eso calculamos tus series por músculo, tu volumen semanal y tus récords de 1RM estimado.'));
+      const nd = nextDay(S.week) || PLAN[0], b = el('button','btn gold','Empezar el día '+nd.n+' · '+nd.t); b.type = 'button';
+      b.addEventListener('click', () => { S.day = nd.n; persistState(); renderDays(); renderSession(); const h = $('#sessHead'); if (h) h.scrollIntoView({behavior:'smooth', block:'start'}); });
+      e.append(tx, b); emp.append(e);
+    }
+    const w = S.week, s = weekStats(w), pv = w > 1 ? weekStats(w-1) : null, prs = any ? prsIn(w) : [];
+    const head = el('div','ws-head'); const ht = el('div'); ht.append(el('div','eyebrow','Resumen de la semana '+w+' · '+SEM[w-1][1]), el('h3',null, s.done === 0 ? 'Semana sin empezar' : s.done >= s.tot ? 'Semana completa' : 'Llevas '+Math.round(s.done/s.tot*100)+' % de la semana'));
+    const nav = el('div','ws-nav'); nav.setAttribute('role','group'); nav.setAttribute('aria-label','Semana del resumen');
+    [['‹', w-1, 'Semana anterior'], ['›', w+1, 'Semana siguiente']].forEach(([s2, n, l]) => { const b = el('button','ws-btn',s2); b.type = 'button'; b.setAttribute('aria-label', l); b.disabled = n < 1 || n > 6; b.addEventListener('click', () => { S.week = n; persistState(); renderAll(); const f = document.querySelector('.ws-btn[aria-label="'+l+'"]'); if (f && !f.disabled) f.focus(); }); nav.append(b); });
+    head.append(ht, nav); box.append(head);
+    const k = el('div','ws-kpis'), dv = pv && pv.vol && s.done >= s.tot ? Math.round((s.vol/pv.vol - 1)*100) : null;
+    [[s.done+'/'+s.tot, 'Series hechas'], [s.days+'/'+PLAN.length, 'Días completos'], [fmt(s.vol)+' kg', dv == null ? 'Kilos movidos' : 'Kilos movidos ('+(dv >= 0 ? '+' : '−')+Math.abs(dv)+' % vs. S'+(w-1)+')'], [String(prs.length), prs.length === 1 ? 'Récord nuevo' : 'Récords nuevos']].forEach(([v, l]) => k.append(kbox(v, l)));
+    if (any) box.append(k);
+    const ms = muscleSets(w), lv = (CUSTOM && VOL_RANGE[CUSTOM.nivel]) ? CUSTOM.nivel : 'intermedio', [lo, hi] = VOL_RANGE[lv];
+    const mw = el('div','ws-mus'); mw.append(el('h4',null, any ? 'Series por músculo' : 'Series planeadas por músculo'), el('p','mut','Barra verde: series hechas. Marca vertical: lo planeado. Zona rayada: '+lo+'–'+hi+' series por músculo y semana, la referencia para hipertrofia.'));
+    const ul = el('ul','mbars');
+    ms.forEach(m => { const li = el('li'), top = Math.max(m.plan, hi, 1); const lab = el('span','mb-l',m.label), val = el('span','mb-v',m.done+' de '+m.plan);
+      const bar = el('span','mb-bar'); bar.setAttribute('aria-hidden','true'); const f = el('i'); f.style.width = (m.done/top*100)+'%'; const pl = el('em'); pl.style.left = (m.plan/top*100)+'%'; const rg = el('b'); rg.style.left = (lo/top*100)+'%'; rg.style.width = ((hi-lo)/top*100)+'%'; bar.append(rg, f, pl);
+      li.append(lab, val, bar); if (m.plan < lo && !isDeload(w)) li.append(el('small',null,'Por debajo de '+lo+' series: mantenimiento'));
+      ul.append(li); });
+    mw.append(ul); box.append(mw);
+    if (prs.length) { const pw = el('div','ws-prs'); pw.append(el('h4',null,'Récords de esta semana')); const u = el('ul'); prs.sort((a, b) => b.gain/b.e - a.gain/a.e); if (prs.length > 4) pw.append(el('p','mut','Los 4 con más mejora de '+prs.length+'.')); prs.slice(0, 4).forEach(p => { const li = el('li'); li.append(el('b',null,p.name), el('span',null,fmtKg(p.kg)+' kg × '+p.r+' · +'+fmtKg(p.gain)+' kg de 1RM estimado')); u.append(li); }); pw.append(u); box.append(pw); }
+  }
+  function renderPRs(){
+    const box = $('#prList'); if (!box) return; box.replaceChildren();
+    const list = bestSets(); box.hidden = !list.length; if (!list.length) return;
+    box.append(el('div','eyebrow','Récords personales'), el('h3',null,'Tu mejor serie en cada ejercicio'), el('p','mut','Ordenados por el plan. El 1RM estimado (fórmula de Epley) permite comparar series con distinto peso y repeticiones.'));
+    const wrap = el('div','twrap'); wrap.tabIndex = 0; wrap.setAttribute('role','region'); wrap.setAttribute('aria-label','Récords personales');
+    const tb = el('table','mtbl'), hr = el('tr'); ['Ejercicio','Mejor serie','1RM estimado','Desde la primera semana'].forEach(h => { const th = el('th',null,h); th.scope = 'col'; hr.append(th); }); tb.append(hr);
+    const SHOW = 8; let shown = list.length <= SHOW + 2 ? list.length : SHOW;
+    list.forEach((b, n) => { const tr = el('tr'), gain = b.e - b.first; if (n >= shown) { tr.hidden = true; tr.className = 'pr-more'; } const c = el('td'); c.append(el('b',null,b.name), el('small',null,b.mus)); tr.append(c, el('td','num',fmtKg(b.kg)+' kg × '+b.r+' · S'+b.w), el('td','num',fmtKg(b.e)+' kg'), el('td','num'+(gain > 0.05 ? ' up' : ''), gain > 0.05 ? '+'+fmtKg(gain)+' kg ('+Math.round(gain/b.first*100)+' %)' : b.w === b.firstW ? 'Primera marca' : '='));
+      tb.append(tr); });
+    wrap.append(tb); box.append(wrap);
+    if (shown < list.length) { const mb = el('button','btn','Ver los '+(list.length - shown)+' ejercicios restantes'); mb.type = 'button'; mb.setAttribute('aria-expanded','false'); mb.style.alignSelf = 'flex-start';
+      mb.addEventListener('click', () => { const open = mb.getAttribute('aria-expanded') !== 'true'; tb.querySelectorAll('.pr-more').forEach(r => { r.hidden = !open; }); mb.setAttribute('aria-expanded', String(open)); mb.textContent = open ? 'Ver menos' : 'Ver los '+(list.length - shown)+' ejercicios restantes'; }); box.append(mb); }
   }
 
   function updTotals(){ let e = 0, s = 0; PLAN.forEach(d => { e += d.ex.length; d.ex.forEach(x => s += (S.over[d.n+'|'+d.ex.indexOf(x)]||{}).n || x[2]); }); const E = document.getElementById('stE'), S2 = document.getElementById('stS'); if (E) E.textContent = e; if (S2) S2.textContent = s; }
   let toolsKey = null;
-  function renderAll(){ const tk = S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
+  function renderAll(){ const tk = S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || '') + (toolTab === 'rm' ? '|' + bestSets().length : ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
 
   // ---------- generator ----------
   const POOL = {
@@ -538,10 +661,10 @@
       return { nombre, ejercicios: main, finisher };
     });
     const notas = [opts.nivel==='principiante' ? 'Rutina de inicio: 3 series por ejercicio, a 2–3 repeticiones del fallo.' : 'Rutina exigente de máxima hipertrofia: 4–5 series por ejercicio, cerca del fallo (RIR 0–1) y técnicas de intensidad sugeridas en el último ejercicio de cada músculo desde la semana 2.','Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 %.','Semana 1 con RIR 2–3; descarga cada 5–6 semanas con la mitad de las series.'].concat(META[meta].notas);
-    if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): cada uno suma un ejercicio extra de 3 series en sus días, marcado como MEJORA.');
+    if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): cada uno suma un ejercicio extra de 3 series en sus días, marcado como «Mejora».');
     if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':'el '+opts.les === 'el rodilla' ? 'la rodilla' : opts.les)+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
     const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
-    return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas };
+    return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, nivel: opts.nivel, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas };
   }
   function fixLesNote(r, les){ r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla').replace('el hombro','el hombro')); return r; }
 
@@ -555,8 +678,22 @@
     copy.addEventListener('click', async () => { const txt = toText(r); try { await navigator.clipboard.writeText(txt); copy.textContent='Copiada'; } catch(e) { copy.textContent='No se pudo copiar'; } setTimeout(()=>copy.textContent='Copiar rutina',1800); });
     const use = el('button','btn gold','Usar como mi plan'); use.type='button'; use.addEventListener('click', () => adoptRoutine(r, use));
     actions.append(use, copy); meta.append(actions); out.append(meta);
+    // volumen semanal por músculo de la rutina generada
+    const lv = VOL_RANGE[r.nivel] ? r.nivel : (VOL_RANGE[G.nivel] ? G.nivel : 'intermedio'), [lo, hi] = VOL_RANGE[lv], vol = {}, freq = {};
+    (r.dias||[]).forEach((d, di) => (d.ejercicios||[]).forEach(x => groupsOf(x.musculo||'').forEach(g => { vol[g] = (vol[g]||0) + (parseInt(x.series,10)||0); (freq[g] = freq[g] || new Set()).add(di); })));
+    const gk = Object.keys(vol).sort((a, b) => vol[b] - vol[a]);
+    if (gk.length) {
+      const vb = el('div','panel gen-vol'); vb.append(el('div','eyebrow','Series por músculo y semana'), el('p','mut','Referencia para nivel '+lv+': '+lo+'–'+hi+' series. La banda marca ese rango.'));
+      const ul = el('ul','mbars');
+      gk.forEach(g => { const top = Math.max(vol[g], 24), li = el('li'), bar = el('span','mb-bar'); bar.setAttribute('aria-hidden','true'); const rg = el('b'); rg.style.left = (lo/top*100)+'%'; rg.style.width = ((hi-lo)/top*100)+'%'; const f = el('i'); f.style.width = (vol[g]/top*100)+'%'; bar.append(rg, f);
+        const fq = freq[g].size; li.append(el('span','mb-l',MUS_LABEL[g]), el('span','mb-v',vol[g]+' series · '+fq+(fq === 1 ? ' día' : ' días')), bar);
+        if (vol[g] < lo && g !== 'abs' && g !== 'trapecio') li.append(el('small',null,'Volumen de mantenimiento')); else if (vol[g] > 24) li.append(el('small',null,'Mucho volumen: vigila la recuperación'));
+        ul.append(li); });
+      vb.append(ul); out.append(vb);
+    }
     (r.dias||[]).forEach((d, i) => {
       const box = el('div','panel gday'); const h = el('h3',null,'Día '+(i+1)+' · '+String(d.nombre||'')); box.append(h);
+      const ns = (d.ejercicios||[]).reduce((a, x) => a + (parseInt(x.series,10)||0), 0); box.append(el('p','gday-meta',(d.ejercicios||[]).length+' ejercicios · '+ns+' series · unos '+(15 + Math.round(ns*3.2))+' min'));
       const wrap = el('div','tbl'); wrap.tabIndex = 0; wrap.setAttribute('role','region'); wrap.setAttribute('aria-label','Ejercicios de '+(d.nombre||'este día')); const tb = el('table'); const hr = el('tr'); ['#','Ejercicio','Músculo','Series × reps','RIR','Tempo','Descanso'].forEach(x => hr.append(el('th',null,x))); tb.append(hr);
       (d.ejercicios||[]).forEach((x, k) => { const tr = el('tr'); tr.append(el('td','num',String(k+1)));
         const c = el('td','ex-c'); const nb = el('b',null,String(x.nombre||'')); if (x.mejora) nb.append(el('span','chip gold vtag','Mejora')); c.append(nb, el('small',null,String(x.tecnica||'')), el('small',null,'Alternativa: '+String(x.alternativa||''))); tr.append(c);
@@ -567,7 +704,7 @@
     });
     if (r.notas && r.notas.length) { const n = el('div','panel gen-meta'); n.append(el('div','eyebrow','Notas del coach')); const ul = el('ul'); ul.style.cssText='margin:0;padding-left:18px;font-size:14px;color:var(--fg2);display:flex;flex-direction:column;gap:4px'; r.notas.forEach(x => ul.append(el('li',null,String(x)))); n.append(ul); out.append(n); }
   }
-  function toText(r){ let s = r.nombre+'\n'+(r.resumen||'')+'\n'; (r.dias||[]).forEach((d,i)=>{ s += '\nDÍA '+(i+1)+' · '+d.nombre+'\n'; (d.ejercicios||[]).forEach((x,k)=>{ s += (k+1)+'. '+x.nombre+' ('+x.musculo+') '+x.series+'×'+x.reps+' · RIR '+x.rir+' · Tempo '+x.tempo+' · '+x.descanso+'\n   '+x.tecnica+' | Alt: '+x.alternativa+'\n'; }); if (d.finisher) s += 'Finisher: '+d.finisher+'\n'; }); (r.notas||[]).forEach(n=> s+='\n- '+n); return s; }
+  function toText(r){ let s = r.nombre+'\n'+(r.resumen||'')+'\n'; (r.dias||[]).forEach((d,i)=>{ s += '\nDía '+(i+1)+' · '+d.nombre+'\n'; (d.ejercicios||[]).forEach((x,k)=>{ s += (k+1)+'. '+x.nombre+' ('+x.musculo+') '+x.series+'×'+x.reps+' · RIR '+x.rir+' · Tempo '+x.tempo+' · '+x.descanso+'\n   '+x.tecnica+' | Alt: '+x.alternativa+'\n'; }); if (d.finisher) s += 'Finisher: '+d.finisher+'\n'; }); (r.notas||[]).forEach(n=> s+='\n- '+n); return s; }
 
   function opts(){ return { dias: G.dias, nivel: G.nivel, prio: $('#gPrio').value, les: $('#gLes').value, meta: $('#gMeta').value, weak: G.weak || [] }; }
   document.querySelectorAll('.seg').forEach(seg => {
@@ -638,7 +775,12 @@
   function renderProfile(box){
     const p = profile(), M = META[p.meta];
     box.append(el('div','eyebrow','Tu perfil'));
-    const h = el('h3','qt',p.nivel+' · '+M.label+' · '+p.dias+' días'); box.append(h);
+    const h = el('h3','qt',p.nivel.charAt(0).toUpperCase()+p.nivel.slice(1)+' · '+M.label+' · '+p.dias+' días'); box.append(h);
+    const [vlo, vhi] = VOL_RANGE[p.nivel], prio = profPrio(p);
+    const SPLIT_N = { 3:'Cuerpo completo, 3 sesiones', 4:'Torso y pierna, 2 veces cada uno', 5:'Empuje, tirón, pierna, torso y pierna', 6:'Empuje, tirón y pierna, 2 veces' };
+    const fig = el('dl','pplan');
+    [['Series por músculo', vlo+'–'+vhi+' por semana'+(p.nivel !== 'principiante' ? ' (hasta 24 en '+PRIO_LABEL[prio]+')' : '')], ['Esfuerzo', p.nivel === 'principiante' ? 'RIR 2–3 casi siempre' : 'RIR 2–3 la semana 1, luego RIR 1–2'], ['Reparto', SPLIT_N[p.dias]], ['Prioridad', PRIO_LABEL[prio].charAt(0).toUpperCase()+PRIO_LABEL[prio].slice(1)+', primero en sus sesiones']].forEach(([a, b]) => { const d = el('div'); d.append(el('dt',null,a), el('dd',null,b)); fig.append(d); });
+    box.append(fig);
     const cards = el('div','pcards');
     const c1 = el('div','pcard'); c1.append(el('b',null,'Tu nivel'), el('p',null,NIVEL_WHY[p.nivel]));
     const c2 = el('div','pcard'); c2.append(el('b',null,'Tu estrategia: '+M.label), el('p',null,M.t));
@@ -647,6 +789,13 @@
     if (!p.weak.length) c3.append(el('p',null,'No marcaste ninguno: el volumen se reparte parejo.'));
     else { const u3 = el('ul'); p.weak.forEach((k,i) => { const li = el('li'); li.append(el('strong',null,WEAK_LABEL[k]+(i===0 && k!=='pantorrilla' && k!=='abs' ? ' (prioridad)' : '')+': '), document.createTextNode(WEAK_TIP[k])); u3.append(li); }); c3.append(u3); }
     cards.append(c1,c2,c3); box.append(cards);
+    const st = el('div','psteps'); st.append(el('b',null,'Tu primera semana, paso a paso'));
+    const ol = el('ol');
+    [p.nivel === 'principiante' ? 'Aprende la técnica: elige pesos con los que te sobren 2–3 repeticiones y graba de lado tu serie más pesada.' : 'Encuentra tus pesos de trabajo: deja 2–3 repeticiones en reserva y anota kilos y repeticiones de cada serie.',
+     'Entrena los '+p.dias+' días en orden. Si fallas uno, sigue con el siguiente; no acumules dos sesiones el mismo día.',
+     p.meta === 'bajar' ? 'Ajusta la dieta: calcula tu déficit en Herramientas y pésate 3–4 mañanas por semana.' : 'Calcula tus calorías y tu proteína en Herramientas y pésate una vez por semana en ayunas.',
+     p.les !== 'ninguna' ? 'Vigila tu molestia: si pasa de 3 sobre 10, usa la alternativa del ejercicio desde "Ajustar".' : 'La semana 2 la app te sugerirá el peso de cada serie a partir de lo que anotes.'].forEach(x => ol.append(el('li',null,x)));
+    st.append(ol); box.append(st);
     const nav = el('div','qnav');
     const redo = el('button','btn','Repetir cuestionario'); redo.type='button'; redo.addEventListener('click', () => { Z.step = 0; Z.ans = {}; renderQuiz(); });
     const go = el('button','btn gold','Generar mi rutina y llevarla a mi plan'); go.type='button'; go.id='qGo'; go.addEventListener('click', () => applyProfile(p));
@@ -668,14 +817,15 @@
     const hasData = Object.values(S.prog).some(w => w && Object.keys(w).length);
     if (hasData && btn && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Esto reemplaza tu registro actual. Pulsa otra vez para confirmar'; return; }
     S.prog = {}; S.over = {}; S.week = 1; S.day = 1;
-    setPlan({ nombre: String(r.nombre||'Rutina'), dias: (r.dias||[]).map((d,i) => toPlanDay(d,i,r)) });
+    setPlan({ nombre: String(r.nombre||'Rutina'), nivel: VOL_RANGE[r.nivel] ? r.nivel : (VOL_RANGE[G.nivel] ? G.nivel : 'intermedio'), dias: (r.dias||[]).map((d,i) => toPlanDay(d,i,r)) });
     persistAllClear(); renderAll();
     $('#plan').scrollIntoView({behavior:'smooth', block:'start'});
   }
+  const PRIO_LABEL = { pecho:'pecho', espalda:'espalda', hombro:'hombros', cuadriceps:'cuádriceps', femoral:'femoral y glúteo', brazos:'brazos' };
+  function profPrio(p){ return p.weak.find(k => PRIO_LABEL[k]) || ({classic:'hombro', mens:'hombro', bajar:'cuadriceps', masa:'pecho'})[p.meta]; }
   function applyProfile(p){
     G.dias = p.dias; G.nivel = p.nivel; G.weak = p.weak.slice();
-    const opt = ['pecho','espalda','hombro','cuadriceps','femoral','brazos'];
-    const first = p.weak.find(k => opt.includes(k)) || ({classic:'hombro', mens:'hombro', bajar:'cuadriceps', masa:'pecho'})[p.meta];
+    const first = profPrio(p);
     $('#gPrio').value = first; $('#gLes').value = p.les; $('#gMeta').value = p.meta;
     document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(G[seg.dataset.k])===b.dataset.v))));
     const r = localRoutine(opts()); r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla'));
@@ -703,18 +853,32 @@
   }
 
   // ---------- herramientas ----------
-  const TOOLS = [['peso','Peso y medidas'],['kcal','Calorías y macros'],['rm','1RM y discos']];
+  const TOOLS = [['peso','Peso y medidas'],['kcal','Calorías y proteína'],['rm','1RM y cargas'],['disc','Discos y calentamiento']];
   let toolTab = 'peso';
   const nm = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n) ? n : NaN; };
   const r1 = n => Math.round(n*10)/10;
-  function tfield(lab, id, ph){ const l = el('label','tf'); l.append(el('span',null,lab)); const i = el('input'); i.id = id; i.placeholder = ph || ''; i.inputMode = 'decimal'; l.append(i); return l; }
-  function tselect(lab, id, opts){ const l = el('label','tf'); l.append(el('span',null,lab)); const s = el('select'); s.id = id; opts.forEach(([v,t]) => { const o = el('option',null,t); o.value = v; s.append(o); }); l.append(s); return l; }
+  function tfield(lab, id, ph, val){ const l = el('label','tf'); l.append(el('span',null,lab)); const i = el('input'); i.id = id; i.placeholder = ph || ''; i.inputMode = 'decimal'; if (val != null && val !== '') i.value = val; l.append(i); return l; }
+  function tselect(lab, id, opts, val){ const l = el('label','tf'); l.append(el('span',null,lab)); const s = el('select'); s.id = id; opts.forEach(([v,t]) => { const o = el('option',null,t); o.value = v; if (val != null && String(val) === String(v)) o.selected = true; s.append(o); }); l.append(s); return l; }
   function kbox(v, l){ const b = el('div','kbox'); b.append(el('b',null,v), el('span',null,l)); return b; }
+  // Formulario de calculadora: calcula al enviar y, después, en cada cambio
+  function tcalc(box, fields, label, onCalc){
+    const f = el('form','tcalc'); f.noValidate = true; const g = el('div','tform'); fields.forEach(x => g.append(x));
+    const go = el('button','btn gold',label); go.type = 'submit'; f.append(g, go);
+    f.addEventListener('submit', e => { e.preventDefault(); f.dataset.done = '1'; onCalc(); });
+    f.addEventListener('change', () => { if (f.dataset.done) onCalc(); });
+    box.append(f); return f;
+  }
   function renderTools(){
     const tabs = $('#toolTabs'); if (!tabs) return; tabs.replaceChildren();
-    TOOLS.forEach(([k,l]) => { const b = el('button','tab',l); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected', String(k===toolTab)); b.addEventListener('click', () => { toolTab = k; renderTools(); }); tabs.append(b); });
-    const box = $('#toolBody'); box.replaceChildren();
-    if (toolTab==='peso') toolPeso(box); else if (toolTab==='kcal') toolKcal(box); else toolRm(box);
+    const box = $('#toolBody'); box.setAttribute('role','tabpanel'); box.setAttribute('aria-labelledby','tt-'+toolTab);
+    TOOLS.forEach(([k,l], n) => {
+      const b = el('button','tab',l); b.type='button'; b.id = 'tt-'+k; b.setAttribute('role','tab'); b.setAttribute('aria-controls','toolBody'); b.setAttribute('aria-selected', String(k===toolTab)); b.tabIndex = k===toolTab ? 0 : -1;
+      b.addEventListener('click', () => { toolTab = k; renderTools(); });
+      b.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); toolTab = TOOLS[(n + d + TOOLS.length) % TOOLS.length][0]; renderTools(); const nb = $('#tt-'+toolTab); if (nb) nb.focus(); });
+      tabs.append(b);
+    });
+    box.replaceChildren();
+    if (toolTab==='peso') toolPeso(box); else if (toolTab==='kcal') toolKcal(box); else if (toolTab==='rm') toolRm(box); else toolDisc(box);
   }
   function bodyChart(rows){
     const pts = rows.slice(-20), ns = 'http://www.w3.org/2000/svg', W = 560, H = 160, p = 28;
@@ -742,7 +906,12 @@
     box.append(f, go, msg);
     if (!S.body.length) { box.append(el('p','tnote','Aún no hay mediciones. Pésate en ayunas una vez por semana y mide siempre en el mismo punto: así los cambios son reales.')); return; }
     const first = S.body[0], last = S.body[S.body.length-1], dif = r1(last.kg - first.kg);
-    const k = el('div','kpis4'); k.append(kbox(last.kg+' kg','Peso actual'), kbox((dif>0?'+':'')+dif+' kg','Desde el inicio'), kbox(String(S.body.length),'Mediciones')); box.append(k);
+    const k = el('div','kpis4'); k.append(kbox(fmtKg(last.kg)+' kg','Peso actual'), kbox((dif>0?'+':dif<0?'−':'')+fmtKg(Math.abs(dif))+' kg','Desde el inicio ('+first.d+')'));
+    const ago = S.body.filter(x => (Date.parse(last.d) - Date.parse(x.d))/86400000 >= 13).pop();
+    if (ago) { const days = (Date.parse(last.d) - Date.parse(ago.d))/86400000, rate = (last.kg - ago.kg)/days*7; k.append(kbox((rate>0?'+':rate<0?'−':'')+fmtKg(Math.abs(rate))+' kg','Ritmo por semana ('+Math.round(days)+' días)')); }
+    const wc = S.body.filter(x => x.c != null); if (wc.length > 1) { const dc = r1(wc[wc.length-1].c - wc[0].c); k.append(kbox((dc>0?'+':dc<0?'−':'')+fmtKg(Math.abs(dc))+' cm','Cintura desde el inicio')); }
+    k.append(kbox(String(S.body.length),'Mediciones')); box.append(k);
+    if (ago) { const rate = (last.kg - ago.kg)/((Date.parse(last.d) - Date.parse(ago.d))/86400000)*7, pct = rate/last.kg*100; box.append(el('p','tnote', pct > 0.6 ? 'Subes más de 0,5 % por semana: probablemente parte es grasa. Si buscas masa limpia, quita 150 kcal.' : pct > 0.2 ? 'Ritmo de volumen limpio (0,25–0,5 % por semana). Sigue así.' : pct > -0.2 ? 'Peso estable. Si quieres ganar masa, añade 150 kcal; si quieres definir, quita 200–300.' : pct > -1 ? 'Ritmo de definición sostenible. Vigila que tus cargas no bajen.' : 'Bajas más de 1 % por semana: arriesgas perder músculo. Sube 150–200 kcal.')); }
     if (S.body.length > 1) box.append(bodyChart(S.body));
     const w = el('div','twrap'), tb = el('table','mtbl'), hr = el('tr'); ['Fecha','Peso','Cintura','Pecho','Brazo','Muslo'].forEach(h => hr.append(el('th',null,h))); tb.append(hr);
     S.body.slice(-8).reverse().forEach(x => { const tr = el('tr'); [x.d, x.kg, x.c, x.p, x.b, x.m].forEach(v => tr.append(el('td',null, v == null ? '—' : String(v)))); tb.append(tr); });
@@ -750,53 +919,98 @@
     const del = el('button','link','Borrar la última medición'); del.type='button'; del.style.alignSelf='flex-start'; del.addEventListener('click', () => { S.body = S.body.slice(0,-1); persistPlan(); renderTools(); }); box.append(del);
   }
   function toolKcal(box){
-    const f = el('div','tform');
-    f.append(tselect('Sexo','kx',[['h','Hombre'],['m','Mujer']]), tfield('Edad','ke','28'), tfield('Peso (kg)','kw','78'), tfield('Estatura (cm)','kh','175'),
-      tselect('Actividad','ka',[['1.375','Ligera (1–3 días de pesas)'],['1.55','Moderada (3–5 días)'],['1.725','Alta (6 días o trabajo físico)']]),
-      tselect('Objetivo','kg',[['masa','Ganar masa (+300 kcal)'],['mant','Mantener'],['bajar','Bajar grasa (−450 kcal)']]));
-    const go = el('button','btn gold','Calcular'); go.type='button'; go.style.alignSelf='flex-start';
-    const out = el('div'); out.setAttribute('aria-live','polite');
-    go.addEventListener('click', () => {
+    const lastKg = S.body.length ? String(S.body[S.body.length-1].kg).replace('.',',') : '';
+    const out = el('div','tout'); out.setAttribute('aria-live','polite');
+    tcalc(box, [tselect('Sexo','kx',[['h','Hombre'],['m','Mujer']]), tfield('Edad','ke','28'), tfield('Peso (kg)','kw','78', lastKg), tfield('Estatura (cm)','kh','175'),
+      tselect('Actividad','ka',[['1.375','Ligera (1–3 días de pesas)'],['1.55','Moderada (3–5 días)'],['1.725','Alta (6 días o trabajo físico)']], '1.55'),
+      tselect('Objetivo','kg',[['masa','Ganar masa (+300 kcal)'],['mant','Mantener'],['bajar','Bajar grasa (−450 kcal)']])], 'Calcular', () => {
       out.replaceChildren();
       const age = nm($('#ke').value), kg = nm($('#kw').value), cm = nm($('#kh').value);
       if (!(age >= 14 && age <= 90 && kg >= 30 && kg <= 300 && cm >= 120 && cm <= 230)) { out.append(el('p','tnote','Revisa los datos: edad 14–90, peso 30–300 kg y estatura 120–230 cm.')); return; }
       const bmr = 10*kg + 6.25*cm - 5*age + ($('#kx').value === 'h' ? 5 : -161), tdee = bmr * parseFloat($('#ka').value), goal = $('#kg').value;
       const kcal = Math.round((tdee + (goal==='masa' ? 300 : goal==='bajar' ? -450 : 0))/10)*10;
       const prot = Math.round(kg*(goal==='bajar' ? 2.2 : 2)), fat = Math.round(kg*0.9), carb = Math.max(0, Math.round((kcal - prot*4 - fat*9)/4));
-      const k = el('div','kpis4'); k.append(kbox(String(kcal),'Kcal al día'), kbox(prot+' g','Proteína'), kbox(carb+' g','Carbohidratos'), kbox(fat+' g','Grasas')); out.append(k);
-      out.append(el('p','tnote','Estimación con la fórmula Mifflin-St Jeor. Pésate cada semana: si en 2–3 semanas no cambias como esperas, ajusta 150 kcal. Esto no sustituye a un nutricionista.'));
+      const k = el('div','kpis4'); k.append(kbox(fmt(kcal),'Kcal al día'), kbox(prot+' g','Proteína'), kbox(carb+' g','Carbohidratos'), kbox(fat+' g','Grasas')); out.append(k);
+      const per = Math.round(prot/4/5)*5, water = r1(kg*0.035 + 0.5).toString().replace('.',','), wkc = goal==='masa' ? '+'+fmtKg(kg*0.0025)+' a +'+fmtKg(kg*0.005)+' kg' : goal==='bajar' ? '−'+fmtKg(kg*0.005)+' a −'+fmtKg(kg*0.0075)+' kg' : 'estable (±0,3 kg)';
+      const ul = el('ul','tlist');
+      [['Proteína por comida', '4 comidas de unos '+per+' g (por ejemplo 150 g de pollo, 5 claras y 1 huevo, o un batido y un yogur griego)'],
+       ['Agua', 'unos '+water+' litros al día, más si sudas mucho'],
+       ['Cambio de peso esperado', wkc+' por semana. Pésate en ayunas 3–4 veces y usa la media'],
+       ['Mantenimiento estimado', fmt(Math.round(tdee/10)*10)+' kcal: tu referencia si el peso no se mueve como esperas']].forEach(([a, b]) => { const li = el('li'); li.append(el('b',null,a+': '), document.createTextNode(b)); ul.append(li); });
+      out.append(ul, el('p','tnote','Estimación con la fórmula Mifflin-St Jeor. Si en 2–3 semanas tu peso no cambia como esperas, ajusta 150 kcal. Esto no sustituye a un nutricionista.'));
     });
-    box.append(f, go, out);
+    box.append(out);
   }
+  // 1RM: media de Epley y Brzycki (más fiable hasta 10–12 reps)
+  const rmEst = (w, r) => r === 1 ? w : (w*(1 + r/30) + w*36/(37 - r))/2;
+  const roundLoad = x => x >= 40 ? Math.round(x/2.5)*2.5 : Math.round(x/1.25)*1.25;
   function toolRm(box){
-    const f = el('div','tform'); f.append(tfield('Peso levantado (kg)','rw','80'), tfield('Repeticiones (1–12)','rr','8'));
-    const go = el('button','btn gold','Calcular 1RM'); go.type='button'; go.style.alignSelf='flex-start';
-    const out = el('div'); out.setAttribute('aria-live','polite');
-    go.addEventListener('click', () => {
+    const best = bestSets().filter(b => b.r <= 15);
+    const out = el('div','tout'); out.setAttribute('aria-live','polite');
+    if (best.length) {
+      const l = el('label','tf tf-wide'); l.append(el('span',null,'Rellenar con una serie de tu registro'));
+      const s = el('select'); s.id = 'rmPick'; const o0 = el('option',null,'Elige un ejercicio…'); o0.value = ''; s.append(o0);
+      best.forEach((b, n) => { const o = el('option',null,b.name+' · '+fmtKg(b.kg)+' kg × '+b.r); o.value = String(n); s.append(o); });
+      s.addEventListener('change', () => { const b = best[+s.value]; if (!b) return; $('#rw').value = fmtKg(b.kg); $('#rr').value = b.r; f.dataset.done = '1'; calc(); });
+      l.append(s); box.append(l);
+    }
+    const calc = () => {
       out.replaceChildren();
       const w = nm($('#rw').value), r = Math.round(nm($('#rr').value));
-      if (!(w > 0 && w <= 600 && r >= 1 && r <= 12)) { out.append(el('p','tnote','Escribe un peso válido y entre 1 y 12 repeticiones.')); return; }
-      const rm = r === 1 ? w : w*(1 + r/30), step = x => Math.round(x/2.5)*2.5;
-      const k = el('div','kpis4'); k.append(kbox(r1(rm)+' kg','1RM ESTIMADO')); out.append(k);
-      const tb = el('table','mtbl'), hr = el('tr'); ['% DEL 1RM','Peso','Reps aprox.'].forEach(h => hr.append(el('th',null,h))); tb.append(hr);
-      [[95,2],[90,4],[85,6],[80,8],[75,10],[70,12],[65,15],[60,20]].forEach(([p,reps]) => { const tr = el('tr'); [p+' %', step(rm*p/100)+' kg', reps].forEach(v => tr.append(el('td',null,String(v)))); tb.append(tr); });
+      if (!(w > 0 && w <= 600 && r >= 1 && r <= 15)) { out.append(el('p','tnote','Escribe un peso válido y entre 1 y 15 repeticiones. Con más de 12 la estimación pierde precisión.')); return; }
+      const rm = rmEst(w, r), tr = Math.round(nm($('#rt').value)), tir = parseInt($('#rir').value, 10);
+      const k = el('div','kpis4'); k.append(kbox(fmtKg(r1(rm))+' kg','1RM estimado'));
+      if (tr >= 1 && tr <= 20) { const kg = roundLoad(rm/(1 + (tr + tir)/30)); k.append(kbox(fmtKg(kg)+' kg', 'Para '+tr+' reps a RIR '+tir)); }
+      out.append(k);
+      if (r > 12) out.append(el('p','tnote','Con más de 12 repeticiones la estimación es orientativa: tómala como referencia, no como máximo real.'));
+      const tb = el('table','mtbl'), cap = el('caption',null,'Cargas por porcentaje del 1RM'); tb.append(cap); const hr = el('tr'); ['% del 1RM','Peso','Reps aprox.','Uso típico'].forEach(h => { const th = el('th',null,h); th.scope = 'col'; hr.append(th); }); tb.append(hr);
+      [[90,'3–4','Fuerza; no es el foco de la hipertrofia'],[85,'5–6','Compuestos pesados'],[80,'7–8','Compuestos, rango 6–10'],[75,'9–10','Accesorios'],[70,'11–12','Accesorios y máquinas'],[65,'14–15','Aislamiento'],[60,'16–20','Aislamiento y FST-7']].forEach(([p, reps, u]) => { const tr2 = el('tr'); [p+' %', fmtKg(roundLoad(rm*p/100))+' kg', reps, u].forEach((v, n) => tr2.append(el('td', n < 3 ? 'num' : null, String(v)))); tb.append(tr2); });
       const wrap = el('div','twrap'); wrap.append(tb); out.append(wrap);
-    });
-    box.append(f, go, out);
+    };
+    const f = tcalc(box, [tfield('Peso levantado (kg)','rw','80'), tfield('Repeticiones hechas','rr','8'), tfield('Reps que quieres hacer','rt','10', '10'), tselect('A RIR','rir',[['0','0 (fallo)'],['1','1'],['2','2'],['3','3']], '2')], 'Calcular', calc);
+    box.append(out, el('p','tnote','Para qué sirve: si hoy hiciste 80 kg × 8 y la semana que viene toca 10 reps a RIR 2, el cálculo te dice con qué peso empezar sin adivinar.'));
+  }
+  const PLATE_CLS = { 25:'p25', 20:'p20', 15:'p15', 10:'p10', 5:'p5', 2.5:'p2', 1.25:'p1' };
+  function platesFor(total, bar, avail){
+    let side = (total - bar)/2; const used = [];
+    avail.forEach(p => { let n = 0; while (side + 1e-9 >= p) { side -= p; n++; } if (n) used.push([p, n]); });
+    return { used, rest: side > 0.01 ? side*2 : 0 };
+  }
+  function plateViz(used){
+    const v = el('div','pviz'); v.setAttribute('aria-hidden','true'); v.append(el('i','pv-bar'));
+    used.forEach(([p, n]) => { for (let q = 0; q < n; q++) v.append(el('i','pv-pl '+PLATE_CLS[p], q === 0 && p >= 5 ? String(p).replace('.',',') : '')); });
+    v.append(el('i','pv-col')); return v;
+  }
+  function toolDisc(box){
+    const AV = { all:[25,20,15,10,5,2.5,1.25], no25:[20,15,10,5,2.5,1.25], basic:[20,10,5,2.5] };
+    const out = el('div','tout'); out.setAttribute('aria-live','polite');
     box.append(el('h3',null,'Discos de cada lado'));
-    const f2 = el('div','tform'); f2.append(tfield('Peso total en la barra (kg)','pt','100'), tselect('Barra','pb',[['20','Olímpica 20 kg'],['15','Corta 15 kg'],['10','Barra Z 10 kg']]));
-    const go2 = el('button','btn','Ver discos'); go2.type='button'; go2.style.alignSelf='flex-start';
-    const out2 = el('div'); out2.setAttribute('aria-live','polite');
-    go2.addEventListener('click', () => {
-      out2.replaceChildren();
+    tcalc(box, [tfield('Peso total en la barra (kg)','pt','100'), tselect('Barra','pb',[['20','Olímpica 20 kg'],['15','Corta 15 kg'],['10','Barra Z 10 kg']]), tselect('Discos del gimnasio','pa',[['all','De 25 a 1,25 kg'],['no25','Sin discos de 25 kg'],['basic','Solo 20, 10, 5 y 2,5 kg']])], 'Ver discos', () => {
+      out.replaceChildren();
       const total = nm($('#pt').value), bar = parseFloat($('#pb').value);
-      if (!(total > bar && total <= 600)) { out2.append(el('p','tnote','El peso total debe ser mayor que el de la barra.')); return; }
-      let side = (total - bar)/2; const used = [];
-      [25,20,15,10,5,2.5,1.25].forEach(p => { let n = 0; while (side + 1e-9 >= p) { side -= p; n++; } if (n) used.push(n+' × '+p+' kg'); });
-      out2.append(el('p',null, used.length ? 'Por lado: '+used.join(' + ') : 'Solo la barra.'));
-      if (side > 0.01) out2.append(el('p','tnote','Con discos de 1,25 kg o más no llegas exacto: sobran '+r1(side*2)+' kg.'));
+      if (!(total >= bar && total <= 600)) { out.append(el('p','tnote','El peso total debe ser igual o mayor que el de la barra ('+bar+' kg).')); return; }
+      const r = platesFor(total, bar, AV[$('#pa').value] || AV.all);
+      out.append(el('p','pres', r.used.length ? 'Por lado: '+r.used.map(([p, n]) => n+' × '+String(p).replace('.',',')+' kg').join(' + ') : 'Solo la barra.'));
+      if (r.used.length) out.append(plateViz(r.used));
+      if (r.rest) out.append(el('p','tnote','Con esos discos no llegas exacto: faltan '+fmtKg(r.rest)+' kg. Carga '+fmtKg(total - r.rest)+' kg o usa discos fraccionados.'));
     });
-    box.append(f2, go2, out2);
+    box.append(out);
+    box.append(el('h3',null,'Series de aproximación'), el('p','tnote','Antes del primer ejercicio pesado del día. Calientan la articulación y el patrón sin quitar fuerza a tus series efectivas. No las anotes como series.'));
+    const out2 = el('div','tout'); out2.setAttribute('aria-live','polite');
+    tcalc(box, [tfield('Peso de trabajo (kg)','wt','100'), tselect('Barra','wb',[['20','Olímpica 20 kg'],['15','Corta 15 kg'],['0','Máquina o mancuernas']])], 'Calcular aproximación', () => {
+      out2.replaceChildren();
+      const work = nm($('#wt').value), bar = parseFloat($('#wb').value);
+      if (!(work > Math.max(bar, 5) && work <= 600)) { out2.append(el('p','tnote','Escribe un peso de trabajo mayor que el de la barra.')); return; }
+      const steps = [[0, 10, 'Solo la barra, técnica'], [40, 8, 'Rápido y controlado'], [60, 5, 'Mismo tempo que tu serie'], [80, 3, 'Siente el peso, sin cansarte']];
+      if (work >= 100) steps.push([90, 1, 'Una repetición de confianza']);
+      const rows = [], seen = new Set();
+      steps.forEach(([p, reps, cue]) => { if (p === 0 && !bar) return; let kg = p === 0 ? bar : Math.max(bar, roundLoad(work*p/100)); if (kg >= work || seen.has(kg)) return; seen.add(kg); rows.push([p, kg, reps, cue]); });
+      const tb = el('table','mtbl'); tb.append(el('caption',null,'Aproximación para '+fmtKg(work)+' kg')); const hr = el('tr'); ['Serie','Peso','Reps', bar ? 'Discos por lado' : 'Nota'].forEach(h => { const th = el('th',null,h); th.scope = 'col'; hr.append(th); }); tb.append(hr);
+      rows.forEach(([p, kg, reps, cue], n) => { const tr = el('tr'); const pl = bar ? platesFor(kg, bar, [25,20,15,10,5,2.5,1.25]).used.map(([a, b]) => b+'×'+String(a).replace('.',',')).join(' + ') || 'Barra sola' : cue;
+        [String(n+1), fmtKg(kg)+' kg'+(p ? ' ('+p+' %)' : ''), String(reps), pl].forEach((v, q) => tr.append(el('td', q < 3 ? 'num' : null, v))); tb.append(tr); });
+      const wrap = el('div','twrap'); wrap.append(tb); out2.append(wrap, el('p','tnote','Descansa 60–90 s entre aproximaciones y 2–3 min antes de tu primera serie efectiva.'));
+    });
+    box.append(out2);
   }
 
   // ---------- tips ----------
@@ -889,6 +1103,7 @@
     return 'Mismo peso que la anterior. Es normal perder 1–2 repeticiones; si pierdes más de 3, descansa 30 s más.';
   }
   // cuántas te quedaban (portada) y tema
+  const RIRFIX = ['Si era la última serie de un aislamiento, bien. En un compuesto, baja 5 % la carga en la siguiente serie.','Perfecto para la última serie. Si te pasa en la primera, baja 2,5 kg para llegar a todas las series.','Mantén el peso. Si la semana pasada fue igual, intenta una repetición más.','Si tu objetivo es RIR 1–2, sube 2,5–5 kg o haz 2 repeticiones más.','Sube 5–10 % de peso ya, en la siguiente serie. Esta no cuenta como serie efectiva.'];
   const RIRD = [
     { name:'Fallo técnico', feel:'La última repetición sale muy lenta o no sale con buena técnica.', when:'Solo en la última serie de un aislamiento (máquina, polea o mancuerna ligera). Nunca en sentadilla o peso muerto pesados.' },
     { name:'Te quedaba una', feel:'Sabes que salía una más, pero no dos. La velocidad cae mucho al final.', when:'Últimas series de compuestos y series principales de aislamiento.' },
@@ -903,9 +1118,13 @@
     const box = $('#rgReps'); box.replaceChildren(); box.dataset.r = r;
     for (let k = 0; k < tot; k++) box.append(el('i', k < done ? 'on' : 'res'));
     $('#rgCap').textContent = 'Ejemplo con un peso que te deja hacer 10: hiciste ' + done + (r ? ' y te quedaban ' + (r >= 4 ? '4 o más' : r) + '.' : ', no salía ninguna más.');
-    $('#rgFeel').textContent = d.feel; $('#rgWhen').textContent = d.when;
+    $('#rgFeel').textContent = d.feel; $('#rgWhen').textContent = d.when; const fx = $('#rgFix'); if (fx) fx.textContent = RIRFIX[r];
+    document.querySelectorAll('.rirg-sleeve button').forEach(x => { x.tabIndex = +x.dataset.r === r ? 0 : -1; });
   }
-  document.querySelectorAll('.rirg-sleeve button').forEach(b => b.addEventListener('click', () => drawRIR(+b.dataset.r)));
+  document.querySelectorAll('.rirg-sleeve button').forEach(b => {
+    b.addEventListener('click', () => drawRIR(+b.dataset.r));
+    b.addEventListener('keydown', e => { const d = ['ArrowRight','ArrowDown'].includes(e.key) ? 1 : ['ArrowLeft','ArrowUp'].includes(e.key) ? -1 : 0; if (!d) return; e.preventDefault(); const n = Math.max(0, Math.min(4, +b.dataset.r + d)); drawRIR(n); const nb = document.querySelector('.rirg-sleeve button[data-r="'+n+'"]'); if (nb) nb.focus(); });
+  });
   drawRIR(2);
   function drawTheme(){ const l = document.documentElement.dataset.theme === 'light', b = $('#themeBtn'); if (!b) return; b.textContent = l ? 'Oscuro' : 'Claro'; b.setAttribute('aria-label', l ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#ECEDE9' : '#141618'; }
   if (!window.RIR_THEME) $('#themeBtn').addEventListener('click', () => { const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = n; try { localStorage.setItem('rir-theme', n); } catch(e){} drawTheme(); });
