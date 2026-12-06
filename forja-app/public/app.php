@@ -8,7 +8,7 @@ $plan = [
     'dias' => array_map(fn($d) => [
         'n' => $d['n'], 't' => $d['titulo'], 's' => $d['subtitulo'], 'dur' => $d['duracion'], 'p' => $d['prioridad'],
         'obj' => $d['objetivo'], 'wu' => $d['calentamiento'], 'k' => $d['claves'], 'fin' => $d['finisher'], 'fr' => $d['frase'],
-        'ex' => array_map(fn($x) => [$x['nombre'], $x['musculo'], $x['series'], $x['reps'], $x['rir'], $x['tempo'], $x['descanso'], $x['tecnica'], $x['alternativa']], $d['ejercicios']),
+        'ex' => array_map(fn($x) => [$x['nombre'], $x['musculo'], $x['series'], $x['reps'], $x['rir'], $x['tempo'], $x['descanso'], $x['tecnica'], $x['alternativa'], (bool)($x['mejora'] ?? false), $x['tech'] ?? ''], $d['ejercicios']),
     ], $p['dias']),
     'sem' => array_map(fn($w) => [$w['semana'], $w['fase'], $w['detalle'], $w['intensidad']], $p['progresion']),
 ];
@@ -18,5 +18,5 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 <?php readfile(__DIR__ . '/../src/app_body.html'); ?>
 <script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
 <script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
-<script src="assets/app.js?v=12"></script>
+<script src="assets/app.js?v=13"></script>
 <?php page_end();
