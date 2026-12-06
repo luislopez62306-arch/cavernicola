@@ -1,0 +1,60 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--rosa:#FF7AA8;--cafe:#A88472}
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#FBF7F1;font-family:Poppins}
+.a{position:absolute}.sc{inset:0;overflow:hidden;opacity:0}
+.bg{inset:-60px;background-size:cover;background-position:center}
+.pill{left:50%;white-space:nowrap;display:flex;align-items:center;gap:22px;background:rgba(255,255,255,.96);border-radius:34px;padding:28px 64px;font-weight:600;font-size:56px;letter-spacing:-.01em;box-shadow:0 6px 24px rgba(60,20,30,.18)}
+.scr{font-family:'Pinyon Script';color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.4);text-align:center;left:0;right:0}
+.pola{background:#EDEDED;padding:36px 36px 130px;box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.pola div{width:100%;height:100%;background-size:cover;background-position:center}
+.emo{font-size:96px}
+#end{inset:0;background:#FBF7F1;opacity:0;background-image:repeating-linear-gradient(90deg,#E6DFCF 0 54px,#FBF7F1 54px 108px)}
+.bub{background:#FFF1BF;color:#FF7AA8;font-weight:600;font-size:46px;padding:22px 52px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.1);white-space:nowrap}
+</style></head><body>
+<div class="a sc" id="s1"><div class="a bg" style="background-image:url(fotos/mesa-baja.jpg);background-position:center 45%"></div>
+ <div class="a" style="inset:0;background:linear-gradient(180deg,rgba(0,0,0,.38),transparent 30%,transparent 68%,rgba(0,0,0,.22))"></div></div>
+<div class="a sc" id="s2"><div class="a bg" style="background-image:url(fotos/toldo-mesa.jpg);filter:blur(6px)"></div>
+ <div class="a pola" id="p2" style="left:90px;top:400px;width:900px;height:900px"><div style="background-image:url(fotos/toldo-mesa.jpg);background-position:center 60%"></div></div></div>
+<div class="a sc" id="s3"><div class="a bg" style="background-image:url(fotos/mesa-larga.jpg);background-position:35% 50%"></div>
+ <div class="a" style="inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 30%,transparent 72%,rgba(0,0,0,.2))"></div></div>
+<div class="a sc" id="s4"><div class="a bg" style="background-image:url(fotos/detalle-flores.jpg);filter:blur(7px)"></div>
+ <div class="a pola" id="p4a" style="left:90px;top:330px;width:780px;height:700px"><div style="background-image:url(fotos/detalle-flores.jpg)"></div></div>
+ <div class="a pola" id="p4b" style="left:230px;top:1020px;width:780px;height:520px;padding-bottom:110px"><div style="background-image:url(fotos/detalle-moño.jpg)"></div></div>
+ <div class="a bub" id="b4" style="right:80px;top:250px">para todo el grupo 🥂</div></div>
+<div class="a scr" id="hook" style="top:230px;font-size:215px;line-height:.95">Arma el picnic<br>de tu grupo</div>
+<div class="a emo" id="e1" style="left:90px;top:120px">🧺</div>
+<div class="a pill" id="pl" style="top:1560px;color:var(--rosa);transform:translateX(-50%)"></div>
+<div class="a" id="end"><div class="a" style="left:80px;right:80px;top:290px;bottom:290px;background:#FBF7F1;border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+ <img src="fotos/logo.jpg" style="width:300px;height:300px;border-radius:50%;box-shadow:0 10px 30px rgba(180,100,120,.25)">
+ <div style="font-family:'Pinyon Script';font-size:170px;color:#E8789B;line-height:1;margin-top:36px">Mándaselo a<br>tus amigas</div>
+ <div style="font-weight:600;font-size:30px;letter-spacing:.34em;color:#B7AA9E;margin-top:30px">LOS MOCHIS, SIN</div>
+ <div class="pill" style="position:relative;left:0;margin-top:44px;color:var(--rosa);font-size:50px;padding:26px 50px">📲 668 377 1781</div>
+ <div style="font-weight:600;font-size:34px;color:var(--cafe);margin-top:28px">@elpicnicdefrancia 🤍</div></div></div>
+<script>
+const $=id=>document.getElementById(id),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>1-Math.pow(1-cl(x),3);
+const T=[0,3.4,5.8,8.0,9.8];
+const L=['1 · el toldo','2 · la mesa baja','3 · o la mesa larga','4 · los detalles'];
+window.render=t=>{
+ [1,2,3,4].forEach((n,i)=>{const s=T[i],e=T[i+1],el=$('s'+n);
+  el.style.opacity=(t>=e||(t<s&&i))?0:(i==0?1:cl((t-s)/.35));
+  const k=cl((t-s)/(e-s));
+  if(n==1||n==3){el.firstElementChild.style.transform=`scale(${1.12-k*.08}) translateY(${(n==1?-1:1)*k*30}px)`;}
+  else if(n==2){const sl=ease((t-s)/.6);$('p2').style.transform=`translateY(${(1-sl)*900}px) rotate(${-3*sl}deg)`;}
+  else{const a=ease((t-s)/.6),b=ease((t-s-.25)/.6);
+   $('p4a').style.transform=`translateY(${(1-a)*900}px) rotate(${-5*a}deg)`;
+   $('p4b').style.transform=`translateY(${(1-b)*1100}px) rotate(${5*b}deg)`;}
+ });
+ const bb=ease((t-T[3]-.8)/.4);$('b4').style.opacity=t>=T[3]&&t<T[4]?bb:0;$('b4').style.transform=`scale(${.7+.3*bb})`;
+ const h=$('hook');h.style.opacity=t<2.8?ease(t/.6):1-cl((t-2.8)/.4);h.style.transform=`translateY(${(1-ease(t/.8))*40}px)`;
+ let i=T.slice(0,4).findLastIndex(x=>t>=x);const pl=$('pl');
+ const st=i==0?2.9:T[i]+.2;const a=t>=st&&t<T[4]?ease((t-st)/.35):0;
+ pl.textContent=L[i]||'';pl.style.opacity=a;pl.style.transform=`translateX(-50%) translateY(${(1-a)*40}px)`;
+ $('e1').style.opacity=t<T[4]?ease(t/.5):0;
+ $('end').style.opacity=ease((t-T[4])/.5);
+ if(t>=T[4]){h.style.opacity=0;$('e1').style.opacity=0}
+};
+window.render(0);
+</script></body></html>
