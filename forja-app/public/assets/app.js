@@ -910,6 +910,14 @@
   function drawTheme(){ const l = document.documentElement.dataset.theme === 'light', b = $('#themeBtn'); if (!b) return; b.textContent = l ? 'Oscuro' : 'Claro'; b.setAttribute('aria-label', l ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#ECEDE9' : '#141618'; }
   if (!window.RIR_THEME) $('#themeBtn').addEventListener('click', () => { const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = n; try { localStorage.setItem('rir-theme', n); } catch(e){} drawTheme(); });
   drawTheme();
+  // menú desplegable en pantallas estrechas (la app PHP lo inicia en layout.php; data-menu evita duplicarlo)
+  (function(){ const n = document.querySelector('.nav'), b = n && n.querySelector('.nav-toggle'), m = n && n.querySelector('#navMenu'); if (!b || !m || n.dataset.menu) return; n.dataset.menu = '1';
+    const set = o => { b.setAttribute('aria-expanded', String(o)); n.classList.toggle('open', o); };
+    b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true'));
+    m.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && n.classList.contains('open')) { set(false); b.focus(); } });
+    document.addEventListener('click', e => { if (n.classList.contains('open') && !n.contains(e.target)) set(false); });
+  })();
   // copia de tus datos (sirve también para pasar de un teléfono a otro)
   $('#btnExport').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM }, null, 1)], {type:'application/json'});
