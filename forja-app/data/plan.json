@@ -675,13 +675,13 @@
   {
    "semana": 1,
    "fase": "Adaptación",
-   "detalle": "RIR +2 sobre el objetivo · sin finishers. Encuentra tus pesos de trabajo.",
+   "detalle": "Una serie menos por ejercicio y RIR +2 · sin finishers. Encuentra tus pesos de trabajo.",
    "intensidad": 45
   },
   {
    "semana": 2,
    "fase": "Acumulación",
-   "detalle": "RIR +1 sobre el objetivo · entran los finishers, sin llegar al fallo.",
+   "detalle": "Todas las series y RIR +1 · entran los finishers, sin llegar al fallo.",
    "intensidad": 58
   },
   {
@@ -693,13 +693,13 @@
   {
    "semana": 4,
    "fase": "Sobrecarga",
-   "detalle": "+1 serie en el primer ejercicio de cada día · variantes en los accesorios.",
+   "detalle": "+1 serie en el primer ejercicio de cada músculo · variantes en los accesorios.",
    "intensidad": 84
   },
   {
    "semana": 5,
    "fase": "Pico",
-   "detalle": "Compuestos a RIR 1–2, aislamientos a RIR 0 · ejercicio extra en los días prioritarios.",
+   "detalle": "Volumen máximo · aislamientos a RIR 0 · ejercicio extra en los días prioritarios.",
    "intensidad": 100
   },
   {

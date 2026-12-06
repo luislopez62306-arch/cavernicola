@@ -11,11 +11,16 @@
   const setsFor = (w, s) => isDeload(w) ? Math.max(1, Math.ceil(s/2)) : s;
   // Cómo cambia cada ejercicio con la semana: reps, variante, serie extra y ejercicio añadido
   const VAR_WHY = {
+    'Sentadilla hack o péndulo':['Sentadilla perfecta inversa: de cara a la máquina, la rodilla avanza más.','Carga el vasto medial y cambia la curva de resistencia, como la usaba el Charro Lomelí.'],
+    'Biserie: extensión de cuádriceps + curl femoral sentado':['El femoral pasa a la máquina acostada.','Con la cadera extendida el femoral trabaja en otra longitud; un estímulo distinto para la semana de sobrecarga.'],
+    'Crunch en polea alta':['Crunch en máquina: trayectoria guiada.','Te deja cargar más y concentrarte en enrollar la columna.'],
+    'Elevaciones laterales en máquina':['Laterales en polea: tensión constante desde abajo.','La polea carga el deltoides también en la parte baja del recorrido, donde la mancuerna no pesa.'],
+    'Elevación de piernas colgado':['Elevación de rodillas en banco o paralelas.','Menos agarre y menos balanceo: el abdomen trabaja sin que el antebrazo limite.'],
     'Máquina de press convergente':['Hammer Strength: brazos independientes y trayectoria más abierta.','Cada pecho trabaja por separado y se estira más abajo; el lado fuerte ya no compensa al débil.'],
     'Elevaciones laterales en polea':['Laterales con mancuerna: la carga es mayor en la parte alta del recorrido.','La polea cargaba abajo; la mancuerna carga arriba. El deltoides recibe estímulo en otro punto de la curva.'],
     'Press francés con barra Z':['Press francés en polea con tensión constante en todo el recorrido.','Tras 3 semanas con barra, la polea alivia los codos y no pierde tensión arriba.'],
     'Extensión de tríceps sobre la cabeza en polea':['Una mancuerna a dos manos sobre la cabeza: la carga cae más en el estiramiento.','Cambia la curva de resistencia; el estiramiento es lo que más hipertrofia la cabeza larga.'],
-    'Prensa de piernas, pies bajos':['Hack en máquina: espalda apoyada y torso más vertical.','Más cuádriceps y menos cadera, con otro ángulo de rodilla que la prensa.'],
+    'Prensa de piernas a 45°':['Hack en máquina: espalda apoyada y torso más vertical.','Más cuádriceps y menos cadera, con otro ángulo de rodilla que la prensa.'],
     'Sentadilla búlgara':['Zancadas caminando: mismo patrón unilateral, más dinámico.','Menos exigencia de equilibrio, más fatiga metabólica y estímulo nuevo para glúteo y cuádriceps.'],
     'Curl femoral sentado':['Curl femoral acostado: cadera extendida en lugar de flexionada.','Cambia el punto de máxima tensión del femoral y trabaja otras fibras.'],
     'Pantorrilla de pie':['Pantorrilla en prensa: misma elevación con la espalda libre de carga.','Puedes subir peso con seguridad y llegar más cerca del fallo.'],
@@ -46,7 +51,7 @@
     return a === b ? String(a) : a + '–' + b;
   }
   function exFor(w, d){
-    const off = REPS_OFF[w-1] || 0, deload = isDeload(w), out = [];
+    const off = REPS_OFF[w-1] || 0, deload = isDeload(w), out = [], seenG = {};
     d.ex.forEach((x, i) => {
       let [name, mus, series, reps, rir, tempo, rest, tec, alt] = x, tag = x[9] ? 'Mejora' : '', note = '';
       const ov = S.over[d.n+'|'+i]; if (ov) { if (ov.n) series = ov.n; if (ov.reps) reps = ov.reps; }
@@ -55,7 +60,10 @@
       if (variant) { const w2 = VAR_WHY[name] || ['Cambia el ángulo y el equipo para estimular fibras distintas.','Un estímulo nuevo evita que el cuerpo se adapte y la progresión se estanque.']; tag = 'Variante'; vr = { from: name, to: alt, why: w2[1] }; tec = w2[0]; [name, alt] = [alt, name]; }
       if (ov && ov.swap && alt && alt !== '—') { [name, alt] = [alt, name]; if (vr) vr = null; tag = tag || 'Alternativa'; }
       let n = setsFor(w, series);
-      if (w === 4 && i === 0 && !deload) { n += 1; tag = tag || '+1 serie'; note = note || 'Semana de sobrecarga: una serie más que en la semana 3.'; }
+      const g0 = (mus.toLowerCase().match(/pecho|deltoides lateral|deltoides posterior|deltoides|dorsal|espalda|cuádriceps|femoral|glúteo|bíceps|tríceps|gastrocnemio|sóleo|abdomen/) || [mus])[0];
+      const firstOfMuscle = !seenG[g0]; seenG[g0] = 1;
+      if (w === 1 && n > 2 && !(ov && ov.n)) { n -= 1; note = note || 'Semana de adaptación: una serie menos para empezar con margen.'; }
+      if ((w === 4 || w === 5) && firstOfMuscle && !deload && !/superserie|biserie/i.test(name)) { n += 1; tag = tag || '+1 serie'; note = note || (w === 4 ? 'Semana de sobrecarga: una serie más en el primer ejercicio de cada músculo.' : 'Semana pico: mantén la serie extra de la semana 4.'); }
       rir = rirFor(w, rir, parseRest(rest) >= 120);
       if (w === 3 && i < 2) note = note || 'Si llegaste al tope del rango en todas las series, sube 2,5–5 % de peso.';
       if (w === 5 && i === d.ex.length-1 && !/superserie|biserie/i.test(name)) { tag = tag || 'Drop set'; note = note || 'Última serie a RIR 0 y al terminar baja 25 % el peso y haz otra al fallo técnico.'; }
@@ -176,6 +184,14 @@
   { const ct = $('#ctaToday'); if (ct) ct.addEventListener('click', () => { const nd = nextDay(S.week); if (nd && nd.n !== S.day) { S.day = nd.n; persistState(); renderDays(); renderSession(); } }); }
 
   // ---------- render: plan ----------
+  const WEEK_GUIDE = [
+    ['Usa esta semana para encontrar el peso de cada ejercicio: termina cada serie sabiendo que te quedaban 2–3.','Anota peso y repeticiones de todo: es la marca que vas a superar.','Si un ejercicio te molesta, cámbialo ahora por su alternativa y mantenlo todo el bloque.'],
+    ['Mismo peso que la semana 1 con una repetición más, o el mismo número de reps con un poco más de peso.','Entran los finishers: hazlos con 30–45 s de descanso, sin llegar al fallo.','Cuida el sueño: a partir de aquí la fatiga se acumula.'],
+    ['Doble progresión: cuando llegues al tope del rango en todas las series, sube 2,5–5 %.','Las técnicas de intensidad van solo en la última serie del ejercicio marcado.','Si una marca baja dos semanas seguidas, revisa sueño y comida antes de forzar.'],
+    ['Una serie más en el primer ejercicio de cada músculo: es la semana de más trabajo útil.','Los accesorios cambian por su variante para dar un estímulo nuevo.','Come en ligero superávit; si el rendimiento cae mucho, quita la serie extra.'],
+    ['Pico de esfuerzo: aislamientos al fallo técnico; compuestos siguen a RIR 1–2.','Los días prioritarios suman un ejercicio extra; la última serie del día lleva drop set.','Es normal terminar la semana cansado: la descarga viene justo después.'],
+    ['La mitad de las series y RIR 3–4: el músculo crece mientras se recupera.','Mantén el peso o bájalo un 10 %; nada de técnicas ni finishers.','Al acabar, empieza otro bloque en la semana 1 con 2,5–5 % más de carga que en tu semana 1 anterior.']
+  ];
   function renderWeeks(){
     const box = $('#weeks'); box.replaceChildren();
     SEM.forEach(([n, fase]) => {
@@ -190,6 +206,21 @@
     const [n, fase, det] = SEM[S.week-1];
     const t = el('span','tag','Semana '+n+': '+fase); const p = el('p',null,det); p.style.fontSize='14px';
     ph.append(t, p);
+    { // cifras de la semana y curva del bloque
+      const tots = SEM.map(([k]) => weekStats(k).tot), cur = tots[n-1], prev = n > 1 ? tots[n-2] : null, dl = isDeload(n);
+      const facts = el('dl','wk-facts');
+      const fact = (k, v, sub) => { const d = el('div'); d.append(el('dt',null,k), el('dd',null,v)); if (sub) d.append(el('dd','sub',sub)); facts.append(d); };
+      fact('Series de la semana', String(cur), prev === null ? 'Punto de partida' : (cur - prev === 0 ? 'Igual que la semana '+(n-1) : (cur > prev ? '+' : '−')+Math.abs(cur - prev)+' frente a la semana '+(n-1)));
+      fact('RIR en compuestos', rirFor(n, '1–2', true), dl ? 'Muy lejos del fallo' : n < 3 ? 'Con margen' : 'Cerca, nunca al fallo');
+      fact('RIR en aislamientos', rirFor(n, '0–1', false), n === 5 ? 'Al fallo técnico' : '');
+      fact('Repeticiones', REPS_OFF[n-1] > 0 ? '+'+REPS_OFF[n-1]+' sobre el rango' : REPS_OFF[n-1] < 0 ? REPS_OFF[n-1]+' (más carga)' : 'Rango base', REPS_OFF[n-1] < 0 ? 'Sube 2,5–5 % el peso' : '');
+      fact('Técnicas y finishers', n === 1 || dl ? 'No' : 'Sí', n === 1 || dl ? 'Solo series rectas' : 'Técnica en la última serie');
+      const curve = el('div','wk-curve'); curve.setAttribute('role','img'); curve.setAttribute('aria-label','Series por semana: '+tots.map((v, i) => 'semana '+(i+1)+' '+v).join(', '));
+      const mx = Math.max(...tots, 1);
+      tots.forEach((v, i) => { const c = el('div','wc'); if (i === n-1) c.classList.add('on'); if (isDeload(i+1)) c.classList.add('dl'); const bar = el('i'); bar.style.height = Math.round(Math.max(6, v/mx*80))+'px'; c.append(el('b',null,String(v)), bar, el('span',null,'S'+(i+1))); curve.append(c); });
+      const g = el('ul','wk-guide'); (WEEK_GUIDE[n-1] || []).forEach(x => g.append(el('li',null,x)));
+      ph.append(facts, curve, g);
+    }
     if (CUSTOM) { const bar = el('div','mine'); bar.append(el('b',null,'Tu rutina: '+CUSTOM.nombre)); const rb = el('button','link','Volver al plan original'); rb.type='button'; rb.addEventListener('click', () => { setPlan(null); S.over = {}; S.prog = {}; persistAllClear(); renderAll(); }); bar.append(rb); ph.append(bar); }
     if (isDeload(S.week)) { const q = el('p','mut','Las series ya están reducidas a la mitad en esta semana.'); q.style.fontSize='13px'; ph.append(q); }
   }
@@ -575,30 +606,39 @@
            ['Press plano con mancuernas','Pecho medio','c','Pausa de 1 s abajo con el pecho estirado; no choques las mancuernas arriba.','Press plano en máquina'],
            ['Fondos con torso inclinado','Pecho inferior','a','Torso adelante y codos algo abiertos; baja hasta sentir el estiramiento.','Press declinado en máquina'],
            ['Cruces en polea de abajo hacia arriba','Pecho superior','i','Poleas bajas, sube hacia el mentón y aprieta 1 s.','Aperturas inclinadas con mancuerna'],
-           ['Aperturas en peck deck','Pecho','i','Codos ligeramente flexionados; abre hasta estirar y junta sin chocar.','Cruces en polea alta']],
+           ['Aperturas en peck deck','Pecho','i','Codos ligeramente flexionados; abre hasta estirar y junta sin chocar.','Cruces en polea alta'],
+           ['Press inclinado con mancuernas a 30°','Pecho superior','a','Baja hasta notar el pecho estirado; codos a 45–60°.','Press inclinado en máquina']],
     espalda:[['Dominadas lastradas','Dorsal ancho','c','Baja con los brazos extendidos; lleva el pecho a la barra deprimiendo escápulas.','Jalón al pecho pesado'],
            ['Remo con barra','Espalda media','c','Torso a ~45°, espalda neutra; tira al ombligo y aprieta 1 s.','Remo en T con apoyo'],
            ['Remo con apoyo en el pecho','Dorsal · romboides','a','Lleva el codo hacia la cadera y deja estirar las escápulas adelante.','Remo sentado en polea'],
            ['Jalón al pecho, agarre neutro','Dorsal ancho','a','Inclínate apenas atrás; codos a las costillas, estira completo arriba.','Dominadas neutras asistidas'],
-           ['Pullover en polea','Dorsal (aislado)','i','Brazos casi rectos, cadera atrás; estira arriba y lleva la cuerda a los muslos.','Pullover con mancuerna']],
+           ['Pullover en polea','Dorsal (aislado)','i','Brazos casi rectos, cadera atrás; estira arriba y lleva la cuerda a los muslos.','Pullover con mancuerna'],
+           ['Remo con mancuerna a una mano','Dorsal · espalda baja del dorsal','a','Deja que el hombro baje para estirar y lleva el codo a la cadera.','Remo unilateral en máquina'],
+           ['Jalón unilateral en polea','Dorsal ancho','i','Estira completo arriba y tira con el codo hacia el bolsillo.','Jalón con agarre neutro']],
     hombro:[['Press militar sentado con mancuernas','Deltoides anterior y lateral','c','Respaldo a 80°, antebrazos verticales; baja a la altura de las orejas.','Press de hombro en máquina'],
            ['Elevación lateral en polea a una mano','Deltoides lateral','i','Cable por detrás del cuerpo; sube con el codo hasta la altura del hombro.','Laterales con mancuerna'],
            ['Pájaros en máquina','Deltoides posterior','i','Brazos casi rectos; empuja hacia afuera sin juntar escápulas.','Pájaros con mancuernas'],
-           ['Elevaciones laterales con mancuernas','Deltoides lateral','i','Inclínate un poco adelante y lidera con el codo; rest-pause en la última serie.','Laterales en máquina']],
-    cuadriceps:[['Sentadilla libre o hack','Cuádriceps · glúteo','c','Por debajo del paralelo, rodillas siguiendo los pies, abdomen firme.','Péndulo o Smith'],
-           ['Prensa de piernas, pies bajos','Cuádriceps','c','Pies bajos a la anchura de la cadera; baja sin despegar la pelvis.','Hack en máquina'],
+           ['Elevaciones laterales con mancuernas','Deltoides lateral','i','Inclínate un poco adelante y lidera con el codo; rest-pause en la última serie.','Laterales en máquina'],
+           ['Elevaciones laterales en máquina','Deltoides lateral','i','Hombro pegado al pad; sube con el codo y baja en 3 s.','Laterales en polea']],
+    cuadriceps:[['Sentadilla libre profunda','Cuádriceps · glúteo','c','Pirámide: sube el peso en cada serie. Por debajo del paralelo, rodillas siguiendo los pies, abdomen firme.','Sentadilla hack'],
+           ['Prensa de piernas a 45°','Cuádriceps','c','Pies bajos a la anchura de la cadera; baja sin despegar la pelvis y para 1 s abajo.','Prensa horizontal'],
+           ['Sentadilla hack o péndulo','Cuádriceps (vasto lateral)','a','Pies juntos y bajos para el vasto lateral; espalda pegada al respaldo.','Sentadilla perfecta inversa'],
            ['Sentadilla búlgara','Cuádriceps · glúteo','a','Torso erguido, paso corto; baja vertical con la rodilla por delante del pie.','Zancadas caminando'],
-           ['Extensión de cuádriceps','Cuádriceps','i','Aprieta 1 s arriba y baja en 3 s; sin balancear la cadera.','Sissy squat asistida']],
+           ['Extensión de cuádriceps','Cuádriceps','i','Aprieta 1 s arriba y baja en 3 s; sin balancear la cadera.','Sissy squat asistida'],
+           ['Sentadilla en Smith con talones elevados','Cuádriceps (vasto medial)','a','Talones sobre un disco, torso vertical; baja profundo.','Sentadilla perfecta inversa']],
     femoral:[['Peso muerto rumano','Femoral · glúteo','c','Cadera atrás, barra pegada a las piernas, espalda neutra.','Rumano con mancuernas'],
+           ['Curl femoral sentado','Femoral','i','Inclínate adelante para estirar más el femoral; baja en 3 s.','Curl femoral acostado'],
            ['Curl femoral acostado','Femoral','i','Cadera pegada al banco; bajada de 3 s y contracción completa.','Curl femoral sentado'],
            ['Hip thrust','Glúteo mayor','a','Barbilla al pecho, tibias verticales arriba; pausa de 1 s.','Hip thrust en máquina'],
-           ['Curl femoral sentado','Femoral','i','Inclínate adelante para estirar más el femoral; controla la subida.','Curl femoral acostado']],
+           ['Sentadilla búlgara con torso inclinado','Glúteo · femoral','a','Inclina el torso 30° y baja hasta estirar el glúteo.','Zancada atrás en Smith']],
     biceps:[['Curl inclinado con mancuernas','Bíceps (cabeza larga)','i','Banco a 45–60°, brazos colgando atrás; sin balanceo.','Curl bayesiano en polea'],
+           ['Curl bayesiano en polea','Bíceps (cabeza larga)','i','Polea detrás del cuerpo; el brazo empieza estirado atrás.','Curl inclinado con mancuernas'],
            ['Curl con barra Z','Bíceps','i','Codos fijos a los costados; bajada controlada.','Curl en máquina predicador'],
            ['Curl martillo','Braquial · antebrazo','i','Agarre neutro, codos pegados.','Curl martillo en polea']],
     triceps:[['Press francés con barra Z','Tríceps (cabeza larga)','i','Baja la barra por detrás de la cabeza; codos al techo.','Press francés en polea'],
            ['Extensión sobre la cabeza en polea','Tríceps (cabeza larga)','i','Codos junto a las orejas; estiramiento completo atrás.','Extensión con mancuerna'],
-           ['Pushdown con cuerda','Tríceps (cabeza lateral)','i','Abre la cuerda abajo y bloquea 1 s; codos fijos.','Pushdown con barra V']],
+           ['Pushdown con cuerda','Tríceps (cabeza lateral)','i','Abre la cuerda abajo y bloquea 1 s; codos fijos.','Pushdown con barra V'],
+           ['Fondos en máquina','Tríceps','a','Torso vertical para cargar el tríceps; bloquea arriba.','Press cerrado en Smith']],
     pantorrilla:[['Pantorrilla de pie','Gastrocnemio','i','Pausa de 2 s abajo en estiramiento total; sin rebote.','Pantorrilla en prensa'],
            ['Pantorrilla sentado','Sóleo','i','Rodilla a 90°; pausa de 2 s abajo.','Pantorrilla en prensa']]
   };
@@ -609,9 +649,9 @@
     6:[['Empuje A',['pecho','hombro','triceps']],['Tirón A',['espalda','biceps','hombro']],['Pierna A',['cuadriceps','femoral','pantorrilla']],['Empuje B',['pecho','hombro','triceps']],['Tirón B',['espalda','biceps','hombro']],['Pierna B',['femoral','cuadriceps','pantorrilla']]]
   };
   const SWAP = {
-    rodilla:{'Sentadilla libre o hack':['Prensa 45° con rango limitado (hasta 90°)','Cuádriceps','c','Para a 90° de flexión, sin rebote; empuja con todo el pie.','Prensa horizontal'],'Sentadilla búlgara':['Puente de glúteo a una pierna','Glúteo','a','Tibia vertical arriba y pelvis nivelada; pausa de 1 s.','Hip thrust ligero'],'Extensión de cuádriceps':['Extensión de cuádriceps en rango corto','Cuádriceps','i','Solo en el tramo sin dolor (90°→45°), carga ligera, sin bloqueo.','Isométrico en prensa 3×30 s']},
+    rodilla:{'Sentadilla libre profunda':['Prensa 45° con rango limitado (hasta 90°)','Cuádriceps','c','Para a 90° de flexión, sin rebote; empuja con todo el pie.','Prensa horizontal'],'Sentadilla búlgara':['Puente de glúteo a una pierna','Glúteo','a','Tibia vertical arriba y pelvis nivelada; pausa de 1 s.','Hip thrust ligero'],'Extensión de cuádriceps':['Extensión de cuádriceps en rango corto','Cuádriceps','i','Solo en el tramo sin dolor (90°→45°), carga ligera, sin bloqueo.','Isométrico en prensa 3×30 s']},
     hombro:{'Press militar sentado con mancuernas':['Press en máquina con agarre neutro','Deltoides anterior','c','Recorrido hasta la barbilla; sin dolor en la parte de adelante del hombro.','Elevación frontal con disco ligera'],'Fondos con torso inclinado':['Press declinado en máquina','Pecho inferior','a','Recorrido controlado, escápulas atrás.','Cruces en polea alta'],'Press inclinado con barra a 30°':['Press inclinado con mancuernas, agarre neutro','Pecho superior','c','Codos a 45°, baja solo hasta donde no moleste.','Press inclinado en máquina']},
-    lumbar:{'Remo con barra':['Remo con apoyo en el pecho','Espalda media','c','Pecho apoyado; tira al abdomen sin cargar la zona lumbar.','Remo sentado en polea'],'Peso muerto rumano':['Curl femoral nórdico asistido','Femoral','c','Cadera extendida, baja lento con ayuda de banda.','Curl femoral acostado'],'Sentadilla libre o hack':['Prensa de piernas, pies bajos','Cuádriceps','c','Pelvis pegada al respaldo; no redondees abajo.','Hack en máquina']}
+    lumbar:{'Remo con barra':['Remo con apoyo en el pecho','Espalda media','c','Pecho apoyado; tira al abdomen sin cargar la zona lumbar.','Remo sentado en polea'],'Peso muerto rumano':['Curl femoral nórdico asistido','Femoral','c','Cadera extendida, baja lento con ayuda de banda.','Curl femoral acostado'],'Sentadilla libre profunda':['Prensa de piernas, pies bajos','Cuádriceps','c','Pelvis pegada al respaldo; no redondees abajo.','Hack en máquina']}
   };
   const PRIO_MAP = { brazos:['biceps','triceps'] };
   const G = { dias:5, nivel:'intermedio' };
@@ -642,46 +682,89 @@
     if (meta==='bajar'){ o.d = type==='c' ? '2 min' : type==='a' ? '90 s' : '45 s'; if (type==='a') o.r = '10–14'; if (type==='i') o.r = '15–20'; }
     return o;
   }
+  // Generador v2: cada músculo recibe un presupuesto semanal de series según nivel, prioridad y puntos débiles.
+  // El presupuesto se reparte entre los días que lo entrenan con un tope por sesión (rendimiento decreciente a partir de ~10–12 series).
+  const GEN_BASE = { principiante:10, intermedio:14, avanzado:18 }, GEN_CAP = { principiante:8, intermedio:11, avanzado:12 }, GEN_MAXS = { principiante:3, intermedio:4, avanzado:4 }, GEN_SESS = { principiante:18, intermedio:26, avanzado:30 };
+  const GEN_ORDER = { pecho:['c','a','i','c','i'], espalda:['c','a','i','c','a','i'], hombro:['i','c','i','i'], cuadriceps:['c','c','a','i','a'], femoral:['c','i','a','i'], biceps:['i','i','i'], triceps:['i','i','a'], pantorrilla:['i','i'], abs:['i'] };
+  function weeklyTarget(m, opts, prios, weakM, meta){
+    let v = GEN_BASE[opts.nivel] || 14;
+    if (m === 'biceps' || m === 'triceps') v -= 4;
+    if (m === 'pantorrilla' || m === 'abs') v = 8;
+    if (prios.includes(m)) v += 4; else if (weakM.includes(m)) v += 2;
+    if (meta === 'mens' && LEGS.includes(m) && !prios.includes(m) && !weakM.includes(m)) v = m === 'pantorrilla' ? 0 : 6;
+    if (meta === 'classic' && (m === 'hombro' || m === 'pantorrilla')) v += 2;
+    if (meta === 'bajar') v = Math.round(v * 0.85);
+    return v;
+  }
+  function genRx(type, lvl, meta){
+    const o = { c:{s:4,r:'6–10',rir:'1–2',t:'3-1-1',d:'3 min'}, a:{s:3,r:'8–12',rir:'1',t:'3-1-1',d:'2 min'}, i:{s:3,r:'10–15',rir:'0–1',t:'2-1-2',d:'75 s'} }[type];
+    const r = Object.assign({}, o);
+    if (lvl === 'principiante') { r.rir = type === 'i' ? '1–2' : '2–3'; r.d = type === 'c' ? '2,5 min' : type === 'a' ? '2 min' : '60 s'; }
+    if (meta === 'bajar') { r.d = type === 'c' ? '2 min' : type === 'a' ? '90 s' : '60 s'; if (type === 'i') r.r = '12–20'; }
+    return r;
+  }
   function localRoutine(opts){
     const meta = opts.meta || 'masa', weak = opts.weak || [];
     const weakM = weak.flatMap(k => WEAK_MAP[k] || [k]);
     const prios = PRIO_MAP[opts.prio] || [opts.prio];
-    const used = {}, pick = (m, pref) => { const list = POOL[m]; const opts2 = list.filter(x => pref.includes(x[2])); const arr = opts2.length ? opts2 : list; used[m] = (used[m]||0); const x = arr[used[m] % arr.length]; used[m]++; return x; };
+    const split = SPLITS[opts.dias];
+    const freq = {}; split.forEach(([, ms]) => ms.forEach(m => freq[m] = (freq[m]||0) + 1));
+    const absDays = (weakM.includes('abs') || meta !== 'masa') ? [0, 2, 4] : [1, 4];
+    const occ = {}, lim = opts.nivel==='principiante' ? (opts.dias<=3 ? 8 : 7) : (opts.nivel==='avanzado' ? (opts.dias<=3 ? 10 : 9) : (opts.dias<=3 ? 9 : 8));
     const mk = (x, r, extra) => Object.assign({nombre:x[0], musculo:x[1], series:r.s, reps:r.r, rir:r.rir, tempo:r.t, descanso:r.d, tecnica:x[3], alternativa:x[4]}, extra||{});
-    const days = SPLITS[opts.dias].map(([nombre, muscles], di) => {
-      const order = muscles.slice().sort((a,b) => (prios.includes(b)?1:0) - (prios.includes(a)?1:0));
-      const ex = [];
+    const swap = x => (SWAP[opts.les]||{})[x[0]] || x;
+    const days = split.map(([nombre, muscles], di) => {
+      const ms = muscles.slice();
+      if (absDays.includes(di) && !ms.includes('abs')) ms.push('abs');
+      const order = ms.slice().sort((a,b) => (prios.includes(b)?1:0) - (prios.includes(a)?1:0));
+      const ex = [], bud = {};
+      order.forEach(m => { if (!POOL[m]) return; const f = m === 'abs' ? absDays.length : (freq[m] || 1); bud[m] = Math.min(GEN_CAP[opts.nivel] || 11, Math.round(weeklyTarget(m, opts, prios, weakM, meta) / f)); });
+      { const cap = GEN_SESS[opts.nivel] || 24, tot = Object.values(bud).reduce((a, v) => a + v, 0);
+        if (tot > cap) { const fixed = Object.keys(bud).filter(m => prios.includes(m) || m === 'abs').reduce((a, m) => a + bud[m], 0), rest = tot - fixed, sc = Math.max(0.3, (cap - fixed) / rest);
+          Object.keys(bud).forEach(m => { if (!prios.includes(m) && m !== 'abs') bud[m] = Math.max(bud[m] > 0 ? 3 : 0, Math.round(bud[m] * sc)); }); } }
       order.forEach(m => {
-        const big = ['pecho','espalda','cuadriceps','femoral'].includes(m), isP = prios.includes(m);
-        let slots = big ? (isP ? ['c','c','a','i'] : ['c','a']) : (isP ? ['c','a','i','i'] : (m==='hombro' ? ['i','i'] : ['i']));
-        if (opts.nivel==='principiante') slots = big ? (isP ? ['c','a','i'] : ['c','a']) : (isP ? ['c','i','i'] : ['i']);
-        if (m==='pantorrilla') slots = ['i','i'];
-        if (meta==='mens' && LEGS.includes(m) && !isP && !weakM.includes(m)) slots = m==='pantorrilla' ? [] : ['c'];
-        if (meta==='classic' && m==='pantorrilla') slots = ['i','i'];
-        slots.forEach(t => { let x = pick(m, [t]); const sw = (SWAP[opts.les]||{})[x[0]]; if (sw) x = sw; if (ex.some(e => e.nombre === x[0])) return; ex.push(mk(x, rx(x[2], opts.nivel, meta), {m, tp:x[2]})); });
+        if (!POOL[m]) return;
+        const k = occ[m] = (occ[m] === undefined ? 0 : occ[m] + 1);
+        let budget = bud[m];
+        if (budget <= 0) return;
+        const byType = { c:POOL[m].filter(x => x[2]==='c'), a:POOL[m].filter(x => x[2]==='a'), i:POOL[m].filter(x => x[2]==='i') };
+        const charro = m === 'cuadriceps' && k % 2 === 0 && opts.les !== 'rodilla' && opts.les !== 'lumbar' && order[0] === 'cuadriceps';
+        const seq = charro ? ['Sentadilla libre profunda','Prensa de piernas a 45°','Sentadilla hack o péndulo','Extensión de cuádriceps'].map(n => POOL.cuadriceps.find(x => x[0] === n)) : null;
+        const types = GEN_ORDER[m] || ['i'], cnt = {c:0,a:0,i:0};
+        for (let s = 0; budget > 0 && s < (seq ? seq.length : types.length); s++) {
+          let x;
+          if (seq) x = seq[s];
+          else { const tp = types[s], list = byType[tp].length ? byType[tp] : POOL[m]; x = list[(k + cnt[tp]++) % list.length]; }
+          x = swap(x); if (ex.some(e => e.nombre === x[0])) continue;
+          const r = genRx(x[2], opts.nivel, meta);
+          let sets = Math.min(GEN_MAXS[opts.nivel] || 4, x[2] === 'c' ? 4 : 3, budget);
+          if (budget - sets === 1) sets += 1;
+          if (sets < 2) break;
+          r.s = sets; budget -= sets;
+          if (m === 'abs') { r.rir = '1'; r.d = '60 s'; }
+          ex.push(mk(x, r, { m, tp:x[2], mejora: weakM.includes(m) && !prios.includes(m) && x[2] !== 'c' }));
+        }
+        if (charro) { const e = ex.find(y => y.nombre === 'Sentadilla libre profunda'); if (e) e.tecnica = 'Estilo Charro Lomelí: pirámide subiendo el peso en cada serie (12-10-10-8), por debajo del paralelo. Después prensa, hack y extensiones.'; }
       });
-      const main = ex.slice(0, opts.nivel==='principiante' ? (opts.dias<=3 ? 8 : 7) : (opts.nivel==='avanzado' ? (opts.dias<=3 ? 10 : 9) : (opts.dias<=3 ? 9 : 8)));
-      // puntos a mejorar: un ejercicio extra por músculo débil en los días donde se entrena
-      weakM.forEach(m => { if (m !== 'abs' && muscles.includes(m) && !prios.includes(m) && POOL[m]) {
-        const free = POOL[m].filter(x => !main.some(e => e.nombre === x[0])); const x0 = free.find(y => y[2]==='i') || free[0];
-        if (x0) { const x = (SWAP[opts.les]||{})[x0[0]] || x0; main.push(mk(x, Object.assign(rx('i', opts.nivel, meta), {s:3}), {mejora:true})); } else { const e = main.find(y => POOL[m].some(z => z[0] === y.nombre)); if (e) { e.series += 1; e.mejora = true; } } } });
-      if (weakM.includes('abs') || ((meta==='mens' || meta==='classic' || meta==='bajar') && di%2===0)) {
-        used.abs = (used.abs||0) + 1; const x = POOL.abs[used.abs % POOL.abs.length];
-        main.push(mk(x, {s:3, r:'12–20', rir:'1', t:'2-1-2', d:'45 s'}, {mejora: weakM.includes('abs')}));
-      }
+      const main = ex.slice(0, lim + 1);
       if (opts.nivel !== 'principiante') {
-        const seq = meta==='bajar' ? ['ss','drop','rp'] : ['drop','rp','parc'], seen = {}; let q = di;
-        for (let k = main.length-1; k >= 0; k--) { const e = main[k]; if (!e.m || seen[e.m] || e.tp==='c') continue; seen[e.m] = 1; e.tech = seq[q++ % seq.length]; }
+        const tseq = meta==='bajar' ? ['ss','drop','rp'] : ['drop','rp','parc'], seen = {}; let q = di;
+        for (let j = main.length-1; j >= 0; j--) { const e = main[j]; if (!e.m || e.m === 'abs' || seen[e.m] || e.tp==='c') continue; seen[e.m] = 1; e.tech = tseq[q++ % tseq.length]; }
       }
       const pm = order.find(m => prios.includes(m));
       let finisher = '';
       if (meta==='bajar') finisher = /pierna/i.test(nombre) ? 'Cierra con 10 min de bici suave para soltar las piernas.' : 'Cardio de cierre: 15–20 min de caminadora inclinada (6–7 km/h, 8–10 %) o 8 rondas de 30 s fuerte y 60 s suave.';
-      else if (pm && opts.nivel !== 'principiante') { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso. Desde la semana 2.'; }
-      return { nombre, ejercicios: main, finisher };
+      else if (pm && opts.nivel !== 'principiante') { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso, sin llegar al fallo. Desde la semana 2.'; }
+      return { nombre, ejercicios: main, finisher, prioridad: !!pm };
     });
-    const notas = [opts.nivel==='principiante' ? 'Rutina de inicio: 3 series por ejercicio, a 2–3 repeticiones del fallo.' : 'Rutina exigente de máxima hipertrofia: 4–5 series por ejercicio, cerca del fallo (RIR 0–1) y técnicas de intensidad sugeridas en el último ejercicio de cada músculo desde la semana 2.','Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 %.','Semana 1 con RIR 2–3; descarga cada 5–6 semanas con la mitad de las series.'].concat(META[meta].notas);
-    if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): cada uno suma un ejercicio extra de 3 series en sus días, marcado como «Mejora».');
-    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':'el '+opts.les === 'el rodilla' ? 'la rodilla' : opts.les)+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
+    const notas = [
+      'Series repartidas por músculo: '+(GEN_BASE[opts.nivel]||14)+' series semanales de base, +4 para tu prioridad y +2 para tus puntos a mejorar, con un máximo de '+(GEN_CAP[opts.nivel]||11)+' series por músculo y sesión.',
+      opts.nivel==='principiante' ? 'Compuestos a 2–3 repeticiones del fallo y aislamientos a 1–2.' : 'Compuestos a RIR 1–2 (nunca al fallo) y aislamientos a RIR 0–1. La semana 1 deja 2 repeticiones más y la semana 2, una más.',
+      'Doble progresión: al llegar al tope del rango en todas las series, sube 2,5–5 % de carga.'
+    ];
+    if (days.some(d => d.ejercicios.some(e => /Estilo Charro/.test(e.tecnica)))) notas.push('Los días de cuádriceps siguen el orden del Charro Lomelí: sentadilla profunda en pirámide, prensa, hack y extensiones.');
+    if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): reciben 2 series más por semana, marcadas como «Mejora».');
+    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':opts.les==='rodilla'?'la rodilla':'el hombro')+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
     const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
     return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, nivel: opts.nivel, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas };
   }
@@ -826,7 +909,7 @@
     const grp = []; ex.forEach(x => { const m = x[1].toLowerCase(); MUS_KEYS.forEach(([k,g]) => { if (m.includes(k) && !grp.includes(g)) grp.push(g); }); });
     const WU = { pecho:'Aperturas con banda y 2×10 flexiones lentas', hombro:'Rotaciones externas con banda 2×15 y face pull ligero', dorsal:'Jalón ligero 2×12 con retracción de escápulas', trapecio:'Encogimientos sin peso y retracciones escapulares', biceps:'Curl ligero 1×15', triceps:'Extensión ligera de tríceps 1×15', cuadriceps:'Sentadilla con peso corporal 2×12 y movilidad de cadera', femoral:'Buenos días con barra vacía 2×12', gluteo:'Puente de glúteo 2×15', pantorrilla:'Elevaciones de talón 2×15', abs:'Plancha 2×30 s' };
     const wu = ['5 min de cardio suave'].concat(grp.slice(0,3).map(g => WU[g]).filter(Boolean), ['Aproximación a '+first+': 40 %×10 · 60 %×6 · 80 %×3']);
-    return { n:i+1, t:String(d.nombre||'Día '+(i+1)), s:grp.slice(0,4).map(g => MUS_LABEL[g]).join(' · '), dur:'≈ '+(15 + Math.round(ex.reduce((a,x) => a + x[2], 0)*3.2))+' min', p:i===0,
+    return { n:i+1, t:String(d.nombre||'Día '+(i+1)), s:grp.slice(0,4).map(g => MUS_LABEL[g]).join(' · '), dur:'≈ '+(15 + Math.round(ex.reduce((a,x) => a + x[2], 0)*3.2))+' min', p: d.prioridad === undefined ? i===0 : !!d.prioridad,
       obj:'Hoy trabajas '+grp.map(g => MUS_LABEL[g].toLowerCase()).join(', ')+'. Anota peso y reps y busca superar tus marcas de la semana anterior.',
       wu,
       k:[ex[0] ? ex[0][7] : 'Controla la bajada y anota cada serie.','Anota peso y reps y supéralos cada semana.','Deja entre 1 y 3 repeticiones en reserva según la semana.'],
