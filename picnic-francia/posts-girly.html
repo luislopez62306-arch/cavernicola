@@ -1,0 +1,199 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<!-- LIBRERÍA DE COMPONENTES IG (estilo creadora, no plantilla). Copia el <style> y los <symbol> a tu pieza.
+     Lienzo: <section class="s"> 1080×1350 (post) · <section class="s story"> 1080×1920.
+     Revisa siempre con: node scripts/qa.js pieza.html  · Render: node scripts/render.js pieza.html salida 1080 1350 N .s
+     Marca la cara / objeto principal con data-protect="cara" para que el QA avise si un texto lo tapa. -->
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Great+Vibes&family=Fredoka:wght@600;700&family=Inter:wght@500;600;700&family=Poppins:wght@500;600&family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:opsz,wght@6..96,400&family=Playfair+Display:ital,wght@1,500&family=Caveat:wght@500&family=Courier+Prime:wght@700&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--rosa:#E8789B;--rosa-f:#D2447C;--rosa-c:#F5BFD3;--crema:#F6EFEA;--beige:#E5DACC;--taupe:#B7AA9E;--mant:#FCEFB4;--cafe:#8C5A63;--azul-ios:#2F7BF6}
+body{margin:0;background:#ddd;display:flex;flex-wrap:wrap;gap:30px;padding:30px}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--crema);font-family:Inter}
+.s.story{height:1920px}
+/* grano de papel: siempre */
+.s::after{content:"";position:absolute;inset:0;opacity:.16;mix-blend-mode:multiply;pointer-events:none;z-index:99;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.sombra-top{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 38%)}
+.sombra-bot{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.5),transparent 38%)}
+.glow{text-shadow:0 2px 16px rgba(0,0,0,.28)}
+/* TÍTULOS */
+.t-script{font-family:'Pinyon Script';font-size:150px;line-height:1;color:#fff}
+.t-script-am{font-family:'Pinyon Script';font-size:140px;color:var(--mant)}
+.t-serif{font-family:'Instrument Serif';font-size:130px;line-height:.82;letter-spacing:-.035em;color:#fff}
+.t-cond{display:inline-block;transform:scaleX(.74);font-family:'Bodoni Moda';font-size:112px;line-height:1.02;color:#fff}
+.t-cond .ini{font-family:'Great Vibes';font-size:180px;line-height:.5;margin-right:-6px}
+.inicial{font-family:'Great Vibes';font-size:200px;line-height:.6;vertical-align:-40px;color:var(--rosa)}
+/* ETIQUETA ROSA DE CUADRITOS ("a princess?") */
+.gl{position:absolute;padding:16px 44px 24px;font-family:Fredoka;font-weight:700;font-size:96px;color:var(--rosa-f);transform:rotate(-3deg);
+ background:repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px),var(--rosa-c);
+ clip-path:polygon(1% 6%,30% 0,62% 5%,99% 1%,100% 70%,97% 100%,55% 95%,20% 100%,0 94%)}
+.lbl{position:absolute;background:var(--taupe);color:#fff;font-family:Poppins;font-weight:600;letter-spacing:.34em;font-size:32px;padding:16px 50px}
+/* PILL iOS con logo */
+.pill{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.95);border-radius:28px;padding:24px 56px;font-family:Poppins;font-weight:600;font-size:42px;color:var(--rosa);box-shadow:0 6px 20px rgba(60,20,30,.14)}
+.pill img{width:70px;height:70px;border-radius:50%}
+/* BURBUJA de chat */
+.bub{position:absolute;background:var(--mant);color:var(--rosa-f);font-family:Poppins;font-weight:600;font-size:34px;padding:16px 40px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+/* NOTIFICACIÓN iOS */
+.notif{position:absolute;background:rgba(245,245,247,.96);border-radius:26px;box-shadow:0 10px 26px rgba(0,0,0,.18);padding:22px 28px;width:520px;font-family:Inter}
+.notif .app{display:flex;align-items:center;gap:12px;font-size:22px;color:#8a8a8e;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.notif .app img{width:42px;height:42px;border-radius:10px}
+.notif b{display:block;margin-top:10px;font-size:31px;color:#111}
+.notif span{display:block;font-size:27px;color:#333;margin-top:4px}
+.notif .btn{margin-top:14px;padding-top:12px;border-top:1px solid #ddd;text-align:center;color:var(--azul-ios);font-size:27px;font-weight:600}
+/* MARCOS */
+.pola{position:absolute;background:#fff;padding:26px 26px 100px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.pola>div,.stamp>div,.marco>div{width:100%;height:100%;background-size:cover;background-position:center}
+.stamp{position:absolute;background:#fff;padding:24px;box-shadow:0 14px 34px rgba(80,50,40,.22);-webkit-mask:linear-gradient(#000 0 0) content-box,radial-gradient(circle 10px,transparent 9.5px,#000 10px) -14px -14px/28px 28px}
+.marco{position:absolute;background:#fff;border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(90,40,50,.12)}
+.marco>div{border-radius:12px}
+/* STICKER (PNG hecho con scripts/sticker.py) */
+.sticker{position:absolute;filter:drop-shadow(0 14px 22px rgba(80,30,40,.28))}
+/* FONDOS */
+.rayas{background:repeating-linear-gradient(90deg,#FBF7F1 0 92px,var(--beige) 92px 184px)}
+.vichy{background:repeating-linear-gradient(0deg,rgba(232,120,155,.35) 0 60px,transparent 60px 120px),repeating-linear-gradient(90deg,rgba(232,120,155,.35) 0 60px,transparent 60px 120px),#FFF7F5}
+/* DECORACIÓN */
+.doodle{position:absolute;fill:none;stroke:var(--rosa);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.star{position:absolute;color:#F4A9C0;font-size:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
+.emo{position:absolute;font-size:66px}
+/* textura de papel sutil, ponla encima de todo con pointer-events:none */
+.ruido{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none}
+
+/* 1. MOÑO DE SATÍN (SVG). Uso: acento principal sobre el borde de una foto o tarjeta. Cambia --c1/--c2 para color. */
+.mono{position:absolute;filter:drop-shadow(0 10px 14px rgba(90,58,51,.25))}
+
+/* 2. STICKER CEREZA (SVG). Uso: pastelería, precio, esquina de ticket. Máx. 1–2 por pieza. */
+.cereza{position:absolute;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}
+
+/* 3. CINTA DE PERLAS. Uso: separador bajo titulares o al pie de invitaciones. */
+.perlas{position:absolute;height:26px;background:radial-gradient(circle at 35% 35%,#fff 0 3px,#F3ECE6 5px,#D9CFC6 12px,transparent 13px) 0 0/28px 26px repeat-x}
+
+/* 4. NOTA DE PAPEL RASGADO. Uso: tip o frase a mano (Caveat). */
+.rasgada{position:absolute;background:#FFFDF8;padding:40px 50px;font-family:'Caveat';font-size:52px;line-height:1.1;
+clip-path:polygon(0 4%,6% 0,13% 3%,21% 1%,30% 4%,38% 0,47% 3%,55% 1%,64% 4%,72% 0,81% 3%,90% 1%,100% 3%,100% 96%,93% 100%,85% 97%,76% 100%,67% 96%,58% 99%,49% 96%,40% 100%,31% 97%,22% 100%,13% 96%,5% 99%,0 96%);
+filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
+.washi{position:absolute;width:190px;height:46px;background:repeating-linear-gradient(45deg,rgba(242,167,184,.85) 0 10px,rgba(255,255,255,.85) 10px 20px);opacity:.9}
+
+/* 5. MARCO FESTÓN (scallop). Uso: invitaciones, menú. El borde se hace con máscara radial. */
+.feston{position:absolute;--f:#FBF5EC;background:
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 0 0/44px 44px repeat-x,
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 0 100%/44px 44px repeat-x,
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 0 0/44px 44px repeat-y,
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 100% 0/44px 44px repeat-y,
+linear-gradient(var(--f),var(--f)) center/calc(100% - 44px) calc(100% - 44px) no-repeat;filter:drop-shadow(0 10px 16px rgba(90,58,51,.15))}
+/* ancho/alto en múltiplos de 44px para que el festón cierre parejo */
+.feston .in{position:absolute;inset:44px;border:1.5px solid rgba(90,58,51,.45);border-radius:6px}
+
+/* 6. TICKET. Uso: reserva/precio. Perforaciones con mask, línea punteada al 70%. */
+.ticket{position:absolute;background:#FFFDF8;font-family:'Courier Prime';display:flex;
+-webkit-mask:radial-gradient(circle 26px at 70% 0,transparent 25px,#000 26px) top/100% 51% no-repeat,radial-gradient(circle 26px at 70% 100%,transparent 25px,#000 26px) bottom/100% 51% no-repeat}
+.ticket .a{flex:0 0 70%;padding:44px 48px;border-right:3px dashed #E2B6C0}
+.ticket .b{flex:1;display:grid;place-items:center;font-size:30px;writing-mode:vertical-rl;letter-spacing:.2em;color:#B3123A}
+.ticket small{display:block;font-size:20px;letter-spacing:.2em;color:#B08A90}
+.ticket b{display:block;font-size:34px;margin-bottom:18px}
+.sombra{filter:drop-shadow(0 12px 18px rgba(90,58,51,.18))}
+
+/* 7. BURBUJAS iMESSAGE. Uso: testimonios/FAQ. .yo = azul a la derecha, .ella = gris a la izquierda. */
+.chat{position:absolute;display:flex;flex-direction:column;gap:14px;font-family:-apple-system,'DM Sans';font-size:32px}
+.msg{max-width:620px;padding:18px 28px;border-radius:40px;position:relative;line-height:1.25}
+.ella{background:#E9E9EB;color:#111;align-self:flex-start;border-bottom-left-radius:10px}
+.yo{background:#0A84FF;color:#fff;align-self:flex-end;border-bottom-right-radius:10px}
+.tapback{position:absolute;top:-26px;right:-14px;width:52px;height:52px;border-radius:50%;background:#E9E9EB;border:4px solid #FBF5EC;display:grid;place-items:center;font-size:26px;color:#FF2D55}
+
+/* 8. SELLO DE CERA. Uso: sobres, save the date. Borde irregular + relieve. */
+.cera{position:absolute;border-radius:47% 53% 50% 50%/52% 48% 52% 48%;background:radial-gradient(circle at 38% 32%,#E0475F,#B3123A 45%,#7E0B28 80%);
+box-shadow:inset 0 -6px 10px rgba(0,0,0,.35),inset 0 6px 8px rgba(255,255,255,.25),0 8px 14px rgba(0,0,0,.25);display:grid;place-items:center}
+.cera span{width:68%;height:68%;border-radius:50%;box-shadow:inset 0 3px 6px rgba(0,0,0,.4),inset 0 -2px 3px rgba(255,255,255,.3);display:grid;place-items:center;font-family:'Pinyon Script';font-size:64px;color:#9E0F32;text-shadow:0 1px 0 rgba(255,255,255,.35),0 -1px 0 rgba(0,0,0,.4)}
+
+/* 9. ETIQUETA COLGANTE. Uso: nombre de paquete sobre foto. Hilo con sombra + ojal. */
+.colg{position:absolute;transform-origin:50% 0}
+.colg .hilo{width:3px;height:220px;margin:0 auto;background:#C9A9A0;box-shadow:4px 4px 4px rgba(0,0,0,.15)}
+.colg .tag{width:300px;height:420px;background:#FFFDF8;clip-path:polygon(22% 0,78% 0,100% 16%,100% 100%,0 100%,0 16%);position:relative;padding:110px 30px 30px;text-align:center;filter:drop-shadow(0 8px 10px rgba(0,0,0,.2))}
+.colg .ojal{position:absolute;top:26px;left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:#F6D6DC;box-shadow:0 0 0 7px #E9C8A8}
+
+/* 10. RECORTE TIPO STICKER (foto con borde blanco). Uso: collages. */
+.recorte{position:absolute;border:12px solid #fff;box-shadow:0 10px 20px rgba(0,0,0,.18);background-size:cover}
+
+
+.t-play{font-family:'Playfair Display';font-style:italic}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="pastel" viewBox="0 0 200 230"><path d="M30 220h140M44 220v-56h112v56M58 164v-42h84v42M100 122v-36M100 86q-7-14 0-24q7 10 0 24M44 190q14 12 28 0t28 0 28 0 28 0M58 144q10 9 21 0t21 0 21 0 21 0"/><path d="M100 104q-46-34-54-6q-6 24 54 6zM100 104q46-34 54-6q6 24-54 6zM95 106q-16 34-30 56M105 106q16 34 30 56"/></symbol>
+ <symbol id="corazon" viewBox="0 0 100 90"><path d="M50 80C14 52 8 32 20 18c10-10 26-6 30 8c4-14 20-18 30-8c12 14 6 34-30 62zM60 30q8-6 14 2"/></symbol>
+ <symbol id="estrella-puntos" viewBox="0 0 100 100"><path d="M50 4l13 30 33 3-25 21 8 32-29-17-29 17 8-32L4 37l33-3z" fill="#8C5A63" stroke="#F5BFD3" stroke-width="5"/><g fill="#F5BFD3"><circle cx="40" cy="40" r="3"/><circle cx="55" cy="45" r="3"/><circle cx="48" cy="58" r="3"/><circle cx="62" cy="60" r="3"/></g></symbol>
+ <symbol id="flecha-moño" viewBox="0 0 120 120"><path d="M20 100q40-10 60-60M80 40q-20-10-10 20q20 10 30-20q0-20-20-10M60 92l-14-8 4 14"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="sat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B9C7"/><stop offset=".45" stop-color="#E88AA0"/><stop offset=".55" stop-color="#F4AFC0"/><stop offset="1" stop-color="#C9647D"/></linearGradient>
+<linearGradient id="satR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0475F"/><stop offset=".5" stop-color="#B3123A"/><stop offset="1" stop-color="#7E0B28"/></linearGradient>
+<radialGradient id="cer" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#FF8A9B"/><stop offset=".35" stop-color="#D21E43"/><stop offset="1" stop-color="#7A0A22"/></radialGradient>
+<symbol id="mono" viewBox="0 0 400 300">
+ <!-- colas -->
+ <path d="M185 140 C170 200 140 250 105 292 L150 280 L165 298 C190 245 200 190 200 150Z" fill="url(#sat)"/>
+ <path d="M215 140 C230 200 262 252 300 292 L255 280 L240 298 C212 245 200 190 200 150Z" fill="url(#sat)"/>
+ <!-- lazos -->
+ <path d="M196 128 C150 60 70 30 30 70 C0 105 20 175 60 185 C110 195 170 160 196 140Z" fill="url(#sat)"/>
+ <path d="M204 128 C250 60 330 30 370 70 C400 105 380 175 340 185 C290 195 230 160 204 140Z" fill="url(#sat)"/>
+ <!-- pliegues -->
+ <path d="M190 132 C140 100 90 80 50 95" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M210 132 C260 100 310 80 350 95" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M192 140 C150 150 100 165 70 168" stroke="#A64A62" stroke-opacity=".35" stroke-width="4" fill="none"/>
+ <path d="M208 140 C250 150 300 165 330 168" stroke="#A64A62" stroke-opacity=".35" stroke-width="4" fill="none"/>
+ <!-- nudo -->
+ <rect x="176" y="112" width="48" height="54" rx="16" fill="url(#sat)" stroke="#B85570" stroke-opacity=".35" stroke-width="2"/>
+ <path d="M186 122 Q200 117 214 122" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="cereza" viewBox="0 0 200 200">
+ <path d="M70 120 C80 70 110 40 140 20 M140 20 C135 60 140 95 140 125" stroke="#5E7B3A" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M140 20 C160 5 190 15 192 30 C170 40 150 35 140 20Z" fill="#7FA14E"/>
+ <circle cx="70" cy="145" r="42" fill="url(#cer)"/><circle cx="140" cy="150" r="42" fill="url(#cer)"/>
+ <ellipse cx="56" cy="128" rx="11" ry="7" fill="#fff" opacity=".7" transform="rotate(-30 56 128)"/>
+ <ellipse cx="126" cy="133" rx="11" ry="7" fill="#fff" opacity=".7" transform="rotate(-30 126 133)"/>
+</symbol>
+</defs></svg>
+<!-- 1 · Notes App: checklist de cumple -->
+<section class="s" style="background:#F6D6DC">
+ <div class="t-script" style="position:absolute;left:0;right:0;top:60px;text-align:center;color:#CA5382;font-size:118px">my birthday picnic</div>
+ <div style="position:absolute;left:150px;top:230px;width:780px;height:960px;background:#fff;border-radius:44px;box-shadow:0 24px 50px rgba(150,60,90,.22);padding:44px 56px;font-family:Inter;transform:rotate(-2deg)">
+  <div style="display:flex;justify-content:space-between;color:#E0A800;font-size:30px;font-weight:600"><span>‹ Notas</span><span>Listo</span></div>
+  <div style="margin-top:34px;font-size:56px;font-weight:700;color:#111;letter-spacing:-.01em">To-do de mi cumple 🎀</div>
+  <div style="margin-top:8px;font-size:24px;color:#8a8a8e">6 de diciembre de 2026, 6:12 p.m.</div>
+  <div style="margin-top:40px;font-size:38px;line-height:2;color:#222">
+   <div>✅ Toldo con flecos</div><div>✅ Mesa baja y cojines</div><div>✅ Flores rosas</div><div>✅ Pastel con moño</div>
+   <div style="color:#8a8a8e">⚪ Mensaje a El Picnic 💌</div><div style="color:#8a8a8e">⚪ Invitar a mis besties</div></div>
+ </div>
+ <svg class="mono" style="left:430px;top:170px;width:230px;height:172px"><use href="#mono"/></svg>
+ <div class="recorte" style="right:30px;bottom:40px;width:300px;height:360px;background-image:url(fotos/perfil-alberca-toldo.jpg);background-position:center 62%;transform:rotate(6deg)"></div>
+ <div class="washi" style="right:90px;bottom:380px;transform:rotate(-8deg)"></div>
+ <div class="ruido"></div>
+</section>
+
+<!-- 2 · Carta para ti con sello de cera -->
+<section class="s rayas">
+ <div class="pola" style="left:560px;top:30px;width:460px;height:400px;transform:rotate(7deg)"><div style="background-image:url(fotos/damas.jpg)"></div></div>
+ <div style="position:absolute;left:90px;top:640px;width:900px;height:560px;background:#F3DCE2;border-radius:10px;box-shadow:0 20px 40px rgba(120,60,80,.22)"></div>
+ <div class="feston" style="left:150px;top:300px;width:792px;height:660px"><div class="in"></div></div>
+ <div style="position:absolute;left:150px;top:360px;width:792px;text-align:center;color:#5A3A33">
+  <div class="kick" style="font-family:'Courier Prime';font-size:24px;letter-spacing:.3em;color:#B08A90">PARA TI 💌</div>
+  <div class="t-play" style="font-size:84px;line-height:1.05;margin-top:40px">¿Quieres ser<br>mi dama<br>de honor?</div>
+ </div>
+ <div class="perlas" style="left:380px;top:860px;width:336px"></div>
+ <div style="position:absolute;left:90px;top:900px;width:900px;height:300px;background:linear-gradient(160deg,#F7E4E9,#EFCFD8);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);border-radius:0 0 10px 10px"></div>
+ <div class="cera" style="left:470px;top:990px;width:150px;height:150px"><span>P</span></div>
+ <svg class="mono" style="left:70px;top:230px;width:230px;height:172px;transform:rotate(-18deg)"><use href="#mono"/></svg>
+ <div class="ruido"></div>
+</section>
+
+<!-- 3 · Recap 2026 -->
+<section class="s" style="background:#FCF7F1">
+ <div class="t-script" style="position:absolute;left:80px;top:60px;color:#CA5382;font-size:140px">our 2026</div>
+ <div class="lbl" style="left:640px;top:150px">EN PICNICS</div>
+ <div class="recorte" style="left:60px;top:300px;width:320px;height:400px;background-image:url(fotos/perfil-playa-toldo.jpg);background-position:center 70%;transform:rotate(-5deg)"></div>
+ <div class="recorte" style="left:390px;top:280px;width:310px;height:390px;background-image:url(fotos/xv-telefono.jpg);background-position:center 30%;transform:rotate(3deg)"></div>
+ <div class="recorte" style="left:715px;top:310px;width:310px;height:400px;background-image:url(fotos/es-mi-cumple.jpg);background-position:center 40%;transform:rotate(-2deg)"></div>
+ <div class="recorte" style="left:60px;top:740px;width:470px;height:330px;background-image:url(fotos/damas.jpg);transform:rotate(2deg)"></div>
+ <div class="recorte" style="left:560px;top:745px;width:450px;height:330px;background-image:url(fotos/perfil-mesa-larga.jpg);background-position:center 60%;transform:rotate(-3deg)"></div>
+ <svg class="mono" style="left:400px;top:650px;width:220px;height:165px"><use href="#mono"/></svg>
+ <div class="chat" style="right:70px;bottom:170px"><div class="msg yo">¿Y en 2027? 🥂</div></div>
+ <div class="t-script" style="position:absolute;left:0;right:0;text-align:center;bottom:70px;color:#B38F6E;font-size:60px">gracias por celebrar con nosotras</div>
+ <div class="ruido"></div>
+</section>
+</body></html>
