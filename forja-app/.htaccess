@@ -1,5 +1,6 @@
 # Sirve la carpeta public/ y bloquea el acceso directo a todo lo demás.
 Options -Indexes
+ErrorDocument 404 /404.php
 RewriteEngine On
 
 # Fuerza HTTPS (Hostinger incluye SSL gratis)
@@ -7,8 +8,8 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-RewriteRule ^(src|data|vendor)(/|$) - [F,L]
-RewriteRule ^(config\.php|config\.example\.php|schema\.sql|composer\.(json|lock)|README\.md|\.gitignore)$ - [F,L]
+RewriteRule ^(src|data|vendor|bin)(/|$) - [F,L]
+RewriteRule ^(config\.php|config\.example\.php|schema\.sql|migracion-pagos\.sql|composer\.(json|lock)|README\.md|\.gitignore)$ - [F,L]
 
 RewriteCond %{REQUEST_URI} !/public/
 RewriteRule ^(.*)$ public/$1 [L]

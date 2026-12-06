@@ -20,7 +20,8 @@ return [
     // Cobros con Stripe (opcional). Producto de suscripción mensual → copia el id del precio (price_...).
     'stripe_secret'         => '',   // sk_live_... (usa sk_test_... para probar)
     'stripe_price'          => '',   // price_...
-    'stripe_webhook_secret' => '',   // whsec_... (Stripe → Developers → Webhooks)
+    'stripe_webhook_secret' => '',
+    'pro_precio'            => '4,99 € al mes',   // texto que se muestra en Precios (debe coincidir con tu precio en Stripe)   // whsec_... (Stripe → Developers → Webhooks)
 
     // Límite de rutinas generadas por mes en el plan gratis (0 = sin límite)
     'free_monthly_routines' => 3,

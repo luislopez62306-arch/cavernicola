@@ -20,7 +20,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
   ok(j.cuenta.email === email && j.progreso.length >= 1, 'exportación JSON con cuenta y progreso');
   // Stripe: webhook con firma mala se rechaza; firmado marca Pro; cancelación vuelve a Free
-  const uid = execFileSync('python3', ['-c', `import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);print(c.execute('select id from usuarios where email=?',(sys.argv[2],)).fetchone()[0])`, process.env.DB, email]).toString().trim();
+  const uid = execFileSync('php', ['-r', '$c=require $argv[1]; $p=new PDO($c["db_dsn"],$c["db_user"]?:null,$c["db_pass"]?:null); $s=$p->prepare("SELECT id FROM usuarios WHERE email=?"); $s->execute([$argv[2]]); echo $s->fetchColumn();', process.env.ROOT + '/forja-app/config.php', email]).toString().trim();
   const hook = async (ev, bad) => { const body = JSON.stringify(ev), t = Math.floor(Date.now() / 1000), sig = crypto.createHmac('sha256', bad ? 'otro' : 'whsec_test').update(t + '.' + body).digest('hex'); return (await fetch(B + 'stripe-webhook.php', { method: 'POST', body, headers: { 'Stripe-Signature': `t=${t},v1=${sig}` } })).status; };
   const evPro = { type: 'checkout.session.completed', data: { object: { client_reference_id: uid, customer: 'cus_T', subscription: 'sub_T' } } };
   ok(await hook(evPro, true) === 400, 'webhook con firma inválida → 400');

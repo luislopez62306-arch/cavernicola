@@ -34,8 +34,8 @@ page_start('Cuenta', $u);
 ?>
 <main>
 <section class="first" style="padding-block:56px">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:20px">
-    <div><div class="eyebrow">Cuenta</div><h2 style="margin-top:10px"><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
+  <div class="wrap cuenta-grid">
+    <div class="head"><div class="eyebrow">Cuenta</div><h2 style="margin-top:10px"><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
     <?php if (($_GET['pago'] ?? '') === 'ok'): ?><div class="alert ok" role="status">Pago recibido. Tu plan Pro se activa en unos segundos; recarga si aún no aparece.</div><?php endif; ?>
     <?php if (($_GET['pago'] ?? '') === 'error'): ?><div class="alert" role="alert">No se pudo iniciar el pago. Inténtalo de nuevo.</div><?php endif; ?>
     <form class="panel" method="post" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
@@ -65,7 +65,7 @@ page_start('Cuenta', $u);
         <ul><li>Plan de 6 semanas con registro</li><li>Progreso guardado</li><li><?= $lim ?: 'Sin límite de' ?> rutinas generadas al mes</li></ul>
       </div>
       <div class="panel price<?= $pro ? ' pro' : '' ?>">
-        <h3>Pro <?= $pro ? '· tu plan' : '' ?></h3>
+        <h3>Pro <?= $pro ? '· tu plan' : '' ?></h3><p class="mut small"><?= e(cfg('pro_precio', '')) ?></p>
         <ul><li>Rutinas sin límite</li><li>Coach IA</li></ul>
         <?php if ($pro): ?>
           <?php if (!empty($u['stripe_customer']) && stripe_ready()): ?><form method="post" action="pagar.php"><?= csrf_field() ?><input type="hidden" name="accion" value="portal"><button class="btn" type="submit">Gestionar suscripción</button></form><?php endif; ?>

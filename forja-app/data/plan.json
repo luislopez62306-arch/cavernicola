@@ -53,7 +53,7 @@
  "dias": [
   {
    "n": 1,
-   "titulo": "PECHO PESADO",
+   "titulo": "Pecho pesado",
    "subtitulo": "+ Hombro lateral + Tríceps",
    "duracion": "80–90 min",
    "prioridad": true,
@@ -142,7 +142,7 @@
   },
   {
    "n": 2,
-   "titulo": "PIERNA · CUÁDRICEPS",
+   "titulo": "Pierna · cuádriceps",
    "subtitulo": "+ Femoral + Pantorrilla",
    "duracion": "85–95 min",
    "prioridad": true,
@@ -231,7 +231,7 @@
   },
   {
    "n": 3,
-   "titulo": "ESPALDA · AMPLITUD",
+   "titulo": "Espalda · amplitud",
    "subtitulo": "+ Bíceps",
    "duracion": "75–85 min",
    "prioridad": false,
@@ -331,7 +331,7 @@
   },
   {
    "n": 4,
-   "titulo": "PECHO · VOLUMEN Y ESTIRAMIENTO",
+   "titulo": "Pecho · volumen y estiramiento",
    "subtitulo": "+ Hombro",
    "duracion": "75–85 min",
    "prioridad": true,
@@ -420,7 +420,7 @@
   },
   {
    "n": 5,
-   "titulo": "PIERNA · FEMORAL Y GLÚTEO",
+   "titulo": "Pierna · femoral y glúteo",
    "subtitulo": "+ Cuádriceps + Pantorrilla",
    "duracion": "80–90 min",
    "prioridad": true,
@@ -509,7 +509,7 @@
   },
   {
    "n": 6,
-   "titulo": "ESPALDA · DENSIDAD",
+   "titulo": "Espalda · densidad",
    "subtitulo": "+ Hombro posterior + Brazos",
    "duracion": "75–85 min",
    "prioridad": false,

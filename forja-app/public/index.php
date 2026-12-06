@@ -12,8 +12,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 <div class="hero-bg">
   <div class="wrap hero">
     <div>
-      <div class="eyebrow">Hipertrofia con método · 6 semanas</div>
-      <h1 style="margin-top:14px">Seis semanas.<span>Cada serie cuenta.</span></h1>
+      <h1>Entrena cerca del fallo.<span>Anota cada serie.</span></h1>
       <p class="lead">Rutinas con técnica de élite, registro de cada serie y progresión semana a semana. Genera tu plan según tus días, tu nivel, tu músculo prioritario y tus lesiones.</p>
       <div class="cta">
         <?php if ($u): ?>
@@ -27,7 +26,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
     <div class="panel sheet" aria-label="Ejemplo de un día de entrenamiento">
       <div class="sheet-top">
         <div><div class="eyebrow">Día 1 · semana 3</div><h3 style="margin-top:8px"><?= e($dia1['titulo']) ?></h3></div>
-        <span class="chip gold">PRIORIDAD</span>
+        <span class="chip gold">Prioridad</span>
       </div>
       <div class="sheet-rows">
         <?php foreach (array_slice($dia1['ejercicios'], 0, 4) as $i => $x): ?>
@@ -53,7 +52,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 
 <section id="como">
   <div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Cómo funciona</div><h2>Tres pasos, sin vueltas</h2></div></div>
+    <div class="sec-head"><div><h2>Tres pasos, sin vueltas</h2></div></div>
     <div class="steps">
       <div class="step"><div class="n">1</div><h3>Crea tu cuenta</h3><p>Con tu correo y una contraseña. Es gratis y tu progreso queda guardado.</p></div>
       <div class="step"><div class="n">2</div><h3>Entrena y registra</h3><p>Elige la semana y el día. Anota kg y reps y marca cada serie al terminarla.</p></div>
@@ -64,7 +63,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 
 <section id="funciones">
   <div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Funciones</div><h2>Todo lo que necesitas para crecer</h2></div></div>
+    <div class="sec-head"><div><h2>Todo lo que necesitas para crecer</h2></div></div>
     <div class="features">
       <div class="feature"><h3>Plan semana a semana</h3><p>Fases de adaptación, acumulación, progresión, sobrecarga, pico y descarga. En la descarga, las series bajan solas a la mitad.</p></div>
       <div class="feature"><h3>Registro de cada serie</h3><p>Kilos y repeticiones por serie, con tu marca anterior a la vista para saber qué superar.</p></div>
@@ -81,7 +80,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 
 <section id="metodo">
   <div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Método</div><h2>Las reglas detrás de cada rutina</h2></div><p>Cuatro ideas que se repiten en todos los planes de la app.</p></div>
+    <div class="sec-head"><div><h2>Las reglas detrás de cada rutina</h2></div><p>Cuatro ideas que se repiten en todos los planes de la app.</p></div>
     <div class="metodo">
       <div><div class="k">RIR</div><h3>Reps en reserva</h3><p>Cuántas repeticiones te quedaban antes del fallo. Casi siempre entrenas entre 1 y 2.</p></div>
       <div><div class="k">3-1-1</div><h3>Tempo</h3><p>Tres segundos bajando, uno de pausa con el músculo estirado y uno subiendo con fuerza.</p></div>
@@ -93,19 +92,19 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 
 <section id="objetivos">
   <div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Objetivos</div><h2>Un plan para tu físico</h2></div><p>Responde un cuestionario corto y el generador ajusta el plan.</p></div>
+    <div class="sec-head"><div><h2>Un plan para tu físico</h2></div><p>Responde un cuestionario corto y el generador ajusta el plan.</p></div>
     <div class="goals">
-      <div class="goal"><b>01</b><h3>Ganar masa</h3><p>Volumen alto y progresión de cargas para crecer.</p></div>
-      <div class="goal"><b>02</b><h3>Bajar de peso</h3><p>Fuerza para conservar músculo más trabajo metabólico.</p></div>
-      <div class="goal"><b>03</b><h3>Classic Physique</h3><p>Hombros, espalda y piernas con cintura corta y simetría.</p></div>
-      <div class="goal"><b>04</b><h3>Men's Physique</h3><p>Énfasis en parte alta: hombro, espalda, pecho y brazos.</p></div>
+      <div class="goal"><h3>Ganar masa</h3><p>Volumen alto y progresión de cargas para crecer.</p></div>
+      <div class="goal"><h3>Bajar de peso</h3><p>Fuerza para conservar músculo más trabajo metabólico.</p></div>
+      <div class="goal"><h3>Classic Physique</h3><p>Hombros, espalda y piernas con cintura corta y simetría.</p></div>
+      <div class="goal"><h3>Men's Physique</h3><p>Énfasis en parte alta: hombro, espalda, pecho y brazos.</p></div>
     </div>
   </div>
 </section>
 
 <section id="faq">
   <div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Preguntas</div><h2>Lo que suelen preguntar</h2></div></div>
+    <div class="sec-head"><div><h2>Lo que suelen preguntar</h2></div></div>
     <div class="faq">
       <details><summary>¿Necesito pagar para empezar?</summary><p>No. La cuenta gratis incluye el plan de 6 semanas, el registro de series y varias rutinas generadas al mes.</p></details>
       <details><summary>¿Mis datos están protegidos?</summary><p>Tu contraseña se guarda cifrada (no se puede leer) y solo tú ves tu progreso al entrar con tu cuenta.</p></details>
@@ -117,7 +116,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
 
 <section id="precios">
   <div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Precios</div><h2>Empieza gratis</h2></div></div>
+    <div class="sec-head"><div><h2>Empieza gratis</h2></div></div>
     <div class="pricing">
       <div class="panel price">
         <h3>Gratis</h3><div class="amt">$0</div>
@@ -125,7 +124,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
         <a class="btn" href="registro.php">Crear cuenta</a>
       </div>
       <div class="panel price pro">
-        <h3>Pro</h3><div class="amt">Próximamente</div>
+        <h3>Pro</h3><div class="amt"><?= e(cfg('pro_precio', 'Mensual')) ?></div>
         <ul><li>Todo lo del plan gratis</li><li>Rutinas generadas sin límite</li><li>Coach IA</li></ul>
         <a class="btn gold" href="registro.php">Empieza gratis</a>
       </div>

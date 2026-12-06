@@ -1,0 +1,29 @@
+/* ---- solo app PHP (portada, acceso, cuenta) ---- */
+:root{--bg-2:var(--bg);--line-soft:var(--line);--r:var(--r-lg);--r-s:var(--r-md);--ice:var(--p1)}
+.goal,.feature,.step,.price{background:var(--surface)}
+.goal:hover{transform:none;border-color:var(--line-2)}
+.price .amt{font-stretch:112%;font-size:clamp(28px,5vw,40px);line-height:1.05;color:var(--fg)}
+.price.pro{border-color:var(--fg)}
+.step .n{font-family:var(--display);font-stretch:125%;font-weight:800;color:var(--fg)}
+.auth-side,.auth-art{background:var(--surface-2)}
+footer{color:var(--mut);border-top:1px solid var(--line)}
+footer a{color:var(--fg2)}
+.nav a.cta-link{background:var(--fg);color:var(--bg)}
+.alert{border-color:color-mix(in srgb,var(--p0) 50%,var(--line));background:color-mix(in srgb,var(--p0) 10%,var(--surface));color:var(--fg)}
+.alert.ok{border-color:color-mix(in srgb,var(--done) 50%,var(--line));background:color-mix(in srgb,var(--done) 10%,var(--surface))}
+.input,select,textarea{background:var(--surface-2);border-color:var(--line-2);color:var(--fg)}
+.auth-brand .ghost{display:none}
+.ab-plates{display:flex;align-items:center;gap:10px;height:180px;margin-bottom:auto;position:relative}
+.ab-plates::before{content:"";position:absolute;left:-40px;right:-40px;top:50%;height:12px;margin-top:-6px;border-radius:6px;background:var(--line-2)}
+.ab-plates i{position:relative;display:block;width:38px;border-radius:8px}
+.ab-plates i:last-child{border:2px solid var(--line-2)}
+.auth-brand h2 span{display:block;font-stretch:75%;font-weight:300;color:var(--fg)}
+.auth-brand ul{list-style:none;padding:0}
+.auth-brand li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--done);margin-right:10px}
+.auth-brand{flex-direction:column;align-items:stretch;justify-content:space-between;gap:40px;background:var(--surface)}
+.ab-plates{margin-bottom:0;height:150px;margin-left:8px}
+.auth-brand h2{font-size:clamp(32px,3.4vw,46px)}
+.cuenta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.cuenta-grid>.head,.cuenta-grid>.pricing{grid-column:1/-1}
+.cuenta-grid form.panel,.cuenta-grid>.panel{max-width:none!important}
+footer{border-top:0}

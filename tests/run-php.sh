@@ -3,7 +3,7 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -e "$ROOT/forja-app/config.php" ] && { echo "Ya existe forja-app/config.php; muévelo antes de probar."; exit 1; }
-TMP="$(mktemp -d)"; trap 'kill $PID 2>/dev/null; rm -rf "$TMP"; rm -f "$ROOT/forja-app/config.php"' EXIT
+TMP="$(mktemp -d)"; trap 'kill $PID 2>/dev/null || true; rm -rf "$TMP"; rm -f "$ROOT/forja-app/config.php"' EXIT
 # MYSQL_DSN=mysql:host=127.0.0.1;dbname=forja;charset=utf8mb4 MYSQL_USER=forja MYSQL_PASS=pw  → prueba contra MySQL/MariaDB real
 if [ -n "$MYSQL_DSN" ]; then DSN="$MYSQL_DSN"; DBU="${MYSQL_USER:-}"; DBP="${MYSQL_PASS:-}"; else python3 "$ROOT/tests/make_sqlite.py" "$TMP/t.db"; DSN="sqlite:$TMP/t.db"; DBU=""; DBP=""; fi
 cat > "$ROOT/forja-app/config.php" <<PHP

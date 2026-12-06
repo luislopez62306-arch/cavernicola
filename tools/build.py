@@ -30,6 +30,12 @@ anchor = '<meta name="claude:viewport-fit-sides"'
 assert anchor in full, anchor
 open(os.path.join(ROOT, 'vercel-site', 'index.html'), 'w', encoding='utf-8').write(HEAD + full.replace(anchor, PWA + anchor, 1))
 
+# ---- PHP: el cuerpo de app.php sale de la misma plantilla ----
+m0 = full.index('<main>') + len('<main>'); m1 = full.index('</main>')
+rest = full[full.index('<div class="rest" id="restBar"'):]; rest = rest[:rest.index('</div>') + 6]
+open(os.path.join(ROOT, 'forja-app', 'src', 'app_body.html'), 'w', encoding='utf-8').write(
+    '<!-- Generado por tools/build.py desde tools/forja.tpl.html. No editar a mano. -->\n' + full[m0:m1] + '</main>\n' + rest + '\n')
+
 # ---- PHP: app.js con guardado en el servidor ----
 L = tpl.split('\n')
 def find(prefix, start=0):

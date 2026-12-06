@@ -11,30 +11,31 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <title><?= e($title) ?> · <?= $name ?></title>
 <meta name="description" content="Rutinas de hipertrofia de 6 semanas con calentamiento, registro de cada serie y progresión semanal.">
 <meta property="og:title" content="<?= $name ?>"><meta property="og:description" content="Seis semanas. Cada serie cuenta.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0B0C'/%3E%3Cg fill='%23E3AE2B'%3E%3Crect x='3' y='11' width='3' height='10' rx='1'/%3E%3Crect x='7' y='8' width='4' height='16' rx='1'/%3E%3Crect x='11' y='15' width='10' height='2'/%3E%3Crect x='21' y='8' width='4' height='16' rx='1'/%3E%3Crect x='26' y='11' width='3' height='10' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23191C1F%27/%3E%3Crect x=%274%27 y=%275%27 width=%275%27 height=%2722%27 rx=%271%27 fill=%27%23E5483D%27/%3E%3Crect x=%2710.5%27 y=%278%27 width=%275%27 height=%2716%27 rx=%271%27 fill=%27%234A86E8%27/%3E%3Crect x=%2717%27 y=%2711%27 width=%275%27 height=%2710%27 rx=%271%27 fill=%27%23F0BE2E%27/%3E%3Crect x=%2723.5%27 y=%2713%27 width=%275%27 height=%276%27 rx=%271%27 fill=%27%2333A86A%27/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#191C1F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RIR">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<script>try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=9">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=10">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
-    <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>"><svg width="30" height="22" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="4" height="10" rx="1"/><rect x="5" y="2" width="4" height="18" rx="1"/><rect x="9" y="10" width="12" height="2"/><rect x="21" y="2" width="4" height="18" rx="1"/><rect x="26" y="6" width="4" height="10" rx="1"/></svg><span>RIR<b>·</b>HIPERTROFIA</span></a>
+    <a class="brand" href="<?= $user ? 'app.php' : 'index.php' ?>" aria-label="RIR, inicio"><svg class="plates" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="0" y="0" width="6" height="22" rx="1.5" fill="var(--p0)"/><rect x="8" y="2" width="6" height="18" rx="1.5" fill="var(--p1)"/><rect x="16" y="4" width="6" height="14" rx="1.5" fill="var(--p2)"/><rect x="24" y="6" width="6" height="10" rx="1.5" fill="var(--p3)"/></svg>RIR</a>
     <ul>
       <?php foreach ($links as $href => $label): ?>
         <li><a href="<?= e($href) ?>"><?= e($label) ?></a></li>
       <?php endforeach; ?>
       <?php if ($user): ?>
-        <li><a href="app.php">Mi plan</a></li>
-        <li><a href="app.php#perfil">Cuestionario</a></li><li><a href="generador.php">Coach IA</a></li>
+        <?php if (!$links): ?><li><a href="app.php">Mi plan</a></li><?php endif; ?>
+        <li><a href="generador.php">Coach IA</a></li>
         <li><a href="cuenta.php">Cuenta</a></li>
         <li><a href="salir.php">Salir</a></li>
       <?php else: ?>
@@ -42,6 +43,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
         <li><a class="cta-link" href="registro.php">Crear cuenta</a></li>
       <?php endif; ?>
     </ul>
+    <button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar a tema claro">Claro</button>
   </div>
 </nav>
 <?php
@@ -50,6 +52,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 function page_end(): void {
     ?>
 <footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#E3E6E4':'#191C1F';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();</script>
 </body>
 </html>
 <?php
@@ -67,7 +70,7 @@ function render_rutina(array $r): void {
       <div class="panel gday">
         <h3>Día <?= $i + 1 ?> · <?= e($d['nombre'] ?? '') ?></h3>
         <div class="tbl"><table>
-          <tr><th>#</th><th>EJERCICIO</th><th>MÚSCULO</th><th>SERIES×REPS</th><th>RIR</th><th>TEMPO</th><th>DESCANSO</th></tr>
+          <tr><th>#</th><th>Ejercicio</th><th>Músculo</th><th>Series × reps</th><th>RIR</th><th>Tempo</th><th>Descanso</th></tr>
           <?php foreach (($d['ejercicios'] ?? []) as $k => $x): ?>
             <tr>
               <td class="num"><?= $k + 1 ?></td>
@@ -80,7 +83,7 @@ function render_rutina(array $r): void {
             </tr>
           <?php endforeach; ?>
         </table></div>
-        <?php if (!empty($d['finisher'])): ?><div class="fin" style="margin-top:12px"><b>FINISHER</b><?= e($d['finisher']) ?></div><?php endif; ?>
+        <?php if (!empty($d['finisher'])): ?><div class="fin" style="margin-top:12px"><b>Finisher</b><?= e($d['finisher']) ?></div><?php endif; ?>
       </div>
     <?php endforeach; ?>
     <?php if (!empty($r['notas'])): ?>
@@ -96,13 +99,12 @@ function auth_open(string $eyebrow, string $titulo, string $sub): void {
     ?>
 <main class="auth2">
   <aside class="auth-brand" aria-hidden="true">
-    <div class="ghost">RIR</div>
+    <div class="ab-plates"><i style="background:var(--p0);height:100%"></i><i style="background:var(--p1);height:86%"></i><i style="background:var(--p2);height:72%"></i><i style="background:var(--p3);height:58%"></i><i style="background:var(--p4);height:44%"></i></div>
     <div class="ab-body">
-      <div class="eyebrow">6 semanas · método</div>
-      <h2>Cada serie<br><span>cuenta.</span></h2>
+      <h2>Anota cada serie.<span>Supera la semana anterior.</span></h2>
       <ul>
         <li>Calentamiento antes de cada día</li>
-        <li>Progresión semanal: reps, series y variantes</li>
+        <li>Progresión semanal de reps, series y variantes</li>
         <li>Tu registro guardado en tu cuenta</li>
       </ul>
     </div>
