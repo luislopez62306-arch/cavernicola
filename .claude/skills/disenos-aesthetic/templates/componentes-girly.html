@@ -1,0 +1,142 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&family=Pinyon+Script&family=Caveat:wght@500&family=Courier+Prime:wght@700&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#ddd}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:#F6D6DC;font-family:'DM Sans',sans-serif;color:#5A3A33}
+/* textura de papel sutil, ponla encima de todo con pointer-events:none */
+.ruido{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none}
+
+/* 1. MOÑO DE SATÍN (SVG). Uso: acento principal sobre el borde de una foto o tarjeta. Cambia --c1/--c2 para color. */
+.mono{position:absolute;filter:drop-shadow(0 10px 14px rgba(90,58,51,.25))}
+
+/* 2. STICKER CEREZA (SVG). Uso: pastelería, precio, esquina de ticket. Máx. 1–2 por pieza. */
+.cereza{position:absolute;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}
+
+/* 3. CINTA DE PERLAS. Uso: separador bajo titulares o al pie de invitaciones. */
+.perlas{position:absolute;height:26px;background:radial-gradient(circle at 35% 35%,#fff 0 3px,#F3ECE6 5px,#D9CFC6 12px,transparent 13px) 0 0/28px 26px repeat-x}
+
+/* 4. NOTA DE PAPEL RASGADO. Uso: tip o frase a mano (Caveat). */
+.rasgada{position:absolute;background:#FFFDF8;padding:40px 50px;font-family:'Caveat';font-size:52px;line-height:1.1;
+clip-path:polygon(0 4%,6% 0,13% 3%,21% 1%,30% 4%,38% 0,47% 3%,55% 1%,64% 4%,72% 0,81% 3%,90% 1%,100% 3%,100% 96%,93% 100%,85% 97%,76% 100%,67% 96%,58% 99%,49% 96%,40% 100%,31% 97%,22% 100%,13% 96%,5% 99%,0 96%);
+filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
+.washi{position:absolute;width:190px;height:46px;background:repeating-linear-gradient(45deg,rgba(242,167,184,.85) 0 10px,rgba(255,255,255,.85) 10px 20px);opacity:.9}
+
+/* 5. MARCO FESTÓN (scallop). Uso: invitaciones, menú. El borde se hace con máscara radial. */
+.feston{position:absolute;--f:#FBF5EC;background:
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 0 0/44px 44px repeat-x,
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 0 100%/44px 44px repeat-x,
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 0 0/44px 44px repeat-y,
+radial-gradient(circle at 22px 22px,var(--f) 21px,transparent 22px) 100% 0/44px 44px repeat-y,
+linear-gradient(var(--f),var(--f)) center/calc(100% - 44px) calc(100% - 44px) no-repeat;filter:drop-shadow(0 10px 16px rgba(90,58,51,.15))}
+/* ancho/alto en múltiplos de 44px para que el festón cierre parejo */
+.feston .in{position:absolute;inset:44px;border:1.5px solid rgba(90,58,51,.45);border-radius:6px}
+
+/* 6. TICKET. Uso: reserva/precio. Perforaciones con mask, línea punteada al 70%. */
+.ticket{position:absolute;background:#FFFDF8;font-family:'Courier Prime';display:flex;
+-webkit-mask:radial-gradient(circle 26px at 70% 0,transparent 25px,#000 26px) top/100% 51% no-repeat,radial-gradient(circle 26px at 70% 100%,transparent 25px,#000 26px) bottom/100% 51% no-repeat}
+.ticket .a{flex:0 0 70%;padding:44px 48px;border-right:3px dashed #E2B6C0}
+.ticket .b{flex:1;display:grid;place-items:center;font-size:30px;writing-mode:vertical-rl;letter-spacing:.2em;color:#B3123A}
+.ticket small{display:block;font-size:20px;letter-spacing:.2em;color:#B08A90}
+.ticket b{display:block;font-size:34px;margin-bottom:18px}
+.sombra{filter:drop-shadow(0 12px 18px rgba(90,58,51,.18))}
+
+/* 7. BURBUJAS iMESSAGE. Uso: testimonios/FAQ. .yo = azul a la derecha, .ella = gris a la izquierda. */
+.chat{position:absolute;display:flex;flex-direction:column;gap:14px;font-family:-apple-system,'DM Sans';font-size:32px}
+.msg{max-width:620px;padding:18px 28px;border-radius:40px;position:relative;line-height:1.25}
+.ella{background:#E9E9EB;color:#111;align-self:flex-start;border-bottom-left-radius:10px}
+.yo{background:#0A84FF;color:#fff;align-self:flex-end;border-bottom-right-radius:10px}
+.tapback{position:absolute;top:-26px;right:-14px;width:52px;height:52px;border-radius:50%;background:#E9E9EB;border:4px solid #FBF5EC;display:grid;place-items:center;font-size:26px;color:#FF2D55}
+
+/* 8. SELLO DE CERA. Uso: sobres, save the date. Borde irregular + relieve. */
+.cera{position:absolute;border-radius:47% 53% 50% 50%/52% 48% 52% 48%;background:radial-gradient(circle at 38% 32%,#E0475F,#B3123A 45%,#7E0B28 80%);
+box-shadow:inset 0 -6px 10px rgba(0,0,0,.35),inset 0 6px 8px rgba(255,255,255,.25),0 8px 14px rgba(0,0,0,.25);display:grid;place-items:center}
+.cera span{width:68%;height:68%;border-radius:50%;box-shadow:inset 0 3px 6px rgba(0,0,0,.4),inset 0 -2px 3px rgba(255,255,255,.3);display:grid;place-items:center;font-family:'Pinyon Script';font-size:64px;color:#9E0F32;text-shadow:0 1px 0 rgba(255,255,255,.35),0 -1px 0 rgba(0,0,0,.4)}
+
+/* 9. ETIQUETA COLGANTE. Uso: nombre de paquete sobre foto. Hilo con sombra + ojal. */
+.colg{position:absolute;transform-origin:50% 0}
+.colg .hilo{width:3px;height:220px;margin:0 auto;background:#C9A9A0;box-shadow:4px 4px 4px rgba(0,0,0,.15)}
+.colg .tag{width:300px;height:420px;background:#FFFDF8;clip-path:polygon(22% 0,78% 0,100% 16%,100% 100%,0 100%,0 16%);position:relative;padding:110px 30px 30px;text-align:center;filter:drop-shadow(0 8px 10px rgba(0,0,0,.2))}
+.colg .ojal{position:absolute;top:26px;left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:#F6D6DC;box-shadow:0 0 0 7px #E9C8A8}
+
+/* 10. RECORTE TIPO STICKER (foto con borde blanco). Uso: collages. */
+.recorte{position:absolute;border:12px solid #fff;box-shadow:0 10px 20px rgba(0,0,0,.18);background-size:cover}
+
+.t-script{font-family:'Pinyon Script'}
+.t-play{font-family:'Playfair Display';font-style:italic}
+</style></head><body>
+
+<!-- Defs SVG reutilizables -->
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="sat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B9C7"/><stop offset=".45" stop-color="#E88AA0"/><stop offset=".55" stop-color="#F4AFC0"/><stop offset="1" stop-color="#C9647D"/></linearGradient>
+<linearGradient id="satR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0475F"/><stop offset=".5" stop-color="#B3123A"/><stop offset="1" stop-color="#7E0B28"/></linearGradient>
+<radialGradient id="cer" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#FF8A9B"/><stop offset=".35" stop-color="#D21E43"/><stop offset="1" stop-color="#7A0A22"/></radialGradient>
+<symbol id="mono" viewBox="0 0 400 300">
+ <!-- colas -->
+ <path d="M185 140 C170 200 140 250 105 292 L150 280 L165 298 C190 245 200 190 200 150Z" fill="url(#sat)"/>
+ <path d="M215 140 C230 200 262 252 300 292 L255 280 L240 298 C212 245 200 190 200 150Z" fill="url(#sat)"/>
+ <!-- lazos -->
+ <path d="M196 128 C150 60 70 30 30 70 C0 105 20 175 60 185 C110 195 170 160 196 140Z" fill="url(#sat)"/>
+ <path d="M204 128 C250 60 330 30 370 70 C400 105 380 175 340 185 C290 195 230 160 204 140Z" fill="url(#sat)"/>
+ <!-- pliegues -->
+ <path d="M190 132 C140 100 90 80 50 95" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M210 132 C260 100 310 80 350 95" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M192 140 C150 150 100 165 70 168" stroke="#A64A62" stroke-opacity=".35" stroke-width="4" fill="none"/>
+ <path d="M208 140 C250 150 300 165 330 168" stroke="#A64A62" stroke-opacity=".35" stroke-width="4" fill="none"/>
+ <!-- nudo -->
+ <rect x="176" y="112" width="48" height="54" rx="16" fill="url(#sat)" stroke="#B85570" stroke-opacity=".35" stroke-width="2"/>
+ <path d="M186 122 Q200 117 214 122" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="cereza" viewBox="0 0 200 200">
+ <path d="M70 120 C80 70 110 40 140 20 M140 20 C135 60 140 95 140 125" stroke="#5E7B3A" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M140 20 C160 5 190 15 192 30 C170 40 150 35 140 20Z" fill="#7FA14E"/>
+ <circle cx="70" cy="145" r="42" fill="url(#cer)"/><circle cx="140" cy="150" r="42" fill="url(#cer)"/>
+ <ellipse cx="56" cy="128" rx="11" ry="7" fill="#fff" opacity=".7" transform="rotate(-30 56 128)"/>
+ <ellipse cx="126" cy="133" rx="11" ry="7" fill="#fff" opacity=".7" transform="rotate(-30 126 133)"/>
+</symbol>
+</defs></svg>
+
+<!-- DEMO 1080×1350 -->
+<div class="s">
+ <div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,#F6D6DC 0 44px,#FBE6EA 44px 88px)"></div>
+
+ <!-- tarjeta festón con título -->
+ <div class="feston" style="left:90px;top:120px;width:616px;height:616px;transform:rotate(-2deg)"><div class="in"></div>
+  <div style="position:absolute;top:200px;width:100%;text-align:center">
+   <div class="t-script" style="font-size:120px;line-height:1;color:#B3123A">Picnic</div>
+   <div class="t-play" style="font-size:46px;margin-top:6px">de temporada</div>
+   <div style="font-size:20px;letter-spacing:.3em;margin-top:26px">DICIEMBRE · 2026</div>
+  </div>
+  <div class="perlas" style="left:120px;width:380px;bottom:110px"></div>
+ </div>
+ <svg class="mono" style="left:250px;top:50px;width:300px;height:225px;transform:rotate(-5deg)"><use href="#mono"/></svg>
+
+ <!-- recortes -->
+ <div class="recorte" style="left:700px;top:90px;width:320px;height:400px;transform:rotate(5deg);background:linear-gradient(160deg,#F7E7B4,#E8B7A6 60%,#A9B89A)"></div>
+ <div class="washi" style="left:770px;top:70px;transform:rotate(-6deg)"></div>
+ <div class="cera" style="left:880px;top:430px;width:150px;height:150px"><span>A</span></div>
+
+ <!-- ticket -->
+ <div class="sombra" style="position:absolute;left:70px;top:790px;transform:rotate(1.5deg)">
+  <div class="ticket" style="position:relative;width:640px;height:270px">
+   <div class="a"><small>FECHA</small><b>Sáb 20 dic</b><small>PERSONAS · DESDE</small><b>2–8 · $2,490</b></div>
+   <div class="b">RESERVA</div>
+  </div>
+ </div>
+ <svg class="cereza" style="left:600px;top:1010px;width:140px;height:140px"><use href="#cereza"/></svg>
+
+ <!-- nota rasgada -->
+ <div class="rasgada" style="left:90px;top:1110px;width:500px;font-size:46px;transform:rotate(-2deg)">trae a tu bestie,<br>nosotras ponemos todo ♡</div>
+
+ <!-- chat -->
+ <div class="chat" style="left:640px;top:700px;width:400px">
+  <div class="msg ella">¿Tienen fecha el 20?</div>
+  <div class="msg yo">¡Sí! Te aparto ✨<div class="tapback">♥</div></div>
+ </div>
+
+ <!-- etiqueta colgante -->
+ <div class="colg" style="left:760px;top:840px;transform:rotate(-5deg) scale(.9)"><div class="hilo" style="height:60px"></div>
+  <div class="tag"><div class="ojal"></div><div class="t-script" style="font-size:58px;color:#B3123A;line-height:1">Rosé</div><div style="font-size:18px;letter-spacing:.2em;margin-top:14px">PAQUETE<br>PARA 4</div></div></div>
+ <div class="ruido"></div>
+</div>
+</body></html>
