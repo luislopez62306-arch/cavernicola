@@ -1,0 +1,8 @@
+# Ficha de estilo: @elpicnicdefrancia (1,984 seguidores)
+Bio: "Renta de Picnic 🧺 / Table Styling 🥂 / 📍Los Mochis, Sin / Cotizaciones por Whatsapp 📲 6683771781". Logo: sello circular rosa con sombrilla, canasta y baguette (fotos/logo.jpg, real).
+
+**Tipografías (Google Fonts):** script de lujo fino (Pinyon Script / Great Vibes) para títulos ("Be My Girlfriend", "Save the Date", inicial gigante en "Birthday"); Poppins 600 (pills y burbujas); Bodoni Moda condensada en MAYÚSCULAS con inicial script ("HAZ ESPECIAL SU CUMPLEAÑOS"); etiqueta gris en Poppins 600 con tracking .34em; "a princess?" en sans sobre cinta rosa.
+**Paleta:** rosa chicle suave #E8789B / #F7C9D6, crema #FBF7F1, beige #E5DACC, gris taupe #B7AA9E, mantequilla #FFF1BF (burbujas), blanco, texto marrón rosado #A88472.
+**Elementos:** pills blancas estilo iOS con logo circular; burbujas de chat amarillo mantequilla ("She said yes"); polaroids rotadas con sombra; estampillas con borde perforado sobre rayas de toldo crema/beige; dibujos de línea rosa (pastel con moño); estrellitas rosas; emojis 🩷💍🤍🥂🧺; fotos reales con toldo de flecos blanco, mesa baja, cojines, flores y vajilla rosa.
+**Tono:** romántico, "girly", mezcla inglés/español (títulos en inglés: Be My Bridesmaid?, Birthday Table, Save the Date), 2–6 palabras por pieza. Captions en español cálido con emojis 🎀✨🌷, lista de servicios con emojis y "Envíanos mensaje".
+**Portadas/stories:** foto a sangre completa (a veces con blur) + título script o pills; sin marco ni numeración. Sus reels/destacadas NO son accesibles sin login (solo se ve el muro de login), así que se tomó como referencia el grid de posts/stories.
