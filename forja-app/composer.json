@@ -1,0 +1,8 @@
+{
+    "name": "forja/hipertrofia",
+    "description": "App de rutinas de hipertrofia",
+    "require": {
+        "php": ">=8.1",
+        "anthropic-ai/sdk": "^1.0"
+    }
+}

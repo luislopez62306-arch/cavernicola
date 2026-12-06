@@ -1,0 +1,17 @@
+{
+  "name": "RIR Hipertrofia",
+  "short_name": "RIR",
+  "description": "Rutinas de hipertrofia de 6 semanas con registro de series y temporizador de descanso.",
+  "lang": "es",
+  "start_url": "app.php",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#191C1F",
+  "theme_color": "#191C1F",
+  "icons": [
+    {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
