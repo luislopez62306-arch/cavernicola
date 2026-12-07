@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Jost:wght@400;500;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}body{display:flex;gap:40px;width:max-content}
+.s{width:1080px;height:1080px;position:relative;overflow:hidden;background:#0d0a09;color:#f3ead8}
+.a{position:absolute}
+.bg{inset:0;background:radial-gradient(ellipse 60% 55% at 50% 52%,#4a1d26 0%,#24100f 45%,#0d0a09 80%)}
+.rays{inset:0;background:repeating-conic-gradient(from 0deg at 50% 56%,rgba(214,182,120,.07) 0 1.5deg,transparent 1.5deg 7deg);mask:radial-gradient(circle at 50% 56%,#000 20%,transparent 62%);-webkit-mask:radial-gradient(circle at 50% 56%,#000 20%,transparent 62%)}
+.frame{inset:28px;border:1.5px solid #b8935a}.frame2{inset:38px;border:1px solid rgba(184,147,90,.45)}
+.corner{width:60px;height:60px;border:2px solid #d8bd85}
+.arch{left:290px;top:210px;width:500px;height:730px;border:2px solid #c9a96a;border-bottom:0;border-radius:250px 250px 0 0}
+.arch2{left:305px;top:225px;width:470px;height:715px;border:1px solid rgba(201,169,106,.45);border-bottom:0;border-radius:235px 235px 0 0}
+.ph{border-radius:52px;background:linear-gradient(145deg,#2a2622,#050404 40%);padding:10px;box-shadow:0 60px 90px -25px #000,0 0 0 2px #4a3d2b,inset 0 0 0 1px #6b5a40}
+.sc{width:100%;height:100%;border-radius:43px;background-size:cover;background-position:center 26px;background-repeat:no-repeat;background-color:#f1dfe2;position:relative;overflow:hidden}
+.sc:after{content:'';position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.22),transparent 32%)}
+.isl{position:absolute;left:50%;top:11px;width:86px;height:25px;border-radius:18px;background:#000;transform:translateX(-50%);z-index:2}
+.chip{background:rgba(255,250,243,.96);color:#2a1d18;border-radius:22px;padding:14px 20px;font:500 22px Jost;display:flex;gap:12px;align-items:center;box-shadow:0 18px 30px -12px rgba(0,0,0,.7);white-space:nowrap}
+.chip i{font-style:normal;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px}
+.chip small{display:block;font:500 14px Jost;color:#8a7a6c;letter-spacing:.04em}
+.badge{width:250px;height:250px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbe6ad,#d4ad62 45%,#9c7638 80%);box-shadow:0 25px 40px -12px #000,inset 0 0 0 6px rgba(255,255,255,.15),inset 0 0 0 9px rgba(120,85,35,.5);color:#2a1a0e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.gold{background:linear-gradient(100deg,#b08a4a,#f3dc9e 30%,#c49b55 55%,#f6e3ad 75%,#a8823f);-webkit-background-clip:text;color:transparent}
+.t{font-family:'Instrument Serif';letter-spacing:-.02em;line-height:.95}
+.k{font:500 19px Jost;letter-spacing:.42em;color:#c9a96a}
+.bar{left:28px;right:28px;bottom:28px;height:118px;background:linear-gradient(180deg,#14100d,#0b0908);border-top:1.5px solid #b8935a;display:flex;align-items:center;justify-content:space-between;padding:0 62px}
+.btn{font:700 24px Jost;letter-spacing:.1em;background:linear-gradient(100deg,#b28a45,#f6e2a8,#b28a45);color:#1a120c;padding:18px 34px;border-radius:99px;white-space:nowrap}
+.grain{inset:0;opacity:.07;mix-blend-mode:screen;pointer-events:none}
+.co{font:500 25px/1.15 Jost;color:#f3ead8}.co small{display:block;font:400 18px Jost;color:#bfae92;margin-top:4px}
+.dot{width:14px;height:14px;border-radius:50%;background:#d8bd85;box-shadow:0 0 0 6px rgba(216,189,133,.25)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3"/></filter></svg>
+
+<!-- 1 PRINCIPAL -->
+<div class="s"><div class="a bg"></div><div class="a rays"></div><div class="a frame"></div><div class="a frame2"></div>
+ <div class="a k" style="left:0;right:0;top:70px;text-align:center">LOS MOCHIS · SINALOA</div>
+ <div class="a t" style="left:0;right:0;top:104px;text-align:center;font-size:86px"><span class="gold">Invitaciones digitales</span></div>
+ <div class="a arch"></div><div class="a arch2"></div>
+ <div class="a ph" style="left:385px;top:280px;width:310px;height:640px"><div class="sc" style="background-image:url(lilia.jpg)"><div class="isl"></div></div></div>
+ <img class="a" src="sello-colibri.png" style="left:600px;top:760px;width:150px;transform:rotate(14deg);filter:drop-shadow(0 14px 14px #000)">
+ <div class="a chip" style="left:80px;top:330px;transform:rotate(-3deg)"><i style="background:#f6dbe3">🎵</i><div>Con tu canción<small>suena al abrirla</small></div></div>
+ <div class="a chip" style="left:96px;top:520px;transform:rotate(2deg)"><i style="background:#fff1bf">⏳</i><div>Cuenta regresiva<small>en vivo</small></div></div>
+ <div class="a chip" style="left:70px;top:700px;transform:rotate(-2deg)"><i style="background:#dff3e4">✅</i><div>Confirman por WhatsApp<small>en un toque</small></div></div>
+ <div class="a badge" style="left:760px;top:300px;transform:rotate(8deg)"><div style="font:600 18px Jost;letter-spacing:.3em">DESDE</div><div class="t" style="font-size:96px;letter-spacing:-.04em">$1,000</div><div style="font:600 15px Jost;letter-spacing:.18em">UN SOLO PAGO</div></div>
+ <div class="a chip" style="left:770px;top:600px;transform:rotate(3deg)"><i style="background:#e9e1f7">👥</i><div>Invitados<small>ilimitados</small></div></div>
+ <div class="a bar"><div><div style="font:500 17px Jost;letter-spacing:.34em;color:#c9a96a">XV AÑOS · BODAS · BAUTIZOS</div><img src="logo-dorado.png" style="height:44px;margin-top:8px"></div><div class="btn">📲 668 358 6262</div></div>
+ <svg class="a grain" width="1080" height="1080"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+
+<!-- 2 DISEÑOS -->
+<div class="s"><div class="a bg"></div><div class="a rays"></div><div class="a frame"></div><div class="a frame2"></div>
+ <div class="a k" style="left:0;right:0;top:70px;text-align:center">DISEÑOS A TU MEDIDA</div>
+ <div class="a t" style="left:0;right:0;top:100px;text-align:center;font-size:92px">elige tu <i class="gold">estilo</i></div>
+ <div class="a ph" style="left:60px;top:330px;width:250px;height:520px;transform:rotate(-12deg)"><div class="sc" style="background-image:url(boda.png)"><div class="isl"></div></div></div>
+ <div class="a ph" style="left:770px;top:330px;width:250px;height:520px;transform:rotate(12deg)"><div class="sc" style="background-image:url(posada.jpg)"><div class="isl"></div></div></div>
+ <div class="a ph" style="left:250px;top:270px;width:270px;height:570px;transform:rotate(-5deg);z-index:2"><div class="sc" style="background-image:url(danna.jpg)"><div class="isl"></div></div></div>
+ <div class="a ph" style="left:560px;top:270px;width:270px;height:570px;transform:rotate(5deg);z-index:2"><div class="sc" style="background-image:url(lilia.jpg)"><div class="isl"></div></div></div>
+ <div class="a" style="left:0;right:0;top:850px;display:flex;justify-content:center;gap:14px;z-index:3">
+  <div class="chip" style="padding:12px 22px">Boda 💍</div><div class="chip" style="padding:12px 22px">XV años 👑</div><div class="chip" style="padding:12px 22px">Posada 🎄</div></div>
+ <div class="a bar"><div class="t" style="font-size:40px;font-style:italic;color:#e6d3a8">con tus fotos, tu música y tu nombre</div><div class="btn">COTIZA</div></div>
+ <svg class="a grain" width="1080" height="1080"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+
+<!-- 3 QUÉ INCLUYE (callouts) -->
+<div class="s"><div class="a bg"></div><div class="a rays"></div><div class="a frame"></div><div class="a frame2"></div>
+ <div class="a k" style="left:0;right:0;top:70px;text-align:center">TODO EN UN SOLO LINK</div>
+ <div class="a t" style="left:0;right:0;top:100px;text-align:center;font-size:92px">qué <i class="gold">incluye</i></div>
+ <div class="a ph" style="left:395px;top:240px;width:290px;height:610px"><div class="sc" style="background-image:url(boda.png)"><div class="isl"></div></div></div>
+ <svg class="a" style="left:0;top:0" width="1080" height="1080"><g stroke="#c9a96a" stroke-width="1.6" fill="none"><path d="M330 330 H400"/><path d="M330 540 H400"/><path d="M330 750 H400"/><path d="M750 330 H680"/><path d="M750 540 H680"/><path d="M750 750 H680"/></g></svg>
+ <div class="a" style="left:80px;top:300px;width:250px;text-align:right"><div class="co">Sobre con sello<small>se abre al tocarlo</small></div></div>
+ <div class="a" style="left:80px;top:510px;width:250px;text-align:right"><div class="co">Tu canción<small>de fondo</small></div></div>
+ <div class="a" style="left:80px;top:720px;width:250px;text-align:right"><div class="co">Cuenta regresiva<small>en vivo</small></div></div>
+ <div class="a" style="left:750px;top:300px;width:260px"><div class="co">Mapa<small>llegan con un toque</small></div></div>
+ <div class="a" style="left:750px;top:510px;width:260px"><div class="co">Pase con nombre<small>para cada familia</small></div></div>
+ <div class="a" style="left:750px;top:720px;width:260px"><div class="co">Confirmación<small>directo a tu WhatsApp</small></div></div>
+ <div class="a dot" style="left:393px;top:323px"></div><div class="a dot" style="left:393px;top:533px"></div><div class="a dot" style="left:393px;top:743px"></div>
+ <div class="a dot" style="left:673px;top:323px"></div><div class="a dot" style="left:673px;top:533px"></div><div class="a dot" style="left:673px;top:743px"></div>
+ <div class="a bar"><div><div style="font:500 17px Jost;letter-spacing:.34em;color:#c9a96a">DESDE $1,000 · INVITADOS ILIMITADOS</div><img src="logo-dorado.png" style="height:44px;margin-top:8px"></div><div class="btn">📲 668 358 6262</div></div>
+ <svg class="a grain" width="1080" height="1080"><rect width="100%" height="100%" filter="url(#n)"/></svg></div>
+</body></html>
