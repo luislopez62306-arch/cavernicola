@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Jost:wght@400;500;600;700&family=Pinyon+Script&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+.s{width:1080px;height:1080px;position:relative;overflow:hidden;background:#1a0b0e;color:#f3ead8}
+.a{position:absolute}
+.bg{inset:0;background:radial-gradient(ellipse 70% 60% at 45% 40%,#6a2433 0%,#3a1219 50%,#16080b 100%)}
+.velvet{inset:0;opacity:.22;mix-blend-mode:overlay}
+.vig{inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+.foil{background:linear-gradient(105deg,#9c7638 0%,#f6e2a8 18%,#b88f4c 34%,#fff1c4 47%,#a8823f 60%,#e9cf90 78%,#8f6c31 100%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(60,20,20,.6))}
+.ph{border-radius:50px;background:linear-gradient(145deg,#3a332b,#050404 38%);padding:10px;box-shadow:-20px 40px 60px -20px rgba(0,0,0,.8),0 0 0 2px #5a4a33}
+.sc{width:100%;height:100%;border-radius:41px;background:#6b1b25 url(boda.png) center 26px/cover no-repeat;position:relative;overflow:hidden}
+.sc:after{content:'';position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.24),transparent 30%)}
+.isl{position:absolute;left:50%;top:11px;width:84px;height:24px;border-radius:18px;background:#000;transform:translateX(-50%);z-index:2}
+.env-back{background:linear-gradient(170deg,#4d1520,#2e0b12);box-shadow:0 40px 60px -20px rgba(0,0,0,.9)}
+.env-front{background:linear-gradient(175deg,#6e2232,#47121d);clip-path:polygon(0 18%,50% 62%,100% 18%,100% 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.env-edge{clip-path:polygon(0 18%,50% 62%,100% 18%,100% 19.2%,50% 63.4%,0 19.2%);background:#2a0a10}
+.tag{width:240px;height:340px;background:#fbf5ea;clip-path:polygon(24% 0,76% 0,100% 15%,100% 100%,0 100%,0 15%);padding:80px 14px 0;text-align:center;color:#3b1520}
+.ojal{position:absolute;top:22px;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#1a0b0e;box-shadow:0 0 0 5px #d8bd85}
+.ticket{background:#fbf5ea;color:#3b1520;padding:28px 34px;border-radius:6px;box-shadow:0 24px 34px -14px rgba(0,0,0,.8)}
+.ticket div{font:400 28px/1 'Instrument Serif';padding:12px 0;border-bottom:1px dashed #d6c3a5;display:flex;gap:14px;align-items:center}
+.ticket div:last-child{border:0}
+.ck{width:32px;height:32px;border-radius:50%;background:#7a2230;color:#f6e2a8;font:700 22px Jost;display:grid;place-items:center}
+.btn{font:700 24px Jost;letter-spacing:.08em;background:linear-gradient(100deg,#b28a45,#f6e2a8 50%,#b28a45);color:#1a120c;padding:18px 32px;border-radius:99px;box-shadow:0 12px 26px -10px rgba(0,0,0,.8)}
+.grain{inset:0;opacity:.09;mix-blend-mode:screen}
+</style></head><body style="margin:0">
+<div class="s" id="p">
+ <div class="a bg"></div>
+ <svg class="a velvet" width="1080" height="1080"><filter id="v"><feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .2 0 0 0 0 .25 0 0 0 1.2 -.2"/></filter><rect width="100%" height="100%" filter="url(#v)"/></svg>
+ <!-- listón de satín -->
+ <svg class="a" style="left:0;top:0" width="1080" height="1080"><defs><linearGradient id="sat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c79a55"/><stop offset=".35" stop-color="#f7e3ae"/><stop offset=".55" stop-color="#b48745"/><stop offset=".8" stop-color="#efd59a"/><stop offset="1" stop-color="#a07636"/></linearGradient></defs>
+  <path d="M760 -20 C820 200,900 330,1100 420 L1100 470 C880 380,790 240,722 -20Z" fill="url(#sat)" opacity=".9"/></svg>
+ <div class="a vig"></div>
+
+ <!-- título asimétrico -->
+ <div class="a" style="left:74px;top:60px">
+  <div class="foil" style="font:400 124px/1 'Pinyon Script';padding-right:24px">Invitaciones</div>
+  <div style="font:italic 400 64px/1 'Instrument Serif';color:#f3e3c4;margin:-10px 0 0 180px">digitales</div>
+ </div>
+ <div class="a" style="left:80px;top:250px;font:500 20px Jost;letter-spacing:.18em;color:#c9a96a">XV · BODAS · BAUTIZOS</div>
+
+ <!-- sobre + celular saliendo -->
+ <div class="a" style="left:300px;top:520px;width:600px;height:420px;transform:rotate(-4deg)">
+  <div class="a env-back" style="inset:0;border-radius:6px"></div>
+  <div class="a ph" style="left:160px;top:-290px;width:300px;height:620px;transform:rotate(5deg)"><div class="sc"><div class="isl"></div></div></div>
+  <div class="a env-front" style="inset:0;border-radius:6px"></div>
+  <div class="a env-edge" style="inset:0"></div>
+  <img class="a" src="sello-colibri.png" style="left:228px;top:170px;width:150px;filter:drop-shadow(0 10px 10px rgba(0,0,0,.6))">
+ </div>
+
+ <!-- etiqueta colgante de precio -->
+ <svg class="a" style="left:0;top:0" width="1080" height="1080"><path d="M672 300 C720 250,800 240,858 300" fill="none" stroke="#d8bd85" stroke-width="2.2"/></svg>
+ <div class="a" style="left:752px;top:300px;transform:rotate(9deg);transform-origin:50% 0;filter:drop-shadow(0 16px 18px rgba(0,0,0,.55))">
+  <div class="tag" style="position:relative"><div class="ojal"></div>
+   <div style="font:600 20px/1 Jost;letter-spacing:.3em;margin-bottom:10px">DESDE</div>
+   <div style="font:400 72px/1 'Instrument Serif';letter-spacing:-.03em;margin-top:14px">$1,000</div>
+   <div style="width:60px;height:1px;background:#c9a96a;margin:14px auto"></div>
+   <div style="font:600 19px/1.45 Jost;letter-spacing:.08em">UN SOLO PAGO<br>INVITADOS ILIMITADOS</div>
+  </div></div>
+
+ <!-- tarjetita de funciones -->
+ <div class="a ticket" style="left:58px;top:318px;width:380px;transform:rotate(-3deg)">
+  <div><span class="ck">✓</span>tu canción</div>
+  <div><span class="ck">✓</span>mapa del lugar</div>
+  <div><span class="ck">✓</span>confirman por WhatsApp</div>
+ </div>
+ <div class="a" style="left:90px;top:620px;font:600 40px/1.05 Caveat;color:#f3dfb8;transform:rotate(-5deg)">ya no se reparte,<br>se envía ✨</div>
+ <svg class="a" style="left:170px;top:705px" width="140" height="90"><path d="M10 10 C30 60,80 80,128 70" fill="none" stroke="#f3dfb8" stroke-width="3" stroke-linecap="round"/><path d="M112 58 L130 70 L112 82" fill="none" stroke="#f3dfb8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+ <!-- pie -->
+ <img class="a" src="logo-dorado.png" style="left:80px;top:990px;height:42px">
+ <div class="a btn" style="right:64px;top:966px">COTIZA · 668 358 6262</div>
+ <div class="a" style="left:80px;top:940px;font:500 22px Jost;letter-spacing:.24em;color:#a98b5e">Nº 027 · DISEÑO A TU MEDIDA</div>
+ <svg class="a grain" width="1080" height="1080"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+</div></body></html>
