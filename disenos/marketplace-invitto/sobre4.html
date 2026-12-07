@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Jost:wght@400;500;600;700&family=Pinyon+Script&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+.s{width:1080px;height:1080px;position:relative;overflow:hidden;background:#f3ebdf;color:#3b1520}
+.a{position:absolute}
+.paper{inset:0;background:radial-gradient(ellipse 75% 65% at 55% 45%,#fbf6ee 0%,#f1e7d8 60%,#e2d3bd 100%)}
+.fib{inset:0;opacity:.35;mix-blend-mode:multiply}
+.foil{background:linear-gradient(105deg,#8f6c31 0%,#d9b46c 20%,#9c7638 38%,#e8c987 52%,#8a672c 68%,#c9a35c 85%,#7d5d25 100%);-webkit-background-clip:text;color:transparent}
+.ph{border-radius:50px;background:linear-gradient(145deg,#3a332b,#050404 38%);padding:10px;box-shadow:-24px 44px 60px -22px rgba(60,25,20,.55),0 0 0 2px #5a4a33}
+.sc{width:100%;height:100%;border-radius:41px;background:#7a1416 url(anahi.jpg) center 8%/cover no-repeat;position:relative;overflow:hidden}
+.sc:after{content:'';position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.22),transparent 30%)}
+.isl{position:absolute;left:50%;top:11px;width:84px;height:24px;border-radius:18px;background:#000;transform:translateX(-50%);z-index:2}
+.env-back{background:linear-gradient(170deg,#e9dcc6,#cdb995);box-shadow:0 46px 60px -24px rgba(60,20,20,.6)}
+.flap{background:linear-gradient(180deg,#efe3cc,#cdb68e);clip-path:polygon(0 100%,50% 0,100% 100%)}
+.liner{background:radial-gradient(circle at 30% 30%,#d8bd85 0 2px,transparent 3px) 0 0/22px 22px,linear-gradient(160deg,#2a1a14,#120c09);clip-path:polygon(6% 100%,50% 9%,94% 100%)}
+.env-front{background:linear-gradient(175deg,#fbf4e6,#e3d2b2);box-shadow:inset 0 0 0 3px #d8bd85;clip-path:polygon(0 0,50% 48%,100% 0,100% 100%,0 100%)}
+.fold{clip-path:polygon(0 0,50% 48%,100% 0,100% 1.6%,50% 50%,0 1.6%);background:linear-gradient(90deg,#9c7638,#e8c987,#9c7638)}
+.tag{width:236px;height:330px;background:linear-gradient(170deg,#6e1d2b,#4a1019);clip-path:polygon(24% 0,76% 0,100% 15%,100% 100%,0 100%,0 15%);padding:86px 14px 0;text-align:center;color:#f3e3c4}
+.ojal{position:absolute;top:24px;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#f3ebdf;box-shadow:0 0 0 5px #d8bd85}
+.ticket{background:#fffdf8;color:#3b1520;padding:24px 30px;border-radius:4px;box-shadow:0 20px 30px -14px rgba(60,25,20,.45);border:1px solid #e6d6bd}
+.ticket div{font:400 30px/1 'Instrument Serif';padding:12px 0;border-bottom:1px dashed #d6c3a5;display:flex;gap:14px;align-items:center}
+.ticket div:last-child{border:0}
+.ck{width:32px;height:32px;border-radius:50%;background:#7a2230;color:#f6e2a8;font:700 20px Jost;display:grid;place-items:center}
+.washi{width:150px;height:40px;background:rgba(214,186,130,.65);clip-path:polygon(3% 0,97% 4%,100% 50%,96% 100%,2% 96%,0 50%)}
+.btn{font:700 24px Jost;letter-spacing:.08em;background:#5e1622;color:#f6e2a8;padding:19px 32px;border-radius:99px;box-shadow:0 12px 24px -10px rgba(60,20,20,.6)}
+.grain{inset:0;opacity:.12;mix-blend-mode:multiply}
+</style></head><body style="margin:0">
+<div class="s" id="p">
+ <div class="a paper"></div>
+ <svg class="a fib" width="1080" height="1080"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency=".02 .5" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>
+ <!-- ramita dorada decorativa -->
+ <svg class="a" style="right:40px;top:30px" width="260" height="200" viewBox="0 0 260 200"><g fill="none" stroke="#b8935a" stroke-width="1.6" stroke-linecap="round"><path d="M250 10 C190 40,140 90,60 170"/><path d="M200 42 c-10-22-4-34 10-38 M200 42 c22-8 34 0 36 12 M160 78 c-14-20-8-34 6-38 M160 78 c22-6 32 4 34 16 M118 118 c-14-18-10-32 4-36 M118 118 c20-4 30 6 30 18"/></g></svg>
+
+ <div class="a" style="left:74px;top:56px">
+  <div class="foil" style="font:400 128px/1 'Pinyon Script';padding-right:26px">Invitaciones</div>
+  <div style="font:italic 400 64px/1 'Instrument Serif';color:#5e1622;margin:-12px 0 0 190px">digitales</div>
+  <div style="font:500 20px Jost;letter-spacing:.2em;color:#9c7638;margin:24px 0 0 6px">XV · BODAS · BAUTIZOS</div>
+ </div>
+
+ <!-- sobre abierto + celular -->
+ <div class="a" style="left:300px;top:560px;width:580px;height:390px;transform:rotate(-4deg)">
+  <div class="a env-back" style="inset:0;border-radius:6px"></div>
+  <div class="a flap" style="left:0;right:0;top:-250px;height:252px"></div>
+  <div class="a liner" style="left:0;right:0;top:-236px;height:238px"></div>
+  <div class="a ph" style="left:150px;top:-300px;width:290px;height:610px;transform:rotate(5deg)"><div class="sc"><div class="isl"></div></div></div>
+  <div class="a env-front" style="inset:0;border-radius:6px"></div>
+  <div class="a fold" style="inset:0"></div>
+  <div class="a" style="inset:0;border-radius:6px;background:linear-gradient(90deg,rgba(120,90,50,.18),transparent 8%,transparent 92%,rgba(120,90,50,.18)),linear-gradient(0deg,rgba(120,90,50,.15),transparent 15%);pointer-events:none"></div>
+  <svg class="a" style="inset:0" width="580" height="390"><g stroke="#b8935a" stroke-width="1.4" fill="none" opacity=".8"><path d="M4 386 L250 205"/><path d="M576 386 L330 205"/></g><filter id="pp"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .25 0 0 0 .18 0"/></filter><rect width="580" height="390" filter="url(#pp)"/></svg>
+  <div class="a" style="left:16px;right:16px;bottom:14px;height:0;border-top:1.5px dashed rgba(156,118,56,.5)"></div>
+  <div class="a" style="right:34px;bottom:30px;font:italic 400 26px 'Instrument Serif';color:#8a672c;transform:rotate(0deg)">para ti, con amor</div>
+  <div class="a" style="left:222px;top:122px;width:140px;height:140px;border-radius:47% 53% 50% 50%/52% 48% 52% 48%;background:radial-gradient(circle at 35% 30%,#f6e2a8,#c9a35c 45%,#7d5d25 100%);box-shadow:0 12px 16px -4px rgba(60,30,10,.55),inset 0 0 0 10px rgba(125,93,37,.35);display:grid;place-items:center"><div style="width:96px;height:96px;border-radius:50%;border:2px solid rgba(90,60,20,.5);display:grid;place-items:center;font:400 72px/1 'Pinyon Script';color:#6b4d1d;text-shadow:0 1px 0 #f6e2a8">I</div></div>
+ </div>
+
+ <!-- etiqueta colgante -->
+ <svg class="a" style="left:0;top:0" width="1080" height="1080"><path d="M690 360 C740 300,810 300,872 352" fill="none" stroke="#9c7638" stroke-width="2.2"/></svg>
+ <div class="a" style="left:756px;top:350px;transform:rotate(8deg);transform-origin:50% 0;filter:drop-shadow(0 16px 16px rgba(60,20,20,.45))">
+  <div class="tag" style="position:relative"><div class="ojal"></div>
+   <div style="font:600 20px/1 Jost;letter-spacing:.3em;color:#e6cc92">DESDE</div>
+   <div class="foil" style="font:400 74px/1 'Instrument Serif';letter-spacing:-.03em;margin-top:16px;background:linear-gradient(105deg,#c9a35c,#fff1c4 40%,#d9b46c 60%,#f6e2a8);-webkit-background-clip:text;background-clip:text">$1,000</div>
+   <div style="width:60px;height:1px;background:#d8bd85;margin:16px auto"></div>
+   <div style="font:600 19px/1.45 Jost;letter-spacing:.08em;color:#f3e3c4">UN SOLO PAGO<br>INVITADOS<br>ILIMITADOS</div>
+  </div></div>
+
+ <!-- tarjetita -->
+ <div class="a" style="left:58px;top:330px;transform:rotate(-3deg)">
+  <div class="a washi" style="left:110px;top:-18px;transform:rotate(4deg);z-index:2"></div>
+  <div class="ticket" style="width:380px">
+   <div><span class="ck">✓</span>tu canción</div>
+   <div><span class="ck">✓</span>mapa del lugar</div>
+   <div><span class="ck">✓</span>confirman por WhatsApp</div>
+  </div></div>
+ <div class="a" style="left:60px;top:640px;font:600 38px/1.05 Caveat;color:#7a2230;transform:rotate(-5deg)">ya no se<br>reparte,<br>se envía ✨</div>
+ <svg class="a" style="left:150px;top:780px" width="140" height="90"><path d="M10 10 C30 60,80 80,128 70" fill="none" stroke="#7a2230" stroke-width="3" stroke-linecap="round"/><path d="M112 58 L130 70 L112 82" fill="none" stroke="#7a2230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+ <div class="a" style="left:80px;top:922px;font:500 20px Jost;letter-spacing:.24em;color:#9c7638">Nº 032 · DISEÑO A TU MEDIDA</div>
+ <div class="a" style="left:64px;top:960px;padding:10px 26px 12px;background:#1a0f0c;border-radius:4px;box-shadow:0 10px 18px -8px rgba(40,20,10,.6),inset 0 0 0 1.5px #c9a96a;transform:rotate(-2deg)"><img src="logo-dorado.png" style="height:54px;display:block"></div>
+ <div class="a btn" style="right:64px;top:966px">COTIZA · 668 358 6262</div>
+ <svg class="a grain" width="1080" height="1080"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3"/><feColorMatrix values="0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .15 0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+</div></body></html>
