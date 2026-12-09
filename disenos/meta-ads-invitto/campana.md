@@ -69,3 +69,11 @@ Título para todos: **Invitaciones digitales desde $1,000** · Botón: **Enviar 
 | | | | | | |
 
 Con esta tabla sabrás tu **costo real por venta**: gasto total ÷ anticipos.
+
+## Anuncio 6 · Boda 2027 (lanzar en la semana 3, ~24 dic)
+- **Nombre:** `IMG-BODA-2027`
+- **Archivos:** `anuncio-boda2027-feed-4x5.png` + `anuncio-boda2027-stories-9x16.png`
+- **Título:** Tu boda 2027 empieza con la invitación
+- **Texto principal:** ¿Te comprometiste estas fiestas? 💍 Felicidades. Tu invitación de boda llega por WhatsApp a todos tus invitados, con confirmación de asistencia, tu canción y mapa. Desde $1,000, un solo pago, invitados ilimitados. Escríbenos y aparta tu fecha ✨
+- **Botón:** Enviar mensaje
+- Va en el mismo conjunto. Ese día apaga el anuncio de la posada.
