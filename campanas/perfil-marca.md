@@ -7,7 +7,7 @@ Actualizado: 2026-12-13
 - Costo por invitación: [SUPUESTO] $300 MXN (tiempo de diseño + hosting) — confirmar
 - Canal de cierre: WhatsApp ✅
 - País: México ✅
-- Presupuesto: $450 MXN/mes ✅ (recomendado: ráfagas de 10 días a $45/día) + $1,000 extra una vez al año (sugerido: enero)
+- Presupuesto: $70 MXN/día para esta campaña ✅ (antes $450/mes) (recomendado: ráfagas de 10 días a $45/día) + $1,000 extra una vez al año (sugerido: enero)
 - Capacidad de entrega: [PENDIENTE] invitaciones por semana y días de entrega
 
 ## Cliente ideal
