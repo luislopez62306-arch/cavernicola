@@ -3,11 +3,11 @@ Actualizado: 2026-12-13
 
 ## Negocio
 - Productos: invitaciones digitales interactivas (página web) para bodas y XV años
-- Precio: [SUPUESTO] $1,500 MXN paquete principal — confirmar
+- Paquetes: $1,000 / $1,500 / $2,000 MXN ✅ (nombres pendientes; sugerido Esencial / Completa / Premium)
 - Costo por invitación: [SUPUESTO] $300 MXN (tiempo de diseño + hosting) — confirmar
 - Canal de cierre: WhatsApp ✅
 - País: México ✅
-- Presupuesto típico: [SUPUESTO] $200 MXN/día — confirmar
+- Presupuesto: $450 MXN/mes ✅ (recomendado: ráfagas de 10 días a $45/día)
 - Capacidad de entrega: [PENDIENTE] invitaciones por semana y días de entrega
 
 ## Cliente ideal

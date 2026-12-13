@@ -28,3 +28,4 @@ Lee esto al inicio de cada campaña. Agrega entradas nuevas al final, nunca borr
 - Juez rechazó: copys genéricos tipo "modernas y elegantes" (fallan la prueba de fuego); carruseles de capturas planas para productos interactivos; "¿Te vas a casar?" (atributo personal); ahorros en % sin dato verificado.
 - Hipótesis: en productos digitales/interactivos, demostrar el producto funcionando en un celular dentro de los primeros 2 s es el gancho principal. Validar con métricas.
 - Búsqueda de novedades de Meta: solo blogs de agencias (Andromeda: amplio + variedad creativa + presupuesto consolidado); sin fuente oficial con fecha 2026.
+- Actualización: presupuesto real $450 MXN/mes. Con presupuestos muy bajos, recomendar ráfagas concentradas (p. ej. 10 días a 3× diario), máximo 2 anuncios, sin retargeting, y apoyarse en orgánico.

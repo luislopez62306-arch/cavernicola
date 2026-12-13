@@ -1,6 +1,26 @@
 # Campaña Meta Ads — Invitto (bodas y XV años)
 Fecha: 2026-12-13 · Canal de cierre: WhatsApp · País: México
 
+
+> ## ⚡ Actualización 2026-12-13 — datos reales
+> **Paquetes:** $1,000 · $1,500 · $2,000 MXN · **Inversión:** $450 MXN/mes (~$15/día) · Costo por invitación: $300 [supuesto, confirmar]
+>
+> | Paquete | CPA objetivo | Costo máx. por conversación (cierre 15%) |
+> |---|---|---|
+> | $1,000 | $490 | $73 |
+> | $1,500 | $840 | $126 |
+> | $2,000 | $1,190 | $178 |
+>
+> **Qué cambia con $450 al mes:**
+> 1. **Concentra el gasto en ráfagas:** en vez de $15 diarios durante 30 días, invierte **$45/día durante 10 días**. Meta aprende mejor con más datos juntos y tú ves resultados en 1 semana, no en 1 mes. Verifica en Ads Manager el presupuesto diario mínimo que te permite.
+> 2. **Solo 2 anuncios:** C1 (wow en el celular) y C3 (mamá de XV). Con este presupuesto, más anuncios reparten el dinero y ninguno aprende.
+> 3. **Sin retargeting por ahora.** Todo a público frío.
+> 4. **Expectativa realista [estimación sin datos de tu cuenta]:** entre ~5 y ~18 conversaciones al mes (si cada una cuesta entre $25 y $90) → ~1 a 3 ventas. Con 1 venta del paquete medio ya recuperas la inversión.
+> 5. **Vende el paquete de en medio:** nombra los paquetes (ej. *Esencial / Completa / Premium*), presenta siempre los 3 y recomienda **Completa ($1,500)** como "la más elegida". El de $2,000 hace que el de $1,500 se vea razonable.
+> 6. **El orgánico pesa más:** con poco presupuesto, publica los 3 posts orgánicos cada semana y responde comentarios en minutos. El anuncio solo acelera lo que el perfil ya convence.
+>
+> **Regla de decisión ajustada:** apaga un anuncio si gastó $150 sin ninguna conversación. Si el costo por conversación sale ≤ $73 (cubre hasta el paquete de $1,000), al mes siguiente sube a $900.
+
 ## 1. Resumen ejecutivo
 - **Qué lanzar:** campaña de **Mensajes a WhatsApp**, 1 conjunto amplio en México, 5 anuncios (Reels de invitaciones reales en celular).
 - **Cuánto:** $200 MXN/día [supuesto] los primeros 14 días (~$2,800 MXN).
