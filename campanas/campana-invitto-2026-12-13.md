@@ -19,6 +19,8 @@ Fecha: 2026-12-13 · Canal de cierre: WhatsApp · País: México
 > 5. **Vende el paquete de en medio:** nombra los paquetes (ej. *Esencial / Completa / Premium*), presenta siempre los 3 y recomienda **Completa ($1,500)** como "la más elegida". El de $2,000 hace que el de $1,500 se vea razonable.
 > 6. **El orgánico pesa más:** con poco presupuesto, publica los 3 posts orgánicos cada semana y responde comentarios en minutos. El anuncio solo acelera lo que el perfil ya convence.
 >
+> **Inversión extra: $1,000 MXN una vez al año.** Úsala en **enero (del 2 al 15 aprox.)**: después de las pedidas de mano de diciembre muchas parejas empiezan a planear su boda. Ese mes, en vez de $450, invierte $1,450 (≈ $100/día durante 14 días), con los 2 anuncios ganadores de los meses anteriores + 1 anuncio de boda (C2, "las confirmaciones se llenan solas"). Prepara los creativos en diciembre. [Supuesto de temporada: valídalo con tus pedidos de años anteriores; si tus meses fuertes son otros, muévelo 3-4 semanas antes de ese pico.]
+>
 > **Regla de decisión ajustada:** apaga un anuncio si gastó $150 sin ninguna conversación. Si el costo por conversación sale ≤ $73 (cubre hasta el paquete de $1,000), al mes siguiente sube a $900.
 
 ## 1. Resumen ejecutivo
