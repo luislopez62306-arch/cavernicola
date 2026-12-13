@@ -108,3 +108,35 @@ Formato: **Imagen o video único** · Identidad: tu Página + tu Instagram · De
 | Día 4 | Apaga el anuncio que gastó $150+ sin conversaciones |
 | Día 7 | Pásame: costo por conversación, CTR, CPM, chats y ventas |
 | Si cuesta ≤ $73 por conversación 3 días seguidos | Sube a $85/día (+20%) |
+
+---
+## Estructura de públicos por fases (versión detallada)
+
+### Fase 1 · Días 1-14 · 1 solo conjunto, $70/día
+**Conjunto A — `MX_Advantage_Sugerencias`**
+- Público Advantage+ · México · edad mínima 22 · sugerencia 22-50 · todos los sexos · español
+- Sugerencias de intereses: Boda, Planificación de bodas, Vestido de novia, Compromiso (matrimonio), Fiesta de quince años, Quinceañera, Vestidos de XV años, Salón de fiestas, Fotografía de bodas
+- Comportamiento ⚠️ si existe: Recién comprometidos (3 o 6 meses)
+- Por qué uno solo: con $70/día, dividir en 2-3 conjuntos deja ~$25 a cada uno y ninguno aprende; Meta necesita juntar datos en un solo lugar.
+
+### Fase 2 · Semana 3 en adelante · se agrega retargeting ($55 frío + $15 tibio)
+**Conjunto B — `MX_Tibio_Interaccion`** (público personalizado)
+- Interactuaron con tu Instagram o Página (60 días)
+- Vieron 50% o más de tus videos (60 días)
+- Enviaron mensaje y no compraron (30 días)
+- Excluir: clientes (lista de WhatsApp subida como público personalizado)
+- Anuncios: testimonio real + "Te apartamos fecha de entrega"
+- Actívalo solo si el público tibio supera ~1,000 personas.
+
+### Fase 3 · Con 100+ contactos de clientes · público similar
+- Sube tu lista de clientes (nombre, teléfono) → Público personalizado → Similar 1-3% México
+- Úsalo como conjunto de prueba contra el Conjunto A durante 7 días; queda el que dé conversaciones más baratas que terminan en venta.
+
+### Filtros de calidad (más ventas, no solo más mensajes)
+| Filtro | Dónde | Efecto |
+|---|---|---|
+| "Paquetes desde $1,000" en el texto | Anuncio | Quita curiosos que buscan algo gratis |
+| "¿Para qué fecha es tu evento?" en el saludo | Plantilla de mensaje | Identifica quién compra pronto |
+| Edad mínima 22 | Conjunto | Evita menores y curiosos sin evento |
+| Video que muestra boda o XV reales | Anuncio | El algoritmo aprende a quién le interesa |
+| Responder en < 5 min | WhatsApp | Es lo que más sube el cierre |
