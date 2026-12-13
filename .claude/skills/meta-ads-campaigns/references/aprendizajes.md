@@ -22,3 +22,9 @@ Lee esto al inicio de cada campaña. Agrega entradas nuevas al final, nunca borr
 ## Cambios de Meta detectados
 | Fecha | Cambio | Fuente | Impacto en el skill |
 |---|---|---|---|
+
+## 2026-12-13 — Invitto (invitaciones digitales, bodas y XV, México, cierre por WhatsApp)
+- Servicio con margen alto (~80%) y presupuesto bajo → objetivo Mensajes, no Ventas. [supuestos de precio/costo pendientes de confirmar]
+- Juez rechazó: copys genéricos tipo "modernas y elegantes" (fallan la prueba de fuego); carruseles de capturas planas para productos interactivos; "¿Te vas a casar?" (atributo personal); ahorros en % sin dato verificado.
+- Hipótesis: en productos digitales/interactivos, demostrar el producto funcionando en un celular dentro de los primeros 2 s es el gancho principal. Validar con métricas.
+- Búsqueda de novedades de Meta: solo blogs de agencias (Andromeda: amplio + variedad creativa + presupuesto consolidado); sin fuente oficial con fecha 2026.
