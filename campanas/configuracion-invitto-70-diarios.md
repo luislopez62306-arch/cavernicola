@@ -140,3 +140,24 @@ Formato: **Imagen o video único** · Identidad: tu Página + tu Instagram · De
 | Edad mínima 22 | Conjunto | Evita menores y curiosos sin evento |
 | Video que muestra boda o XV reales | Anuncio | El algoritmo aprende a quién le interesa |
 | Responder en < 5 min | WhatsApp | Es lo que más sube el cierre |
+
+---
+## Anuncio XV años (2026-12-14, aprobado por el juez 8.5)
+**Intereses para escribir en el buscador:** Quinceañera · XV años · Vestido de quinceañera · Fiesta de cumpleaños · Planificación de fiestas · Salón de fiestas · Demográfico: Padres con adolescentes (13-17 años) ⚠️ verificar disponibilidad
+
+**Texto principal:**
+> Mamá de quinceañera: esto es para ti 👑
+> Una sola invitación con todo lo que tus invitados preguntan:
+> ⏰ Horario de misa y fiesta
+> 📍 Ubicación con Google Maps en 1 toque
+> 👗 Dress code
+> ✅ Confirman asistencia directo por WhatsApp
+> 🎟️ Pases con código QR para la entrada
+> Con sus fotos y su canción favorita, para que ella brille desde la invitación.
+> Paquetes desde $1,000 MXN.
+> 👉 Toca "Enviar mensaje" y te mostramos ejemplos de XV.
+
+**Títulos:** Su invitación de XV, como ella la sueña 👑 · Invitación de XV con confirmación por WhatsApp
+**Descripción:** Diseño personalizado desde $1,000
+**Saludo:** ¡Hola! 👑 Gracias por escribir a Invitto. ¿Para qué fecha son los XV y qué colores le gustan a la quinceañera?
+**Video 15-20 s:** 0-2 s celular con 40 chats "¿a qué hora es?" + texto "Mamá de quinceañera: esto es para ti 👑" → invitación de XV abriéndose con música → horario, mapa, dress code, confirmar ✅ → logo + "Escríbenos".
