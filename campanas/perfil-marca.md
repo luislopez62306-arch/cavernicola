@@ -4,6 +4,7 @@ Actualizado: 2026-12-13
 ## Negocio
 - Productos: invitaciones digitales interactivas (página web) para bodas y XV años
 - Paquetes: $1,000 / $1,500 / $2,000 MXN ✅ (nombres pendientes; sugerido Esencial / Completa / Premium)
+- Paquete cumpleaños 60 años "Celebración 60": $750 MXN (portada, datos, mapa, confirmación por WhatsApp, 6 fotos, música; 1 ronda de cambios; sin QR ni cuenta regresiva)
 - Costo por invitación: [SUPUESTO] $300 MXN (tiempo de diseño + hosting) — confirmar
 - Canal de cierre: WhatsApp ✅
 - País: México ✅
