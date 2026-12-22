@@ -98,7 +98,7 @@
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, nom: {}, bloque: null });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
-  let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0;
+  let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0, salido = false;
   try { const v = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (v && typeof v === 'object') pend = Object.assign(vacio(), v); } catch(e){}
 
   function setSave(txt, ok){
@@ -111,7 +111,7 @@
     b.style.display = !!ok || txt === 'Guardando…' || !hayPendiente() ? 'none' : '';   // .btn anula [hidden]
   }
   function hayPendiente(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
-  function savePend(){ try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
+  function savePend(){ if (salido) return; try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
   function programar(ms){ clearTimeout(timer); timer = setTimeout(flush, ms); }
   function marcar(){ if (pend.gen === null) pend.gen = gen; savePend(); setSave('Guardando…', false); programar(600); }
   function planActual(){ return { custom: CUSTOM, over: S.over, body: S.body }; }
@@ -349,6 +349,13 @@
     if (hayPendiente()) aplicarPendiente();
     renderAll(); pintarRec();
     window.addEventListener('online', () => programar(0));
+    // La sesión se cerró en otra pestaña: no se vuelve a escribir nada de esa cuenta en el dispositivo
+    window.addEventListener('storage', e => {
+      if (e.key !== 'rir-salio' || !String(e.newValue).startsWith(UID + ':')) return;
+      salido = true; clearTimeout(timer); pend = vacio();
+      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); } catch(x){}
+      location.replace('entrar.php');
+    });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {

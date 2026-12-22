@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$u['id']]);   // progreso, rutinas y tokens caen por ON DELETE CASCADE
             log_evento('cuenta_borrada', ['usuario' => (int)$u['id']]);
             cerrar_sesion();
-            redirect('index.php');
+            pagina_salida((int)$u['id']); exit;
         }
     } else {
         $new = post_str('nueva');

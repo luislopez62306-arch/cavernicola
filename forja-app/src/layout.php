@@ -53,6 +53,9 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 function page_end(): void {
     ?>
 <footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
+<?php if (!empty($_SESSION['uid'])): ?>
+<script nonce="<?= csp_nonce() ?>">document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('a[href^="salir.php"]'))return;var u='<?= (int)$_SESSION['uid'] ?>',p=false;try{p=!!(localStorage.getItem('rir-pend-'+u)||localStorage.getItem('rir-descartado-'+u));}catch(x){}if(p&&!confirm('Tienes cambios sin sincronizar en este dispositivo. Si sales se borran. ¿Salir de todos modos?'))e.preventDefault();});</script>
+<?php endif; ?>
 <script nonce="<?= csp_nonce() ?>">(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#ECEDE9':'#141618';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();
 (function(){var n=document.querySelector('.nav'),b=n&&n.querySelector('.nav-toggle'),m=n&&n.querySelector('#navMenu');if(!b||!m||n.dataset.menu)return;n.dataset.menu='1';function set(o){b.setAttribute('aria-expanded',String(o));n.classList.toggle('open',o);}b.addEventListener('click',function(){set(b.getAttribute('aria-expanded')!=='true');});m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus();}});document.addEventListener('click',function(e){if(n.classList.contains('open')&&!n.contains(e.target))set(false);});})();</script>
 </body>
@@ -128,3 +131,17 @@ var pw=document.getElementById('password'),m=document.getElementById('meter');
 if(pw&&m&&pw.autocomplete==='new-password'){pw.addEventListener('input',function(){var v=pw.value,sc=0;if(v.length>=8)sc++;if(v.length>=12)sc++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))sc++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))sc++;m.dataset.s=v?Math.max(1,sc):0;m.nextElementSibling.textContent=['','Débil','Aceptable','Buena','Fuerte'][v?Math.max(1,sc):0];});}
 </script>
 <?php }
+
+/**
+ * Última página de una sesión: borra lo que esta cuenta guardó en el navegador (menos el tema) y va al inicio.
+ * Lo que OTRA cuenta dejó sin enviar en el mismo equipo se conserva: solo ella puede enviarlo.
+ */
+function pagina_salida(int $uid): void {
+    header('Cache-Control: no-store'); header('Clear-Site-Data: "cache"');
+    ?><!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Sesión cerrada</title><noscript><meta http-equiv="refresh" content="0;url=index.php"></noscript></head>
+<body><p><a href="index.php">Sesión cerrada. Continuar</a></p>
+<script nonce="<?= csp_nonce() ?>">(function(){var u='<?= $uid ?>';try{Object.keys(localStorage).forEach(function(k){if(!/^(rir|forja)-/.test(k)||k==='rir-theme')return;var m=k.match(/^rir-(pend|descartado)-(.+)$/);if(m&&m[2]!==u)return;localStorage.removeItem(k);});localStorage.setItem('rir-salio',u+':'+Date.now());}catch(e){}try{sessionStorage.clear();}catch(e){}location.replace('index.php');})();</script>
+</body></html>
+<?php
+}

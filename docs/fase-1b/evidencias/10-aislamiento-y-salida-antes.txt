@@ -1,0 +1,15 @@
+ok   I1 la API ignora cualquier identificador de usuario que mande el navegador
+ok   I2 la rutina de otra persona no existe para mí
+ok   I3 la descarga de datos solo trae lo propio
+ok   I4 borrar mi cuenta no toca la de nadie más
+ok   I5 el enlace de recuperación de una cuenta solo cambia esa contraseña
+ok   I6 cada cuenta tiene su propia sesión de pago
+ok   I7 sin sesión no se llega a ningún dato
+ok   I8 el plan Pro de una cuenta no se contagia a otra
+FAIL L1 salir borra lo local de la cuenta y conserva el tema  ·  ["forja-pos","forja-v1","rir-descartado-17","rir-theme"]
+FAIL L2 con cambios sin enviar pide confirmación; cancelar no sale ni borra  ·  sin aviso: 
+FAIL L3 otra pestaña abierta deja de guardar y va a la pantalla de entrada  ·  page.waitForURL: Timeout 8000ms exceeded. | =========================== logs =========================== | waiting for navigation to "**/entrar.php" until "load"
+ok   L4 quien entra después en el mismo navegador no ve nada de la cuenta anterior
+FAIL L5 borrar la cuenta también limpia el dispositivo  ·  ["forja-pos"]
+
+9/13 pruebas pasan
