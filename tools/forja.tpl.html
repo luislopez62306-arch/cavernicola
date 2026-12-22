@@ -1466,7 +1466,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     return Object.keys(por).map(id => { const rec = MOTOR.records(por[id]); if (!rec.length) return null;
       const m = rec.reduce((a, x) => x.e1rm > a.e1rm ? x : a, rec[0]); if (!m.e1rm) return null;
       const u = por[id][por[id].length-1];
-      return { id, name: u.n, mus: u.m, first: rec[0].e1rm, e: m.e1rm, kg: m.kg, r: m.r, w: m.w, f: m.f, inicial: rec.length === 1 };
+      return { id, name: nombreEj(id, por[id]), mus: u.m || (MOTOR.porId(id) || {}).musculo || '', first: rec[0].e1rm, e: m.e1rm, kg: m.kg, r: m.r, w: m.w, f: m.f, inicial: rec.length === 1 };
     }).filter(Boolean).sort((a, b) => (a.id in orden ? orden[a.id] : 999) - (b.id in orden ? orden[b.id] : 999) || a.name.localeCompare(b.name));
   }
   // Récords conseguidos en una semana (y opcionalmente en un día): e1RM por encima de todo lo anterior
@@ -2634,6 +2634,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rir-mis-datos-'+new Date().toISOString().slice(0,10)+'.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   if (window.claude) { $('#btnExport').hidden = true; $('#btnImport').hidden = true; }   // en Claude los datos ya se guardan en tu cuenta
+  // Un archivo puede venir editado o dañado: solo entra al historial lo que tiene la forma esperada
+  const entradaValida = (k, e) => !!e && typeof e === 'object' && /^[a-z0-9-]{2,32}\|(\d{4}-\d{2}-\d{2}|[AL][a-z0-9.]{1,24})\|\d{1,2}$/.test(k) && k.startsWith(e.ej + '|')
+    && typeof e.n === 'string' && (e.f === null || /^\d{4}-\d{2}-\d{2}$/.test(e.f)) && ['w','b','d'].every(c => Number.isInteger(e[c])) && Array.isArray(e.s) && e.s.length > 0 && e.s.length <= 20
+    && e.s.every(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 500 && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 100);
   $('#btnImport').addEventListener('click', () => $('#fileImport').click());
   $('#fileImport').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -2641,7 +2645,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       const d = JSON.parse(await f.text()); if (!d || d.app !== 'rir' || typeof d.prog !== 'object') throw 0;
       if (!confirm('Esto reemplaza el progreso guardado aquí por el del archivo. ¿Continuar?')) return;
       histArchivar();
-      const nuevas = {}; Object.keys(d.hist || {}).forEach(k => { const e = d.hist[k]; if (!S.hist[k] && e && typeof e.ej === 'string' && Array.isArray(e.s)) S.hist[k] = nuevas[k] = e; }); histPoner(nuevas);
+      const nuevas = {}; Object.keys(d.hist || {}).forEach(k => { const e = d.hist[k]; if (!S.hist[k] && entradaValida(k, e)) S.hist[k] = nuevas[k] = e; }); histPoner(nuevas);
       S.prog = d.prog || {}; S.over = d.over || {}; S.body = Array.isArray(d.body) ? d.body : []; setPlan(d.custom);
       for (let w = 1; w <= 6; w++) S.prog['w'+w] = S.prog['w'+w] || {};
       const sinMedidas = !SALUD && S.body.length; if (!SALUD) S.body = [];

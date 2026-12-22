@@ -45,6 +45,12 @@ test('H4 reiniciar no borra el historial y el servidor anota lo que el dispositi
   const n = l.hist[clave('2026-02-09')]; assert(n && n.s.length === 2 && n.s[1][2] === 1 && n.w === 2, JSON.stringify(n));
   assert(l.hist[clave('2026-02-02')].s[0][0] === 55, 'pisó lo que ya había');
 });
+test('H10 la red de seguridad descarta un peso que no es un número', async () => {
+  const { c } = await logueado();
+  await c.api({ semana: 2, sets: { '1|0|0': { kg: '4,2,5', r: '8', ok: true, f: '2026-03-09', ej: E1 }, '1|0|1': { kg: '42,5', r: '8', ok: true, f: '2026-03-09', ej: E1 } } });
+  const d = await c.leer(); await c.api({ reset: true, gen: d.gen, rid: 'reinicio000010', semanas: {}, plan: { custom: null } });
+  const n = (await c.leer()).hist[clave('2026-03-09')]; assert(n && JSON.stringify(n.s) === '[[42.5,8,null]]', JSON.stringify(n));
+});
 test('H5 copia y restauración incluyen el historial; exportar lo entrega; borrar la cuenta lo elimina', async () => {
   const { u, c } = await logueado(); await c.api({ hist: { [clave('2026-02-02')]: entrada('2026-02-02') } });
   const f = (php([APP + '/bin/backup.php', TMP + '/h5']).match(/OK (\S+\.json\.gz\.enc)/) || [])[1];

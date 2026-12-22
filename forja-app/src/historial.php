@@ -57,12 +57,13 @@ function archivar_registro(PDO $pdo, int $uid): void {
     $mapa = [];
     foreach ($s->fetchAll() as $fila) {
         foreach ((array)json_decode($fila['datos'], true) as $k => $v) {
-            if (empty($v['ok']) || empty($v['ej']) || empty($v['f'])) continue;
+            $kg = str_replace(',', '.', trim((string)($v['kg'] ?? '')));   // vacío = sin lastre; un texto no es un peso
+            if (empty($v['ok']) || empty($v['ej']) || empty($v['f']) || ($kg !== '' && !is_numeric($kg))) continue;
             $d = (int)explode('|', (string)$k)[0];
             $c = $v['ej'] . '|' . $v['f'] . '|' . $d;
             $mapa[$c] ??= ['ej' => $v['ej'], 'f' => $v['f'], 'w' => (int)$fila['semana'], 'd' => $d, 's' => []];
             $rir = isset($v['rir']) && $v['rir'] !== '' ? (int)$v['rir'] : null;
-            $mapa[$c]['s'][] = [(float)str_replace(',', '.', (string)($v['kg'] ?? '')), (int)($v['r'] ?? 0), $rir];
+            $mapa[$c]['s'][] = [(float)$kg, (int)($v['r'] ?? 0), $rir];
         }
     }
     guardar_entrenos($pdo, $uid, $mapa, true);

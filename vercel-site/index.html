@@ -1302,7 +1302,9 @@ function crearMotor(CATALOGO) {
   }
   const e1rm = (kg, r) => !(kg > 0) || !(r > 0) ? 0 : r === 1 ? kg : kg * (1 + Math.min(r, 15) / 30);
   function rango(t) { const m = String(t == null ? '' : t).match(/\d+(?:[.,]\d+)?/g); if (!m) return null; const a = Number(m[0].replace(',', '.')), b = m[1] ? Number(m[1].replace(',', '.')) : a; return [Math.min(a, b), Math.max(a, b)]; }
-  const seriesDe = e => (e && Array.isArray(e.s) ? e.s : []).filter(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 500 && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 100);
+  // En un ejercicio con peso, una serie de 0 kg es un dato que falta: no sirve para progresar ni para récords
+  const conPeso = e => { const x = porId[e.ej]; return !!x && (x.carga || 'externa') === 'externa'; };
+  const seriesDe = e => (e && Array.isArray(e.s) ? e.s : []).filter(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 500 && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 100 && !(x[0] === 0 && conPeso(e)));
   const orden = (a, b) => String(a.f || '').localeCompare(String(b.f || '')) || (a.b || 0) - (b.b || 0) || (a.w || 0) - (b.w || 0) || (a.d || 0) - (b.d || 0);
   const validas = (entradas, filtro) => (entradas || []).filter(e => e && seriesDe(e).length && (!filtro || filtro(e))).slice().sort(orden);
 
@@ -1750,7 +1752,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     return Object.keys(por).map(id => { const rec = MOTOR.records(por[id]); if (!rec.length) return null;
       const m = rec.reduce((a, x) => x.e1rm > a.e1rm ? x : a, rec[0]); if (!m.e1rm) return null;
       const u = por[id][por[id].length-1];
-      return { id, name: u.n, mus: u.m, first: rec[0].e1rm, e: m.e1rm, kg: m.kg, r: m.r, w: m.w, f: m.f, inicial: rec.length === 1 };
+      return { id, name: nombreEj(id, por[id]), mus: u.m || (MOTOR.porId(id) || {}).musculo || '', first: rec[0].e1rm, e: m.e1rm, kg: m.kg, r: m.r, w: m.w, f: m.f, inicial: rec.length === 1 };
     }).filter(Boolean).sort((a, b) => (a.id in orden ? orden[a.id] : 999) - (b.id in orden ? orden[b.id] : 999) || a.name.localeCompare(b.name));
   }
   // Récords conseguidos en una semana (y opcionalmente en un día): e1RM por encima de todo lo anterior
@@ -2147,6 +2149,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   const memDolor = new Set();   // molestias marcadas sin autorización para guardarlas: solo duran esta visita
   const conDolor = id => memDolor.has(id) || (RECUP && !!S.over['dolor|'+id]);
   const respuestasRec = () => Object.keys(S.over).filter(k => k.startsWith('rec|')).reduce((o, k) => { o[k.slice(4)] = S.over[k]; return o; }, {});
+  const nombreEj = (id, entradasDeEj) => entradasDeEj.map(e => e.n).find(Boolean) || (MOTOR.porId(id) || {}).nombre || 'Ejercicio';
   const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
   window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
 
@@ -2267,8 +2270,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     r.append(el('p','tnote', rec.aviso)); box.append(r);
 
     const por = {}; lista.forEach(e => (por[e.ej] = por[e.ej] || []).push(e));
-    const ids = Object.keys(por).sort((a, b) => por[a][0].n.localeCompare(por[b][0].n));
-    const est = panel('mtEstanca', 'Estancamiento'), parados = ids.map(id => [por[id][0].n, MOTOR.estancamiento(por[id])]).filter(([, x]) => x.estado === 'estancado');
+    const nombres = {}; Object.keys(por).forEach(id => { nombres[id] = nombreEj(id, por[id]); });
+    const ids = Object.keys(por).sort((a, b) => nombres[a].localeCompare(nombres[b]));
+    const est = panel('mtEstanca', 'Estancamiento'), parados = ids.map(id => [nombres[id], MOTOR.estancamiento(por[id])]).filter(([, x]) => x.estado === 'estancado');
     if (parados.length) { const ul = el('ul'); parados.forEach(([n, x]) => { const li = el('li'); li.append(el('b',null,n+': '), document.createTextNode(x.consejo)); ul.append(li); }); est.append(ul); }
     else est.append(el('p',null,'Ningún ejercicio estancado. Se revisa cuando hay al menos 4 sesiones con el mismo rango de repeticiones.'));
     box.append(est);
@@ -2276,7 +2280,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     if (ids.length) {
       if (!por[mtSel]) mtSel = ids[0];
       const h = panel('mtHist', 'Historial por ejercicio'), l = el('label','mt-sel'); l.append(el('span',null,'Ejercicio'));
-      const s = el('select'); s.id = 'mtEj'; ids.forEach(id => { const o = el('option',null,por[id][0].n); o.value = id; if (id === mtSel) o.selected = true; s.append(o); });
+      const s = el('select'); s.id = 'mtEj'; ids.forEach(id => { const o = el('option',null,nombres[id]); o.value = id; if (id === mtSel) o.selected = true; s.append(o); });
       s.addEventListener('change', () => { mtSel = s.value; renderMotor(); $('#mtEj').focus(); }); l.append(s); h.append(l);
       const ses = por[mtSel].slice().sort((a, b) => String(b.f||'').localeCompare(String(a.f||'')) || b.b - a.b || b.w - a.w), recs = MOTOR.records(por[mtSel]), actuales = vivas();
       const ul = el('ul','mt-ses'); ul.id = 'mtSesiones';
@@ -3085,6 +3089,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rir-mis-datos-'+new Date().toISOString().slice(0,10)+'.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   if (window.claude) { $('#btnExport').hidden = true; $('#btnImport').hidden = true; }   // en Claude los datos ya se guardan en tu cuenta
+  // Un archivo puede venir editado o dañado: solo entra al historial lo que tiene la forma esperada
+  const entradaValida = (k, e) => !!e && typeof e === 'object' && /^[a-z0-9-]{2,32}\|(\d{4}-\d{2}-\d{2}|[AL][a-z0-9.]{1,24})\|\d{1,2}$/.test(k) && k.startsWith(e.ej + '|')
+    && typeof e.n === 'string' && (e.f === null || /^\d{4}-\d{2}-\d{2}$/.test(e.f)) && ['w','b','d'].every(c => Number.isInteger(e[c])) && Array.isArray(e.s) && e.s.length > 0 && e.s.length <= 20
+    && e.s.every(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 500 && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 100);
   $('#btnImport').addEventListener('click', () => $('#fileImport').click());
   $('#fileImport').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -3092,7 +3100,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       const d = JSON.parse(await f.text()); if (!d || d.app !== 'rir' || typeof d.prog !== 'object') throw 0;
       if (!confirm('Esto reemplaza el progreso guardado aquí por el del archivo. ¿Continuar?')) return;
       histArchivar();
-      const nuevas = {}; Object.keys(d.hist || {}).forEach(k => { const e = d.hist[k]; if (!S.hist[k] && e && typeof e.ej === 'string' && Array.isArray(e.s)) S.hist[k] = nuevas[k] = e; }); histPoner(nuevas);
+      const nuevas = {}; Object.keys(d.hist || {}).forEach(k => { const e = d.hist[k]; if (!S.hist[k] && entradaValida(k, e)) S.hist[k] = nuevas[k] = e; }); histPoner(nuevas);
       S.prog = d.prog || {}; S.over = d.over || {}; S.body = Array.isArray(d.body) ? d.body : []; setPlan(d.custom);
       for (let w = 1; w <= 6; w++) S.prog['w'+w] = S.prog['w'+w] || {};
       const sinMedidas = !SALUD && S.body.length; if (!SALUD) S.body = [];

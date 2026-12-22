@@ -177,6 +177,14 @@ test('M24 quien llega al tope del rango no está estancado: le toca subir', () =
   igual(m.estancamiento([s(7), s(7), s(7), s(7)]).estado, 'estancado');
 });
 
+test('M25 una serie de 0 kg en un ejercicio con peso no cuenta; en uno corporal sí', () => {
+  const m = M(), s = sets => ses(sets, { np: 3 });
+  const rec = m.records([s([[0, 8, null], [42.5, 8, null]])]); igual(rec[0].kg, 42.5);
+  igual(pedir(m, [s(tres(0, 8))]).accion, 'sin_datos', 'sin peso no hay progresión de carga');
+  igual(m.records([s(tres(0, 8))]).length, 0);
+  const d = [ses(tres(0, 8), { ej: m.ejercicio('Dominadas lastradas').id, n: 'Dominadas lastradas' })]; assert(m.ejercicio('Dominadas lastradas').carga === 'corporal', 'catálogo'); igual(m.records(d).length, 1, 'corporal');
+});
+
 (async () => {
   const solo = process.env.SOLO || ''; let mal = 0, total = 0;
   for (const [n, f] of tests) { if (solo && !new RegExp('^(' + solo + ')').test(n)) continue; total++; try { await f(); console.log('ok   ' + n); } catch (e) { mal++; console.log('FAIL ' + n + '  ·  ' + String(e.message).slice(0, 300)); } }

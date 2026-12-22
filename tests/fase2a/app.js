@@ -166,3 +166,18 @@ test('A18 cambiar un ejercicio no le pasa a la alternativa los registros anterio
   await tarjeta(p).getByRole('button', { name: /Volver al ejercicio|Cambiar por la alternativa/ }).click();
   assert(await kilos(p).inputValue() === '55', 'al volver se perdieron'); sinErrores(a); await a.ctx.close();
 });
+test('A19 importar un archivo con historial mal formado no rompe la app y solo entra lo válido', async () => {
+  const a = await cuenta(); const p = a.p;
+  const bueno = entrada(hace(4), 60, 10), malos = { x: null, 'a|b|1': { ej: EJ, s: 'no' }, [`${EJ}|2026-01-01|1`]: { ej: EJ, f: 5, s: [[60, 10, 1]] }, [`${EJ}|2026-01-02|1`]: { ej: EJ, f: '2026-01-02', n: { a: 1 }, b: 1, w: 1, d: 1, s: [[60, 10, 1]] }, [`${EJ}|2026-01-03|1`]: { ej: 7, s: [] } };
+  const datos = { app: 'rir', v: 1, prog: {}, over: {}, body: [], custom: null, hist: Object.assign({ [`${EJ}|${bueno.f}|2`]: bueno }, malos) };
+  p.on('dialog', d => d.accept());
+  await p.locator('#fileImport').setInputFiles({ name: 'd.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(datos)) }); await enviado(p); await espera(600);
+  sinErrores(a); assert(await p.locator('#mtSesiones li').count() === 1, 'filas: ' + await p.locator('#mtSesiones li').count()); assert(hist(a.u).length === 1);
+  await p.reload(); await L.listo(p); assert(await p.locator('#exList .ex').count() > 0); sinErrores(a); await a.ctx.close();
+});
+test('A20 un registro sin nombre se muestra con el del catálogo, no en blanco', async () => {
+  const sinNombre = entrada(hace(4), 60, 10); delete sinNombre.n;
+  const a = await cuenta([sinNombre]); const p = a.p;
+  const op = await p.locator('#mtEj option').allTextContents(); assert(op.length === 1 && op[0].trim().length > 5, JSON.stringify(op));
+  assert(/Press/.test(await p.locator('#prList').textContent()), 'récord sin nombre'); sinErrores(a); await a.ctx.close();
+});

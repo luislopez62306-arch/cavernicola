@@ -1,0 +1,3 @@
+FAIL A19 importar un archivo con historial mal formado no rompe la app y solo entra lo válido  ·  filas: 0
+
+0/1 pruebas pasan

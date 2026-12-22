@@ -4,6 +4,7 @@
   const memDolor = new Set();   // molestias marcadas sin autorización para guardarlas: solo duran esta visita
   const conDolor = id => memDolor.has(id) || (RECUP && !!S.over['dolor|'+id]);
   const respuestasRec = () => Object.keys(S.over).filter(k => k.startsWith('rec|')).reduce((o, k) => { o[k.slice(4)] = S.over[k]; return o; }, {});
+  const nombreEj = (id, entradasDeEj) => entradasDeEj.map(e => e.n).find(Boolean) || (MOTOR.porId(id) || {}).nombre || 'Ejercicio';
   const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
   window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
 
@@ -124,8 +125,9 @@
     r.append(el('p','tnote', rec.aviso)); box.append(r);
 
     const por = {}; lista.forEach(e => (por[e.ej] = por[e.ej] || []).push(e));
-    const ids = Object.keys(por).sort((a, b) => por[a][0].n.localeCompare(por[b][0].n));
-    const est = panel('mtEstanca', 'Estancamiento'), parados = ids.map(id => [por[id][0].n, MOTOR.estancamiento(por[id])]).filter(([, x]) => x.estado === 'estancado');
+    const nombres = {}; Object.keys(por).forEach(id => { nombres[id] = nombreEj(id, por[id]); });
+    const ids = Object.keys(por).sort((a, b) => nombres[a].localeCompare(nombres[b]));
+    const est = panel('mtEstanca', 'Estancamiento'), parados = ids.map(id => [nombres[id], MOTOR.estancamiento(por[id])]).filter(([, x]) => x.estado === 'estancado');
     if (parados.length) { const ul = el('ul'); parados.forEach(([n, x]) => { const li = el('li'); li.append(el('b',null,n+': '), document.createTextNode(x.consejo)); ul.append(li); }); est.append(ul); }
     else est.append(el('p',null,'Ningún ejercicio estancado. Se revisa cuando hay al menos 4 sesiones con el mismo rango de repeticiones.'));
     box.append(est);
@@ -133,7 +135,7 @@
     if (ids.length) {
       if (!por[mtSel]) mtSel = ids[0];
       const h = panel('mtHist', 'Historial por ejercicio'), l = el('label','mt-sel'); l.append(el('span',null,'Ejercicio'));
-      const s = el('select'); s.id = 'mtEj'; ids.forEach(id => { const o = el('option',null,por[id][0].n); o.value = id; if (id === mtSel) o.selected = true; s.append(o); });
+      const s = el('select'); s.id = 'mtEj'; ids.forEach(id => { const o = el('option',null,nombres[id]); o.value = id; if (id === mtSel) o.selected = true; s.append(o); });
       s.addEventListener('change', () => { mtSel = s.value; renderMotor(); $('#mtEj').focus(); }); l.append(s); h.append(l);
       const ses = por[mtSel].slice().sort((a, b) => String(b.f||'').localeCompare(String(a.f||'')) || b.b - a.b || b.w - a.w), recs = MOTOR.records(por[mtSel]), actuales = vivas();
       const ul = el('ul','mt-ses'); ul.id = 'mtSesiones';
