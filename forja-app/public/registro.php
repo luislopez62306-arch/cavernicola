@@ -7,21 +7,29 @@ $error = '';
 $nombre = $email = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
-    $nombre = trim((string)($_POST['nombre'] ?? ''));
-    $email = strtolower(trim((string)($_POST['email'] ?? '')));
-    $pass = (string)($_POST['password'] ?? '');
+    $nombre = trim(post_str('nombre'));
+    $email = strtolower(trim(post_str('email')));
+    $pass = post_str('password');
     if ($nombre === '' || mb_strlen($nombre) > 80) $error = 'Escribe tu nombre (máximo 80 caracteres).';
-    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) $error = 'Escribe un correo válido.';
-    elseif (!hash_equals($pass, (string)($_POST['password2'] ?? ''))) $error = 'Las contraseñas no coinciden.';
-    elseif (strlen($pass) < 8) $error = 'La contraseña debe tener al menos 8 caracteres.';
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) $error = 'Escribe un correo válido.';
+    elseif (!hash_equals($pass, post_str('password2'))) $error = 'Las contraseñas no coinciden.';
+    elseif (error_password($pass) !== '') $error = error_password($pass);
+    elseif (limite_sumar('registro', ip_cliente(), 3600) > 10) { http_response_code(429); $error = 'Demasiados registros desde esta conexión. Inténtalo más tarde.'; }
     else {
         $st = db()->prepare('SELECT id FROM usuarios WHERE email = ?');
         $st->execute([$email]);
         if ($st->fetch()) $error = 'Ya existe una cuenta con ese correo. Entra con tu contraseña.';
         else {
-            db()->prepare('INSERT INTO usuarios (email, nombre, password_hash, plan, creado) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$email, $nombre, password_hash($pass, PASSWORD_DEFAULT), 'free', now()]);
-            login_user((int)db()->lastInsertId());
+            try {
+                db()->prepare('INSERT INTO usuarios (email, nombre, password_hash, plan, creado) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$email, $nombre, password_hash($pass, PASSWORD_DEFAULT), 'free', now()]);
+            } catch (PDOException $e) {
+                if ($e->getCode() !== '23000') throw $e;   // otro registro con el mismo correo llegó antes
+                redirect('entrar.php');
+            }
+            $id = (int)db()->lastInsertId();
+            log_evento('registro', ['usuario' => $id]);
+            login_user($id);
             redirect('app.php');
         }
     }

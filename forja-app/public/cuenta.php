@@ -6,28 +6,35 @@ $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
 $msg = ''; $err = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'borrar') {
-    csrf_check($_POST['csrf'] ?? null);
-    $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$u['id']]);
-    if (!password_verify((string)($_POST['pw_borrar'] ?? ''), (string)$st->fetchColumn()) || strtoupper(trim((string)($_POST['confirma'] ?? ''))) !== 'BORRAR') {
-        $err = 'Para borrar la cuenta escribe BORRAR y tu contraseña actual correcta.';
-    } else {
-        db()->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$u['id']]);   // progreso, rutinas y tokens caen por ON DELETE CASCADE
-        $_SESSION = []; session_destroy();
-        redirect('index.php');
-    }
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
     $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$u['id']]);
     $h = (string)$st->fetchColumn();
-    $new = (string)($_POST['nueva'] ?? '');
-    if (!password_verify((string)($_POST['actual'] ?? ''), $h)) $err = 'La contraseña actual no es correcta.';
-    elseif (strlen($new) < 8) $err = 'La nueva contraseña debe tener al menos 8 caracteres.';
-    elseif (!hash_equals($new, (string)($_POST['nueva2'] ?? ''))) $err = 'Las contraseñas nuevas no coinciden.';
-    else {
-        db()->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $u['id']]);
-        session_regenerate_id(true);
-        $msg = 'Contraseña actualizada.';
+    if (limite_sumar('cuenta', (string)$u['id'], 900) > 10) {
+        http_response_code(429); $err = 'Demasiados intentos. Espera 15 minutos.';
+    } elseif (post_str('accion') === 'borrar') {
+        if (!password_verify(post_str('pw_borrar'), $h) || strtoupper(trim(post_str('confirma'))) !== 'BORRAR') {
+            $err = 'Para borrar la cuenta escribe BORRAR y tu contraseña actual correcta.';
+        } elseif (($fallo = stripe_cancelar_de($u)) !== '') {
+            $err = $fallo;   // no se borra: si no, se seguiría cobrando a una cuenta que ya no existe
+        } else {
+            db()->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$u['id']]);   // progreso, rutinas y tokens caen por ON DELETE CASCADE
+            log_evento('cuenta_borrada', ['usuario' => (int)$u['id']]);
+            cerrar_sesion();
+            redirect('index.php');
+        }
+    } else {
+        $new = post_str('nueva');
+        if (!password_verify(post_str('actual'), $h)) $err = 'La contraseña actual no es correcta.';
+        elseif (error_password($new) !== '') $err = error_password($new);
+        elseif (!hash_equals($new, post_str('nueva2'))) $err = 'Las contraseñas nuevas no coinciden.';
+        else {
+            db()->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $u['id']]);
+            db()->prepare('UPDATE reset_tokens SET usado = 1 WHERE usuario_id = ?')->execute([$u['id']]);
+            login_user((int)$u['id']);   // esta sesión sigue; las demás quedan cerradas
+            log_evento('password_cambiada', ['usuario' => (int)$u['id']]);
+            $msg = 'Contraseña actualizada.';
+        }
     }
 }
 page_start('Cuenta', $u);
@@ -44,7 +51,7 @@ page_start('Cuenta', $u);
       <?php if ($err): ?><div class="alert" role="alert"><?= e($err) ?></div><?php endif; ?>
       <?= csrf_field() ?>
       <div class="field"><label for="actual">Contraseña actual</label><input class="input" id="actual" name="actual" type="password" autocomplete="current-password" required></div>
-      <div class="field"><label for="nueva">Nueva contraseña</label><input class="input" id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="nueva">Nueva contraseña</label><input class="input" id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div>
       <div class="field"><label for="nueva2">Repite la nueva</label><input class="input" id="nueva2" name="nueva2" type="password" autocomplete="new-password" required></div>
       <button class="btn gold" type="submit">Guardar contraseña</button>
     </form>

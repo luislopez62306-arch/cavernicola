@@ -19,7 +19,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RIR">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<script>try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
+<script nonce="<?= csp_nonce() ?>">try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="stylesheet" href="assets/style.css?v=15">
@@ -38,7 +38,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
         <?php if (!$links): ?><li><a href="app.php">Mi plan</a></li><?php endif; ?>
         <li><a href="generador.php">Coach IA</a></li>
         <li><a href="cuenta.php">Cuenta</a></li>
-        <li><a href="salir.php">Salir</a></li>
+        <li><a href="salir.php?c=<?= e(csrf_token()) ?>">Salir</a></li>
       <?php else: ?>
         <li><a href="entrar.php">Entrar</a></li>
         <li><a class="cta-link" href="registro.php">Crear cuenta</a></li>
@@ -53,7 +53,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 function page_end(): void {
     ?>
 <footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
-<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#ECEDE9':'#141618';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();
+<script nonce="<?= csp_nonce() ?>">(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#ECEDE9':'#141618';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();
 (function(){var n=document.querySelector('.nav'),b=n&&n.querySelector('.nav-toggle'),m=n&&n.querySelector('#navMenu');if(!b||!m||n.dataset.menu)return;n.dataset.menu='1';function set(o){b.setAttribute('aria-expanded',String(o));n.classList.toggle('open',o);}b.addEventListener('click',function(){set(b.getAttribute('aria-expanded')!=='true');});m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus();}});document.addEventListener('click',function(e){if(n.classList.contains('open')&&!n.contains(e.target))set(false);});})();</script>
 </body>
 </html>
@@ -120,7 +120,7 @@ function auth_open(string $eyebrow, string $titulo, string $sub): void {
 function auth_close(): void { ?>
   </section>
 </main>
-<script>
+<script nonce="<?= csp_nonce() ?>">
 document.querySelectorAll('[data-eye]').forEach(function(b){
   b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);var h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'Ocultar':'Ver';b.setAttribute('aria-pressed',h);});
 });

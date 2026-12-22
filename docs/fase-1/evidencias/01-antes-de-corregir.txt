@@ -1,0 +1,41 @@
+FAIL A1 cambiar contraseña cierra las demás sesiones  ·  la otra sesión sigue abierta
+FAIL A2 restablecer contraseña cierra las sesiones abiertas y el enlace es de un solo uso  ·  la sesión antigua sigue abierta tras restablecer
+FAIL A3 la fuerza bruta se frena aunque se borren las cookies  ·  tras 6 fallos el 7º intento entró
+FAIL A4 pedir muchos enlaces de recuperación no genera más de 3 por hora  ·  se enviaron 6 correos
+FAIL A5 cabeceras de seguridad en las páginas  ·  falta nosniff
+FAIL A6 un identificador de sesión inventado no se acepta  ·  se conservó el id impuesto
+FAIL A7 salir.php sin token no cierra la sesión (CSRF)  ·  un enlace externo puede cerrar la sesión
+FAIL A8 datos con forma inesperada no provocan errores  ·  aviso "Array to string" en el servidor
+FAIL A9 contraseñas de más de 72 bytes se rechazan (bcrypt las truncaría)  ·  se creó la cuenta
+FAIL B1 dos dispositivos guardando la misma semana conservan ambas series  ·  quedó solo 1|0|1
+FAIL B2 un guardado vacío no borra la semana  ·  se perdió la serie
+FAIL B3 reiniciar el bloque guarda copia anterior y rechaza escrituras antiguas  ·  sin número de generación
+FAIL B4 mediciones y notas de dos dispositivos se combinan  ·  {"custom":null,"over":{},"body":[]}
+FAIL B5 una rutina mal formada se rechaza  ·  estado 200
+FAIL C1 un checkout sin pagar no activa Pro  ·  activó Pro sin cobro
+ok   C2 un checkout pagado activa Pro
+FAIL C3 repetir un evento ya procesado no vuelve a activar Pro  ·  el reenvío reactivó Pro
+FAIL C4 un evento atrasado no revive una suscripción cancelada  ·  volvió a Pro
+FAIL C5 cancelar otra suscripción antigua no quita Pro  ·  perdió Pro
+FAIL C6 un cobro atrasado (past_due) conserva el acceso hasta fin de periodo  ·  perdió Pro en el acto
+FAIL C7 fin de periodo en items (API nueva de Stripe)  ·  pro_hasta quedó sin fecha
+FAIL C8 un usuario Pro que pulsa pagar va al portal, no crea otra suscripción  ·  llamó a undefined
+FAIL C9 el checkout usa clave de idempotencia y reutiliza el cliente  ·  llamadas: 0
+FAIL C10 borrar la cuenta cancela la suscripción en Stripe  ·  no se canceló
+FAIL C11 si Stripe falla, la cuenta no se borra (evita cobros huérfanos)  ·  se borró con la suscripción viva
+FAIL C12 firma inválida o GET no cambian nada  ·  GET → 400
+FAIL D1 el coach IA es Pro por defecto: un usuario gratis no lo ve ni lo usa  ·  botón IA visible a gratis
+ok   D2 peticiones simultáneas no superan el límite gratis
+FAIL E1 la carpeta por defecto de copias queda fuera de la web  ·  copia dentro de public_html
+FAIL E2 copia y restauración devuelven exactamente los mismos datos  ·  Command failed: php /tmp/tmp.tsPhfgKqtR/app/bin/restore.php /tmp/tmp.tsPhfgKqtR/copias/forja-2026-12-22.json.gz --reempl
+FAIL E3 restaurar no pisa datos sin --reemplazar y rechaza archivos corruptos  ·  no existe herramienta de restauración
+FAIL F1 los fallos de acceso quedan registrados sin el correo en claro  ·  no hay carpeta de registros
+FAIL F2 un fallo de base de datos da un error genérico y queda registrado  ·  estado 200
+FAIL G1 migrar una base de la versión anterior conserva los datos y es repetible  ·  Command failed: php /tmp/tmp.tsPhfgKqtR/mig/bin/migrar.php
+
+2/34 pruebas pasan
+
+--- Notas sobre esta ejecución (código sin cambios, commit e768fdd) ---
+D2 es una condición de carrera: falla de forma intermitente. Tres repeticiones aisladas: pasa, pasa, FALLA (se crearon 4).
+C8-C11: el código antiguo ignora stripe_api_base e intentó llamar a api.stripe.com con la clave ficticia;
+el proxy de la sesión bloqueó las conexiones (no hubo cobros). Para C8-C11 la evidencia principal es la lectura del código.

@@ -22,11 +22,11 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   // Stripe: webhook con firma mala se rechaza; firmado marca Pro; cancelación vuelve a Free
   const uid = execFileSync('php', ['-r', '$c=require $argv[1]; $p=new PDO($c["db_dsn"],$c["db_user"]?:null,$c["db_pass"]?:null); $s=$p->prepare("SELECT id FROM usuarios WHERE email=?"); $s->execute([$argv[2]]); echo $s->fetchColumn();', process.env.ROOT + '/forja-app/config.php', email]).toString().trim();
   const hook = async (ev, bad) => { const body = JSON.stringify(ev), t = Math.floor(Date.now() / 1000), sig = crypto.createHmac('sha256', bad ? 'otro' : 'whsec_test').update(t + '.' + body).digest('hex'); return (await fetch(B + 'stripe-webhook.php', { method: 'POST', body, headers: { 'Stripe-Signature': `t=${t},v1=${sig}` } })).status; };
-  const evPro = { type: 'checkout.session.completed', data: { object: { client_reference_id: uid, customer: 'cus_T', subscription: 'sub_T' } } };
+  const evPro = { id: 'evt_alta_' + Date.now(), type: 'checkout.session.completed', created: Math.floor(Date.now() / 1000), data: { object: { mode: 'subscription', payment_status: 'paid', client_reference_id: uid, customer: 'cus_T', subscription: 'sub_T' } } };
   ok(await hook(evPro, true) === 400, 'webhook con firma inválida → 400');
   ok(await hook(evPro, false) === 200, 'webhook firmado → 200');
   await p.goto(B + 'cuenta.php'); ok((await p.textContent('main')).includes('Gestionar suscripción') && /Pro\s*·\s*tu plan/.test(await p.textContent('main')), 'cuenta pasa a Pro tras el pago');
-  ok(await hook({ type: 'customer.subscription.deleted', data: { object: { customer: 'cus_T', status: 'canceled' } } }, false) === 200, 'webhook de cancelación → 200');
+  ok(await hook({ id: 'evt_baja_' + Date.now(), type: 'customer.subscription.deleted', created: Math.floor(Date.now() / 1000) + 1, data: { object: { id: 'sub_T', customer: 'cus_T', status: 'canceled' } } }, false) === 200, 'webhook de cancelación → 200');
   await p.goto(B + 'cuenta.php'); ok(/Gratis\s*·\s*tu plan/.test(await p.textContent('main')), 'cuenta vuelve a Gratis al cancelar');
   // copia de seguridad
   const out = execFileSync('php', [process.env.ROOT + '/forja-app/bin/backup.php', process.env.BACKUP_DIR]).toString();

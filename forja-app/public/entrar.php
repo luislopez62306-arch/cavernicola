@@ -7,22 +7,35 @@ $error = '';
 $email = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
-    $email = strtolower(trim((string)($_POST['email'] ?? '')));
-    $pass = (string)($_POST['password'] ?? '');
-    $_SESSION['intentos'] = ($_SESSION['intentos'] ?? 0) + 1;
-    if ($_SESSION['intentos'] > 5) sleep(min(10, $_SESSION['intentos'] - 5));
-    $st = db()->prepare('SELECT id, password_hash FROM usuarios WHERE email = ?');
-    $st->execute([$email]);
-    $row = $st->fetch();
-    if ($row && password_verify($pass, $row['password_hash'])) {
-        if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
-            db()->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $row['id']]);
+    $email = strtolower(trim(post_str('email')));
+    $pass = post_str('password');
+    $ip = ip_cliente();
+    // El contador vive en la base: borrar las cookies no lo reinicia. Se suma antes de comprobar (atómico).
+    $bloqueado = limite_sumar('login', "$email|$ip", 900) > 5;
+    $bloqueado = limite_sumar('login-ip', $ip, 900) > 50 || $bloqueado;
+    $bloqueado = limite_sumar('login-correo', $email, 900) > 20 || $bloqueado;
+    if ($bloqueado) {
+        log_evento('login_bloqueado', ['correo' => anon($email), 'ip' => anon($ip)]);
+        http_response_code(429);
+        $error = 'Demasiados intentos. Espera 15 minutos o usa “¿Olvidaste tu contraseña?”.';
+    } else {
+        $st = db()->prepare('SELECT id, password_hash FROM usuarios WHERE email = ?');
+        $st->execute([$email]);
+        $row = $st->fetch();
+        // Si el correo no existe se compara igual, para no delatarlo por el tiempo de respuesta
+        $hash = $row ? $row['password_hash'] : '$2y$10$usesomesillystringforsalttqY8j0gq0O9gO1mYt6Qk7k1mQpXqz6';
+        if (password_verify($pass, $hash) && $row) {
+            if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
+                db()->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $row['id']]);
+            }
+            limite_borrar('login', "$email|$ip");
+            limite_borrar('login-correo', $email);
+            login_user((int)$row['id']);
+            redirect('app.php');
         }
-        unset($_SESSION['intentos']);
-        login_user((int)$row['id']);
-        redirect('app.php');
+        log_evento('login_fallido', ['correo' => anon($email), 'ip' => anon($ip)]);
+        $error = 'Correo o contraseña incorrectos.';
     }
-    $error = 'Correo o contraseña incorrectos.';
 }
 page_start('Entrar');
 ?>

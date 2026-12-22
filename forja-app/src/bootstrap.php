@@ -8,12 +8,13 @@ if (!is_file($cfgFile)) {
 }
 $CONFIG = require $cfgFile;
 
-$secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
-session_name('forja_sid');
-session_start();
-
 function cfg(string $k, $default = null) { global $CONFIG; return $CONFIG[$k] ?? $default; }
+
+require __DIR__ . '/log.php';
+require __DIR__ . '/seguridad.php';
+instalar_manejador_errores();
+cabeceras_seguridad();
+iniciar_sesion();
 
 function db(): PDO {
     static $pdo = null;
@@ -36,8 +37,8 @@ function csrf_token(): string {
     return $_SESSION['csrf'];
 }
 function csrf_field(): string { return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">'; }
-function csrf_check(?string $t): void {
-    if (!$t || !hash_equals(csrf_token(), $t)) { http_response_code(400); exit('Sesión vencida. Vuelve a cargar la página.'); }
+function csrf_check($t): void {
+    if (!is_string($t) || $t === '' || !hash_equals(csrf_token(), $t)) { http_response_code(400); exit('Sesión vencida. Vuelve a cargar la página.'); }
 }
 
 function current_user(): ?array {
@@ -45,9 +46,16 @@ function current_user(): ?array {
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT id, email, nombre, plan, pro_hasta, stripe_customer, creado FROM usuarios WHERE id = ?');
+        $st = db()->prepare('SELECT id, email, nombre, password_hash, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, creado FROM usuarios WHERE id = ?');
         $st->execute([$_SESSION['uid']]);
-        $u = $st->fetch() ?: null;
+        $row = $st->fetch() ?: null;
+        // Si la contraseña cambió (aquí o en otro dispositivo), la sesión deja de valer
+        if ($row && hash_equals(marca_password($row['password_hash']), (string)($_SESSION['pv'] ?? ''))) {
+            unset($row['password_hash']);
+            $u = $row;
+        } else {
+            unset($_SESSION['uid'], $_SESSION['pv']);
+        }
     }
     return $u;
 }
@@ -59,7 +67,18 @@ function require_login(): array {
 function is_pro(array $u): bool {
     return $u['plan'] === 'pro' && (!$u['pro_hasta'] || strtotime($u['pro_hasta']) > time());
 }
-function login_user(int $id): void { session_regenerate_id(true); $_SESSION['uid'] = $id; }
+function login_user(int $id): void {
+    session_regenerate_id(true);
+    $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?');
+    $st->execute([$id]);
+    $_SESSION = ['uid' => $id, 'pv' => marca_password((string)$st->fetchColumn())];
+}
+function cerrar_sesion(): void {
+    $_SESSION = [];
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => 'Lax']);
+    session_destroy();
+}
 
 function json_out($data, int $code = 200): never {
     http_response_code($code);

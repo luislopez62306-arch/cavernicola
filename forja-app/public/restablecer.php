@@ -2,7 +2,8 @@
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
 
-$token = (string)($_GET['t'] ?? $_POST['t'] ?? '');
+$token = $_GET['t'] ?? $_POST['t'] ?? '';
+$token = is_string($token) ? $token : '';
 $fila = null;
 if (preg_match('/^[a-f0-9]{64}$/', $token)) {
     $st = db()->prepare('SELECT id, usuario_id FROM reset_tokens WHERE token_hash = ? AND usado = 0 AND expira > ?');
@@ -12,13 +13,19 @@ if (preg_match('/^[a-f0-9]{64}$/', $token)) {
 $error = ''; $hecho = false;
 if ($fila && $_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
-    $p = (string)($_POST['password'] ?? '');
-    if (strlen($p) < 8) $error = 'La contraseña debe tener al menos 8 caracteres.';
-    elseif (!hash_equals($p, (string)($_POST['password2'] ?? ''))) $error = 'Las contraseñas no coinciden.';
+    $p = post_str('password');
+    if (error_password($p) !== '') $error = error_password($p);
+    elseif (!hash_equals($p, post_str('password2'))) $error = 'Las contraseñas no coinciden.';
     else {
-        db()->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), $fila['usuario_id']]);
-        db()->prepare('UPDATE reset_tokens SET usado = 1 WHERE usuario_id = ?')->execute([$fila['usuario_id']]);
-        $hecho = true;
+        $hecho = db_tx(function (PDO $pdo) use ($fila, $p): bool {
+            $u = $pdo->prepare('UPDATE reset_tokens SET usado = 1 WHERE id = ? AND usado = 0');
+            $u->execute([$fila['id']]);
+            if ($u->rowCount() !== 1) return false;   // otra petición usó el enlace primero
+            $pdo->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), $fila['usuario_id']]);
+            $pdo->prepare('UPDATE reset_tokens SET usado = 1 WHERE usuario_id = ?')->execute([$fila['usuario_id']]);
+            return true;
+        });
+        if ($hecho) log_evento('password_restablecida', ['usuario' => (int)$fila['usuario_id']]); else $fila = null;
     }
 }
 page_start('Nueva contraseña');

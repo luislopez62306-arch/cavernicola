@@ -16,7 +16,7 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 ?>
 <main id="main">
 <?php readfile(__DIR__ . '/../src/app_body.html'); ?>
-<script id="plan-data" type="application/json"><?= str_replace('<', '<', json_encode($plan, JSON_UNESCAPED_UNICODE)) ?></script>
-<script>window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>;</script>
+<script id="plan-data" type="application/json"><?= json_encode($plan, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<script nonce="<?= csp_nonce() ?>">window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>; window.FORJA_UID = <?= (int)$u['id'] ?>;</script>
 <script src="assets/app.js?v=15"></script>
 <?php page_end();
