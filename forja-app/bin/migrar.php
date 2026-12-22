@@ -44,4 +44,15 @@ foreach (['idx_usu_customer' => 'usuarios (stripe_customer)', 'idx_usu_sub' => '
     'idx_cons_usuario' => 'consentimientos (usuario_id, tipo, id)', 'idx_verif_hash' => 'verif_tokens (token_hash)'] as $nombre => $sobre) {
     try { $pdo->exec("CREATE INDEX $nombre ON $sobre"); $hecho[] = $nombre; } catch (PDOException $e) { /* ya existe */ }
 }
+// Fase 2A: la versión 1B marcaba como borradas rutinas cuyas indicaciones seguían dentro (filas sin la clave "les").
+require_once __DIR__ . '/../src/consentimiento.php';
+$limpias = 0;
+foreach ($pdo->query('SELECT id, origen, parametros, datos FROM rutinas')->fetchAll(PDO::FETCH_ASSOC) as $f) {
+    $p = json_decode($f['parametros'], true);
+    if (!is_array($p) || array_key_exists('les', $p) || $f['origen'] === 'reserva') continue;
+    $antes = json_decode($f['datos'], true) ?: [];
+    $d = rutina_sin_salud($antes, $f['origen']);
+    if ($d !== $antes) { $pdo->prepare('UPDATE rutinas SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $f['id']]); $limpias++; }
+}
+if ($limpias) $hecho[] = "indicaciones de molestia borradas en $limpias rutina(s)";
 echo $hecho ? 'Migración aplicada: ' . implode(', ', $hecho) . "\n" : "La base ya estaba al día.\n";

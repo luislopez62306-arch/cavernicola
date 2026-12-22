@@ -25,36 +25,120 @@ function mediciones_guardadas(int $uid): int {
     return count((array)(json_decode((string)$s->fetchColumn(), true)['body'] ?? []));
 }
 
+// ---------- textos derivados de una molestia ----------
+/** Indicaciones que los generadores (servidor y app) escriben solo cuando adaptan por una molestia. */
+function indicaciones_molestia(): array {
+    static $todas = null;
+    if ($todas !== null) return $todas;
+    require_once __DIR__ . '/generador.php';
+    $todas = [];
+    foreach (SWAP as $porMolestia) foreach ($porMolestia as $x) $todas[] = $x[3];
+    // las de la app las extrae tools/build.py de la plantilla
+    return $todas = array_values(array_unique(array_merge($todas, (array)json_decode((string)@file_get_contents(__DIR__ . '/../data/indicaciones-molestia.json'), true))));
+}
+
+function es_texto_salud($t, array $propias = []): bool {
+    if (!is_string($t) || $t === '') return false;
+    return in_array($t, $propias, true) || in_array($t, indicaciones_molestia(), true) || preg_match('/molesti|dolor|lesi[oó]n|lesionad/iu', $t) === 1;
+}
+
 /** La rutina sin los textos que explican la molestia (los ejercicios ya cambiados se conservan). */
 function rutina_sin_salud(array $d, string $origen): array {
+    // Se escribe siempre por índice sobre $d: un foreach por referencia sobre "$d['dias'] ?? []" trabaja en una copia.
+    $ia = $origen === 'ia';
     unset($d['notas']); $d['resumen'] = '';
-    if ($origen === 'ia') foreach (($d['dias'] ?? []) as &$dia) foreach (($dia['ejercicios'] ?? []) as &$x) $x['tecnica'] = '';
-    unset($dia, $x);
+    if (es_texto_salud($d['nombre'] ?? '')) $d['nombre'] = 'Rutina';
+    foreach (array_keys((array)($d['dias'] ?? [])) as $i) {
+        if ($ia || es_texto_salud($d['dias'][$i]['finisher'] ?? '')) $d['dias'][$i]['finisher'] = '';
+        if (es_texto_salud($d['dias'][$i]['nombre'] ?? '')) $d['dias'][$i]['nombre'] = 'Día ' . ($i + 1);
+        foreach (array_keys((array)($d['dias'][$i]['ejercicios'] ?? [])) as $j) {
+            foreach (['tecnica', 'alternativa'] as $campo) {
+                if (($ia && $campo === 'tecnica') || es_texto_salud($d['dias'][$i]['ejercicios'][$j][$campo] ?? '')) $d['dias'][$i]['ejercicios'][$j][$campo] = '';
+            }
+        }
+    }
     return $d;
+}
+
+/** ¿El plan adoptado salió de una rutina adaptada por una molestia? (marca "salud" o alguna indicación propia de esas) */
+function plan_derivado_de_salud($c, array $propias = []): bool {
+    if (!is_array($c)) return false;
+    if (!empty($c['salud'])) return true;
+    $conocidas = array_merge(indicaciones_molestia(), $propias);
+    foreach ((array)($c['dias'] ?? []) as $d) foreach ((array)($d['ex'] ?? []) as $x) if (is_string($x[7] ?? null) && $x[7] !== '' && in_array($x[7], $conocidas, true)) return true;
+    return false;
+}
+
+/** El plan adoptado sin las indicaciones de la molestia. Un plan que no viene de una molestia no se toca. */
+function plan_sin_salud($c, array $propias = []) {
+    if (!plan_derivado_de_salud($c, $propias)) return $c;
+    $ia = ($c['salud'] ?? null) === 'ia';
+    unset($c['salud']);
+    if (es_texto_salud($c['nombre'] ?? '', $propias)) $c['nombre'] = 'Rutina';
+    foreach (array_keys((array)($c['dias'] ?? [])) as $i) {
+        foreach (['t', 'fin', 'obj', 'fr'] as $campo) if (es_texto_salud($c['dias'][$i][$campo] ?? '', $propias) || ($ia && $campo === 'fin')) $c['dias'][$i][$campo] = $campo === 't' ? 'Día ' . ($i + 1) : '';
+        foreach (array_keys((array)($c['dias'][$i]['ex'] ?? [])) as $j) {
+            foreach ([7, 8] as $n) if (($ia && $n === 7) || es_texto_salud($c['dias'][$i]['ex'][$j][$n] ?? '', $propias)) $c['dias'][$i]['ex'][$j][$n] = '';
+        }
+        foreach (array_keys((array)($c['dias'][$i]['k'] ?? [])) as $j) if (($ia && $j === 0) || es_texto_salud($c['dias'][$i]['k'][$j], $propias)) $c['dias'][$i]['k'][$j] = 'Controla la bajada y anota cada serie.';
+    }
+    return $c;
+}
+
+/** Todas las indicaciones de las rutinas que esta persona generó con una molestia (también las borradas a medias). */
+function indicaciones_propias(PDO $pdo, int $uid): array {
+    $s = $pdo->prepare('SELECT origen, parametros, datos FROM rutinas WHERE usuario_id = ?'); $s->execute([$uid]);
+    $out = [];
+    foreach ($s->fetchAll() as $f) {
+        if (!rutina_tiene_molestia(json_decode($f['parametros'], true))) continue;
+        foreach ((array)(json_decode($f['datos'], true)['dias'] ?? []) as $d) foreach ((array)($d['ejercicios'] ?? []) as $x) {
+            $t = (string)($x['tecnica'] ?? '');
+            if ($t !== '' && ($f['origen'] === 'ia' || es_texto_salud($t))) $out[] = $t;
+        }
+    }
+    return $out;
+}
+
+/** Con molestia, o sin la clave "les": eso último es lo que dejó el borrado incompleto de la versión 1B. */
+function rutina_tiene_molestia($p): bool { return is_array($p) && ($p['les'] ?? 'borrada') !== 'ninguna'; }
+
+/** Limpia las rutinas guardadas de una persona. */
+function limpiar_rutinas(PDO $pdo, int $uid): void {
+    $s = $pdo->prepare('SELECT id, origen, parametros, datos FROM rutinas WHERE usuario_id = ?'); $s->execute([$uid]);
+    foreach ($s->fetchAll() as $f) {
+        $p = json_decode($f['parametros'], true);
+        if (!rutina_tiene_molestia($p)) continue;
+        unset($p['les']);
+        $d = rutina_sin_salud(json_decode($f['datos'], true) ?: [], $f['origen']);
+        $pdo->prepare('UPDATE rutinas SET parametros = ?, datos = ? WHERE id = ?')->execute([json_encode($p), json_encode($d, JSON_UNESCAPED_UNICODE), $f['id']]);
+    }
 }
 
 /** Borra medidas y molestias (registro actual, copias anteriores y rutinas). No toca el entrenamiento. */
 function borrar_datos_salud(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $s->execute([$uid]);
-        $sinCuerpo = function (string $json): string {
+        $propias = indicaciones_propias($pdo, $uid);   // antes de limpiar las rutinas
+        // Quita medidas y las indicaciones de la molestia de un plan {custom, over, body} o de una copia {w0, w1…}
+        $limpiar = function (string $json) use ($propias): string {
             $d = json_decode($json);
-            if (isset($d->body)) $d->body = [];
-            if (isset($d->w0->body)) $d->w0->body = [];
+            foreach ([$d, $d->w0 ?? null] as $plan) {
+                if (!is_object($plan)) continue;
+                if (isset($plan->body)) $plan->body = [];
+                if (isset($plan->custom)) {
+                    $c = json_decode((string)json_encode($plan->custom), true);
+                    if (plan_derivado_de_salud($c, $propias)) $plan->custom = plan_sin_salud($c, $propias);
+                }
+            }
             return json_encode($d, JSON_UNESCAPED_UNICODE);
         };
         $s = $pdo->prepare('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0'); $s->execute([$uid]);
-        if (($j = $s->fetchColumn()) !== false) $pdo->prepare('UPDATE progreso SET datos = ? WHERE usuario_id = ? AND semana = 0')->execute([$sinCuerpo($j), $uid]);
+        if (($j = $s->fetchColumn()) !== false) $pdo->prepare('UPDATE progreso SET datos = ? WHERE usuario_id = ? AND semana = 0')->execute([$limpiar($j), $uid]);
         $s = $pdo->prepare('SELECT id, datos FROM progreso_historial WHERE usuario_id = ?'); $s->execute([$uid]);
-        foreach ($s->fetchAll() as $f) $pdo->prepare('UPDATE progreso_historial SET datos = ? WHERE id = ?')->execute([$sinCuerpo($f['datos']), $f['id']]);
-        $s = $pdo->prepare('SELECT id, origen, parametros, datos FROM rutinas WHERE usuario_id = ?'); $s->execute([$uid]);
-        foreach ($s->fetchAll() as $f) {
-            $p = json_decode($f['parametros'], true);
-            if (!is_array($p) || ($p['les'] ?? 'ninguna') === 'ninguna') continue;
-            unset($p['les']);
-            $d = rutina_sin_salud(json_decode($f['datos'], true) ?: [], $f['origen']);
-            $pdo->prepare('UPDATE rutinas SET parametros = ?, datos = ? WHERE id = ?')->execute([json_encode($p), json_encode($d, JSON_UNESCAPED_UNICODE), $f['id']]);
-        }
+        foreach ($s->fetchAll() as $f) $pdo->prepare('UPDATE progreso_historial SET datos = ? WHERE id = ?')->execute([$limpiar($f['datos']), $f['id']]);
+        limpiar_rutinas($pdo, $uid);
+        // Marca para que los demás dispositivos borren lo que tengan pendiente de enviar o recuperar
+        $pdo->prepare("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'salud_borrado', ?, 0, ?)")->execute([$uid, SALUD_VERSION, now()]);
         // Los dispositivos con la versión anterior deben recargar antes de volver a escribir
         $pdo->prepare('UPDATE usuarios SET gen = gen + 1 WHERE id = ?')->execute([$uid]);
     });

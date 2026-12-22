@@ -321,6 +321,21 @@
     S.body = Object.keys(b).sort().map(d => b[d]);
     if ('custom' in pend) setPlan(copy(pend.custom));
   }
+  // En otro dispositivo se borraron los datos de salud: tampoco pueden quedar aquí pendientes de enviar o recuperar.
+  const SKEY = 'rir-salud-borrada-' + UID;
+  const esDeSalud = k => /^(rec|dolor)\|/.test(k);
+  function limpiarPlanPendiente(c){ if (c && c.salud) { delete c.salud; (c.dias || []).forEach(d => { d.k = []; (d.ex || []).forEach(x => { x[7] = ''; }); }); } }
+  function purgarSalud(marca){
+    try {
+      const antes = localStorage.getItem(SKEY); localStorage.setItem(SKEY, String(marca || 0));
+      if (!marca || antes === String(marca)) return;
+    } catch(e){ return; }
+    pend.body = {}; for (const k in pend.over) if (esDeSalud(k)) delete pend.over[k];
+    limpiarPlanPendiente(pend.custom);
+    if (pend.reset && pend.reset.plan) { const p = pend.reset.plan; p.body = []; limpiarPlanPendiente(p.custom); for (const k in (p.over || {})) if (esDeSalud(k)) delete p.over[k]; }
+    savePend();
+    guardarRec(leerRec().map(e => Object.assign(e, { medidas: [] })).filter(e => e.series.length || e.notas.length));
+  }
   async function load(){
     if (loading) return; loading = true;
     try {
@@ -329,6 +344,7 @@
       if (!r.ok) throw new Error(r.status);
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
+      purgarSalud(d.salud_borrada);
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
@@ -1041,8 +1057,11 @@
     if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): reciben 2 series más por semana, marcadas como «Mejora».');
     if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':opts.les==='rodilla'?'la rodilla':'el hombro')+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
     const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
-    return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, nivel: opts.nivel, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas };
+    return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, nivel: opts.nivel, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas, salud: opts.les !== 'ninguna' || undefined };
   }
+  // En la app con cuentas la molestia es un dato de salud: sin autorización no se usa.
+  const faltaPermiso = les => les !== 'ninguna' && !SALUD;
+  function avisoPermiso(){ const p = el('span'); const a = el('a',null,'Autorizar en mi cuenta'); a.href = 'cuenta.php#salud'; p.append('Para adaptar la rutina a una molestia necesitamos tu autorización: es un dato de salud. ', a, ' (o elige «Ninguna»).'); return p; }
   function fixLesNote(r, les){ r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla').replace('el hombro','el hombro')); return r; }
 
   function renderRoutine(r){
@@ -1090,7 +1109,7 @@
     seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G[k] = k==='dias' ? parseInt(b.dataset.v) : b.dataset.v; sync(); });
     sync();
   });
-  $('#genForm').addEventListener('submit', e => { e.preventDefault(); const o = opts(); const r = localRoutine(o); r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla')); renderRoutine(r); $('#genStatus').className='status'; $('#genStatus').textContent = 'Rutina generada con las reglas del método.'; });
+  $('#genForm').addEventListener('submit', e => { e.preventDefault(); const o = opts(); if (faltaPermiso(o.les)) { $('#genOut').replaceChildren(); $('#genStatus').className='status err'; $('#genStatus').replaceChildren(avisoPermiso()); return; } const r = localRoutine(o); r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla')); renderRoutine(r); $('#genStatus').className='status'; $('#genStatus').textContent = 'Rutina generada con las reglas del método.'; });
 
 
   // ---------- cuestionario ----------
@@ -1194,13 +1213,14 @@
     const hasData = Object.values(S.prog).some(w => w && Object.keys(w).length);
     if (hasData && btn && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Esto reemplaza tu registro actual. Pulsa otra vez para confirmar'; return; }
     S.prog = {}; S.over = {}; S.week = 1; S.day = 1;
-    setPlan({ nombre: String(r.nombre||'Rutina'), nivel: VOL_RANGE[r.nivel] ? r.nivel : (VOL_RANGE[G.nivel] ? G.nivel : 'intermedio'), dias: (r.dias||[]).map((d,i) => toPlanDay(d,i,r)) });
+    setPlan({ salud: r.salud || undefined, nombre: String(r.nombre||'Rutina'), nivel: VOL_RANGE[r.nivel] ? r.nivel : (VOL_RANGE[G.nivel] ? G.nivel : 'intermedio'), dias: (r.dias||[]).map((d,i) => toPlanDay(d,i,r)) });
     persistAllClear(); renderAll();
     $('#plan').scrollIntoView({behavior:'smooth', block:'start'});
   }
   const PRIO_LABEL = { pecho:'pecho', espalda:'espalda', hombro:'hombros', cuadriceps:'cuádriceps', femoral:'femoral y glúteo', brazos:'brazos' };
   function profPrio(p){ return p.weak.find(k => PRIO_LABEL[k]) || ({classic:'hombro', mens:'hombro', bajar:'cuadriceps', masa:'pecho'})[p.meta]; }
   function applyProfile(p){
+    if (faltaPermiso(p.les)) { const box = $('#quiz'); let m = box.querySelector('.sin-permiso'); if (!m) { m = el('p','status err sin-permiso'); m.setAttribute('role','alert'); box.append(m); } m.replaceChildren(avisoPermiso()); return; }
     G.dias = p.dias; G.nivel = p.nivel; G.weak = p.weak.slice();
     const first = profPrio(p);
     $('#gPrio').value = first; $('#gLes').value = p.les; $('#gMeta').value = p.meta;

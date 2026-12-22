@@ -1,0 +1,10 @@
+FAIL G1 rutina_sin_salud borra de verdad las indicaciones de cada ejercicio y el finisher (IA)  ·  queda texto sensible: DATO-SENSIBLE finisher
+FAIL G2 en rutinas por reglas se borran las indicaciones de la molestia y se conservan las normales  ·  quedan indicaciones de molestia
+FAIL G3 borrar datos de salud limpia la rutina de la IA guardada  ·  sigue: {"nombre":"Plan","resumen":"DATO-SENSIBLE resumen","notas":["DATO-SENSIBLE nota"],"dias":[{"nombre":"Día 1","finisher":"DATO-SENSIBLE finisher","ejercicios":[{"nombre":"Ejercicio 1","musculo":"Pecho",
+FAIL G4 borrar datos de salud limpia el plan adoptado y sus copias anteriores, sin tocar las series  ·  plan adoptado: {"custom":{"nombre":"Plan 3 días","nivel":"intermedio","dias":[{"n":1,"t":"Full body","s":"","dur":"","p":false,"obj":"Hoy","wu":["Cardio"],"fr":"","fin":"","k":["Recorrido hasta la barbilla; sin dolor en la parte de adelante del hombro.","Anota peso."],"ex":[["Press en máquina con agarre neutro","D
+FAIL G5 con la autorización retirada el plan adoptado se sirve sin la indicación, pero no se borra  ·  se sigue mostrando
+FAIL G6 sin autorización el servidor no guarda un plan con indicaciones de molestia  ·  {"custom":{"nombre":"Plan 3 días","nivel":"intermedio","dias":[{"n":1,"t":"Full body","s":"","dur":"","p":false,"obj":"Hoy","wu":["Cardio"],"fr":"","fin":"","k":["Recorrido hasta la barbilla; sin dolor en la parte de adelante del hombro.","Anota peso."],"ex":[["Press en máquina con agarre neutro","D
+FAIL G7 la migración termina de borrar lo que la versión 1B dejó a medias  ·  sigue el texto
+ok   G8 un plan normal no se altera aunque una indicación mencione la zona lumbar
+
+1/8 pruebas pasan

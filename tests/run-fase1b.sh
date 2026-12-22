@@ -19,4 +19,4 @@ PHP
 (cd "$APP/public" && PHP_CLI_SERVER_WORKERS=6 exec php -d opcache.enable=0 -d sendmail_path="cat >> $TMPD/correo.txt" -S 127.0.0.1:$PORT >"$TMPD/php.log" 2>&1) & PID=$!
 sleep 1
 export BASE="http://127.0.0.1:$PORT/" PORT STRIPE_PORT APP TMPD ROOT MAIL="$TMPD/correo.txt"
-timeout 900 node "$ROOT/tests/fase1b/main.js"
+timeout 900 node "${MAIN:-$ROOT/tests/fase1b/main.js}"

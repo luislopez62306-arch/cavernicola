@@ -228,6 +228,21 @@
     S.body = Object.keys(b).sort().map(d => b[d]);
     if ('custom' in pend) setPlan(copy(pend.custom));
   }
+  // En otro dispositivo se borraron los datos de salud: tampoco pueden quedar aquí pendientes de enviar o recuperar.
+  const SKEY = 'rir-salud-borrada-' + UID;
+  const esDeSalud = k => /^(rec|dolor)\|/.test(k);
+  function limpiarPlanPendiente(c){ if (c && c.salud) { delete c.salud; (c.dias || []).forEach(d => { d.k = []; (d.ex || []).forEach(x => { x[7] = ''; }); }); } }
+  function purgarSalud(marca){
+    try {
+      const antes = localStorage.getItem(SKEY); localStorage.setItem(SKEY, String(marca || 0));
+      if (!marca || antes === String(marca)) return;
+    } catch(e){ return; }
+    pend.body = {}; for (const k in pend.over) if (esDeSalud(k)) delete pend.over[k];
+    limpiarPlanPendiente(pend.custom);
+    if (pend.reset && pend.reset.plan) { const p = pend.reset.plan; p.body = []; limpiarPlanPendiente(p.custom); for (const k in (p.over || {})) if (esDeSalud(k)) delete p.over[k]; }
+    savePend();
+    guardarRec(leerRec().map(e => Object.assign(e, { medidas: [] })).filter(e => e.series.length || e.notas.length));
+  }
   async function load(){
     if (loading) return; loading = true;
     try {
@@ -236,6 +251,7 @@
       if (!r.ok) throw new Error(r.status);
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
+      purgarSalud(d.salud_borrada);
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };

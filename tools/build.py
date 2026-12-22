@@ -9,7 +9,9 @@ tools/forja.tpl.html  (HTML+CSS+JS, con __PLAN__)  +  tools/plan-data.json
 Uso:  python3 tools/build.py        (edita SIEMPRE la plantilla, nunca los archivos generados)
 Nota: el HTML de forja-app/public/app.php y su style.css se mantienen a mano.
 """
+import json
 import os
+import re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 T = os.path.join(ROOT, 'tools')
 tpl = open(os.path.join(T, 'forja.tpl.html'), encoding='utf-8').read()
@@ -35,6 +37,12 @@ m0 = full.index('<main>') + len('<main>'); m1 = full.index('</main>')
 rest = full[full.index('<div class="rest" id="restBar"'):]; rest = rest[:rest.index('</div>') + 6]
 open(os.path.join(ROOT, 'forja-app', 'src', 'app_body.html'), 'w', encoding='utf-8').write(
     '<!-- Generado por tools/build.py desde tools/forja.tpl.html. No editar a mano. -->\n' + full[m0:m1] + '</main>\n' + rest + '\n')
+
+# ---- PHP: indicaciones que la app escribe solo al adaptar por una molestia (para poder borrarlas) ----
+i0 = tpl.index('const SWAP = {'); i1 = tpl.index('\n  };', i0)
+filas = re.findall(r"\[\s*'[^']*',\s*'[^']*',\s*'[cai]',\s*'((?:[^'\\]|\\.)*)'", tpl[i0:i1])
+assert len(filas) >= 9, 'no se encontraron las indicaciones de SWAP'
+open(os.path.join(ROOT, 'forja-app', 'data', 'indicaciones-molestia.json'), 'w', encoding='utf-8').write(json.dumps(sorted(set(filas)), ensure_ascii=False, indent=1) + '\n')
 
 # ---- PHP: app.js con guardado en el servidor ----
 L = tpl.split('\n')

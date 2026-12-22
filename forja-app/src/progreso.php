@@ -125,6 +125,7 @@ function guardar_progreso(int $uid, array $in): array {
             $entrante = is_array($in['plan'] ?? null) ? $in['plan'] : [];
             if (!$salud) unset($entrante['body'], $entrante['body_set']);
             $base = $salud && !empty($in['salud']) ? [] : ['body' => $guardadas];
+            if (!$salud && plan_derivado_de_salud($entrante['custom'] ?? null)) $entrante['custom'] = plan_sin_salud($entrante['custom']);
             $plan = fusionar_plan($base, $entrante);
             if ($plan === null || !is_array($in['semanas'] ?? [])) return [422, ['error' => 'Rutina inválida']];
             $semanas = [];
@@ -142,6 +143,7 @@ function guardar_progreso(int $uid, array $in): array {
             if (!is_array($in['plan'] ?? null)) return [422, ['error' => 'Datos inválidos']];
             $cambios = $in['plan']; $sin = false;
             if (!$salud && (!empty($cambios['body_set']) || !empty($cambios['body']))) { unset($cambios['body_set'], $cambios['body']); $sin = true; }
+            if (!$salud && plan_derivado_de_salud($cambios['custom'] ?? null)) { $cambios['custom'] = plan_sin_salud($cambios['custom']); $sin = true; }
             $plan = fusionar_plan(leer_semana($pdo, $uid, 0), $cambios);
             if ($plan === null) return [422, ['error' => 'Rutina inválida']];
             escribir_semana($pdo, $uid, 0, $plan);
