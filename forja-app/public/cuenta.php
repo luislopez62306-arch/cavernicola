@@ -43,6 +43,8 @@ page_start('Cuenta', $u);
 <section class="first" style="padding-block:56px">
   <div class="wrap cuenta-grid">
     <div class="head"><div class="eyebrow">Cuenta</div><h2 style="margin-top:10px"><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
+    <?= aviso_verificacion($u) ?>
+    <?php if (($_GET['pago'] ?? '') === 'verifica'): ?><div class="alert" role="alert">Antes de pagar, confirma tu correo.</div><?php endif; ?>
     <?php if (($_GET['pago'] ?? '') === 'ok'): ?><div class="alert ok" role="status">Pago recibido. Tu plan Pro se activa en unos segundos; recarga si aún no aparece.</div><?php endif; ?>
     <?php if (($_GET['pago'] ?? '') === 'error'): ?><div class="alert" role="alert">No se pudo iniciar el pago. Inténtalo de nuevo.</div><?php endif; ?>
     <form class="panel" method="post" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">

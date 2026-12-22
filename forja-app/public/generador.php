@@ -74,6 +74,7 @@ page_start('Generador', $u);
         <p class="quota"><?= is_pro($u) || $lim === 0 ? 'Rutinas sin límite.' : 'Este mes: ' . $usadas . ' de ' . $lim . ' rutinas.' ?></p>
       </form>
       <div class="gen-out">
+        <?= aviso_verificacion($u) ?>
         <?php if ($error): ?><div class="alert" role="alert"><?= e($error) ?> <a href="cuenta.php">Ver planes</a></div><?php endif; ?>
         <?php if ($aviso): ?><div class="alert" role="status"><?= e($aviso) ?></div><?php endif; ?>
         <?php if ($rutina): ?>

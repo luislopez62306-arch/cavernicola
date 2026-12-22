@@ -9,7 +9,7 @@ $q = function (string $sql) use ($u): array { $s = db()->prepare($sql); $s->exec
 $dec = fn(array $rows) => array_map(function ($r) { if (isset($r['datos'])) $r['datos'] = json_decode($r['datos'], true); if (isset($r['parametros'])) $r['parametros'] = json_decode($r['parametros'], true) ?? $r['parametros']; return $r; }, $rows);
 $out = [
     'exportado' => now(),
-    'cuenta' => ['nombre' => $u['nombre'], 'email' => $u['email'], 'plan' => $u['plan'] ?? 'free', 'pro_hasta' => $u['pro_hasta'] ?? null, 'creado' => $u['creado'] ?? null],
+    'cuenta' => ['nombre' => $u['nombre'], 'email' => $u['email'], 'plan' => $u['plan'] ?? 'free', 'pro_hasta' => $u['pro_hasta'] ?? null, 'creado' => $u['creado'] ?? null, 'correo_estado' => $u['email_estado'], 'correo_verificado_en' => $u['verificado_en']],
     'progreso' => $dec($q('SELECT semana, datos, actualizado FROM progreso WHERE usuario_id = ? ORDER BY semana')),
     'copias_anteriores' => $dec($q('SELECT gen, motivo, datos, creado FROM progreso_historial WHERE usuario_id = ? ORDER BY id')),
     'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),

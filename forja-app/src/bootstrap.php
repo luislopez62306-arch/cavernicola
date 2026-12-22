@@ -13,6 +13,7 @@ function cfg(string $k, $default = null) { global $CONFIG; return $CONFIG[$k] ??
 require __DIR__ . '/log.php';
 require __DIR__ . '/seguridad.php';
 require __DIR__ . '/alertas.php';
+require __DIR__ . '/verificacion.php';
 instalar_manejador_errores();
 cabeceras_seguridad();
 iniciar_sesion();
@@ -47,7 +48,7 @@ function current_user(): ?array {
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT id, email, nombre, password_hash, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, creado FROM usuarios WHERE id = ?');
+        $st = db()->prepare('SELECT id, email, nombre, password_hash, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, email_estado, verificado_en, pro_bloqueo, creado FROM usuarios WHERE id = ?');
         $st->execute([$_SESSION['uid']]);
         $row = $st->fetch() ?: null;
         // Si la contraseña cambió (aquí o en otro dispositivo), la sesión deja de valer
@@ -117,5 +118,6 @@ function reservar_rutina(array $u): ?int {
 function ia_available(?array $u = null): bool {
     if (!cfg('anthropic_api_key') || !is_file(__DIR__ . '/../vendor/autoload.php')) return false;
     if ($u && cfg('ia_solo_pro', true) && !is_pro($u)) return false;   // Pro salvo que se abra a propósito
+    if ($u && !correo_confirmado($u)) return false;
     return true;
 }

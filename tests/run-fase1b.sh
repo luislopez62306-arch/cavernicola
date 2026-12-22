@@ -16,7 +16,7 @@ cat > "$APP/config.php" <<PHP
 'stripe_secret'=>'sk_test_ficticia','stripe_price'=>'price_ficticio','stripe_webhook_secret'=>'whsec_prueba','stripe_api_base'=>'http://127.0.0.1:$STRIPE_PORT/v1/','anthropic_api_key'=>'clave-ficticia',
 'salud_token'=>'token-ficticio-de-salud-1234567890','alerta_correo'=>'avisos@ejemplo.test'];
 PHP
-(cd "$APP/public" && PHP_CLI_SERVER_WORKERS=6 exec php -d sendmail_path="cat >> $TMPD/correo.txt" -S 127.0.0.1:$PORT >"$TMPD/php.log" 2>&1) & PID=$!
+(cd "$APP/public" && PHP_CLI_SERVER_WORKERS=6 exec php -d opcache.enable=0 -d sendmail_path="cat >> $TMPD/correo.txt" -S 127.0.0.1:$PORT >"$TMPD/php.log" 2>&1) & PID=$!
 sleep 1
 export BASE="http://127.0.0.1:$PORT/" PORT STRIPE_PORT APP TMPD ROOT MAIL="$TMPD/correo.txt"
 timeout 900 node "$ROOT/tests/fase1b/main.js"

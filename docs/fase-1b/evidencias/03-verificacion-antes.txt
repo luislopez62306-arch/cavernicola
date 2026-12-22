@@ -1,0 +1,12 @@
+FAIL V1 al registrarse queda pendiente y llega un enlace; en la base solo se guarda su huella  ·  previo
+FAIL V2 sin confirmar se puede entrenar, pero no pagar ni usar el coach IA  ·  llegó a Stripe: https://checkout.stripe.test/cs_test_1
+FAIL V3 abrir el enlace sin sesión pide entrar y después lo confirma  ·  sin sesión no debe confirmar
+FAIL V4 el enlace de una cuenta no sirve dentro de otra  ·  se confirmó desde otra cuenta
+FAIL V5 un enlace caducado o ya usado no vale  ·  aceptó uno caducado
+FAIL V6 reenviar tiene límite y solo vale el último enlace  ·  sin token CSRF en verificar.php
+FAIL V7 reenviar exige el token del formulario (CSRF)  ·  estado 404
+FAIL V8 recuperar la contraseña por correo también confirma la cuenta  ·  previo
+FAIL V9 el aviso sale solo en cuentas pendientes; las anteriores siguen igual  ·  sin aviso
+ok   V10 con verificar_correo desactivado nada se restringe
+
+1/10 pruebas pasan

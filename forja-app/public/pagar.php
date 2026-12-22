@@ -13,6 +13,8 @@ try {
     if ($gestionar) {
         if (empty($u['stripe_customer'])) redirect('cuenta.php');
         $s = stripe_api('POST', 'billing_portal/sessions', ['customer' => $u['stripe_customer'], 'return_url' => $base . '/cuenta.php']);
+    } elseif (!correo_confirmado($u)) {
+        redirect('cuenta.php?pago=verifica');
     } else {
         $p = ['mode' => 'subscription', 'line_items[0][price]' => cfg('stripe_price'), 'line_items[0][quantity]' => 1,
             'client_reference_id' => $u['id'], 'allow_promotion_codes' => 'true', 'subscription_data[metadata][uid]' => $u['id'],

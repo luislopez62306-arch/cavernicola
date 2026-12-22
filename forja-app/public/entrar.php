@@ -30,8 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             limite_borrar('login', "$email|$ip");
             limite_borrar('login-correo', $email);
+            $tras = (string)($_SESSION['tras_login'] ?? '');   // se lee antes: entrar vacía la sesión
             login_user((int)$row['id']);
-            redirect('app.php');
+            redirect(preg_match('#^verificar\.php\?t=[a-f0-9]{64}$#', $tras) ? $tras : 'app.php');
         }
         log_evento('login_fallido', ['correo' => anon($email), 'ip' => anon($ip)]);
         $error = 'Correo o contraseña incorrectos.';

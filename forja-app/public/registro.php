@@ -21,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($st->fetch()) $error = 'Ya existe una cuenta con ese correo. Entra con tu contraseña.';
         else {
             try {
-                db()->prepare('INSERT INTO usuarios (email, nombre, password_hash, plan, creado) VALUES (?, ?, ?, ?, ?)')
-                    ->execute([$email, $nombre, password_hash($pass, PASSWORD_DEFAULT), 'free', now()]);
+                db()->prepare('INSERT INTO usuarios (email, nombre, password_hash, plan, email_estado, creado) VALUES (?, ?, ?, ?, ?, ?)')
+                    ->execute([$email, $nombre, password_hash($pass, PASSWORD_DEFAULT), 'free', verificacion_activa() ? 'pendiente' : 'previo', now()]);
             } catch (PDOException $e) {
                 if ($e->getCode() !== '23000') throw $e;   // otro registro con el mismo correo llegó antes
                 redirect('entrar.php');
@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)db()->lastInsertId();
             log_evento('registro', ['usuario' => $id]);
             login_user($id);
+            if (verificacion_activa()) enviar_verificacion($id, $email, $nombre);
             redirect('app.php');
         }
     }

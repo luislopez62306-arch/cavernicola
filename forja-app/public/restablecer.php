@@ -23,6 +23,7 @@ if ($fila && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($u->rowCount() !== 1) return false;   // otra petición usó el enlace primero
             $pdo->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), $fila['usuario_id']]);
             $pdo->prepare('UPDATE reset_tokens SET usado = 1 WHERE usuario_id = ?')->execute([$fila['usuario_id']]);
+            marcar_verificado($pdo, (int)$fila['usuario_id']);   // abrir el enlace prueba que el correo es suyo
             return true;
         });
         if ($hecho) log_evento('password_restablecida', ['usuario' => (int)$fila['usuario_id']]); else $fila = null;

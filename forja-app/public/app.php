@@ -15,6 +15,7 @@ $plan = [
 page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#herramientas' => 'Herramientas', '#tecnicas' => 'Técnicas']);
 ?>
 <main id="main">
+<?php if ($av = aviso_verificacion($u)): ?><div class="wrap" style="padding-top:20px"><?= $av ?></div><?php endif; ?>
 <?php readfile(__DIR__ . '/../src/app_body.html'); ?>
 <script id="plan-data" type="application/json"><?= json_encode($plan, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <script nonce="<?= csp_nonce() ?>">window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>; window.FORJA_UID = <?= (int)$u['id'] ?>;</script>
