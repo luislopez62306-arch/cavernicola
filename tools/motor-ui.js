@@ -100,6 +100,7 @@
   const fechaCorta = f => f ? f.slice(8,10)+'/'+f.slice(5,7) : '';
   function panel(id, titulo){ const p = el('div','panel mt-p'); if (id) p.id = id; p.append(el('h3',null,titulo)); return p; }
   function renderMotor(){
+    usarAjustes();
     const box = $('#motorPanel'); if (!box) return; box.replaceChildren();
     const todo = histTodo(), hoy = hoyISO(), pr = prefs(), nivel = nivelAct(), lista = Object.values(todo);
 
@@ -157,14 +158,16 @@
     const fs = el('fieldset','mt-eq'); fs.append(el('legend',null,'Equipo disponible (el peso corporal siempre cuenta)'));
     const checks = Object.entries(MOTOR.EQUIPOS).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = !pr.equipo || pr.equipo.includes(k); l.append(i, document.createTextNode(' '+t)); fs.append(l); return i; });
     det.append(fs, boton('Guardar ajustes', 'btn gold', () => { const eq = checks.filter(i => i.checked).map(i => i.value);
-      S.over['motor'] = { nivel: sn.value, dias: +sd.value }; if (eq.length < checks.length) S.over['motor'].equipo = eq; persistPlan(); usarAjustes(); renderAll(); }));
+      S.over['motor'] = { nivel: sn.value, dias: +sd.value }; if (eq.length < checks.length) S.over['motor'].equipo = eq; persistPlan(); renderAll(); }));
     a.append(det);
     if (PLAN.length > dias) { const p = el('p',null,'Tu plan tiene '+PLAN.length+' días y puedes entrenar '+dias+'. '); const g = el('a',null,'Genera una rutina de menos días'); g.href = '#generador'; p.append(g); a.append(p); }
     box.append(a);
   }
-  // Los ajustes preseleccionan el generador de rutinas
+  // Los ajustes preseleccionan el generador una vez al cargarlos o cambiarlos; después manda lo que elijas allí
+  let ajustesPuestos = '';
   function usarAjustes(){
-    const p = prefs(); if (!p.nivel) return;
+    const p = prefs(), firma = JSON.stringify(p); if (!p.nivel || firma === ajustesPuestos) return;
+    ajustesPuestos = firma;
     G.nivel = p.nivel; if (p.dias >= 3 && p.dias <= 6) G.dias = p.dias;
     document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(G[seg.dataset.k]) === b.dataset.v))));
   }

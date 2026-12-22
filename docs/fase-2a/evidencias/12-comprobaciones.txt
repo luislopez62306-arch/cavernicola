@@ -7,9 +7,6 @@ ok vercel-site/sw.js
 ok tools/motor.js
 == npm audit
 found 0 vulnerabilities
-== build reproducible
- M forja-app/public/assets/app.js
- M forja-app/src/app_body.html
- M tools/dist/forja.html
- M vercel-site/index.html
- M vercel-site/sw.js
+== generados al día (build + git diff)
+OK: tools/dist/forja.html, vercel-site/index.html, forja-app/public/assets/app.js
+sin diferencias

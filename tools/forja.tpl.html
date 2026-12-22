@@ -1728,7 +1728,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     [[String(st.done), 'Series hechas'], [fmt(st.vol)+' kg', 'Kilos movidos'], [dv == null ? '—' : (dv > 0 ? '+' : dv < 0 ? '−' : '')+Math.abs(dv)+' %', w > 1 ? 'Frente a la semana '+(w-1) : 'Primera semana: tu base']].forEach(([v, l]) => { const b = el('div'); b.append(el('b',null,v), el('span',null,l)); k.append(b); });
     box.append(k);
     if (prs.length) { prs.sort((a, b) => b.gain/b.e - a.gain/a.e); const ul = el('ul','ss-prs'); prs.slice(0, 3).forEach(p => { const li = el('li'); li.append(el('b',null,p.name), el('span',null,fmtKg(p.kg)+' kg × '+p.r+' · 1RM estimado '+fmtKg(p.e)+' kg (+'+fmtKg(p.gain)+' kg)')); ul.append(li); }); box.append(ul); if (prs.length > 3) box.append(el('p','mut','Y '+(prs.length-3)+' más. Los tienes todos en Progreso.')); }
-    else box.append(el('p','mut', w === 1 ? 'Estas marcas son tu punto de partida. La semana que viene intenta sumar una repetición o 2,5 kg en cada ejercicio.' : dv != null && dv < 0 ? 'Moviste menos que la semana pasada. Si dormiste o comiste peor, es normal; si se repite, revisa la recuperación.' : 'Sin récords hoy, pero cada serie cuenta. Revisa tus cargas sugeridas para la próxima semana.'));
+    else box.append(el('p','mut', w === 1 ? 'Estas marcas son tu punto de partida. La semana que viene intenta sumar una repetición o el salto de peso más pequeño.' : dv != null && dv < 0 ? 'Moviste menos que la semana pasada. Si dormiste o comiste peor, es normal; si se repite, revisa la recuperación.' : 'Sin récords hoy, pero cada serie cuenta. Revisa tus cargas sugeridas para la próxima semana.'));
     const nd = nextDay(w), act = el('div','cta');
     if (nd) { const b = el('button','btn gold','Siguiente: día '+nd.n+' · '+nd.t); b.type = 'button'; b.addEventListener('click', () => { S.day = nd.n; persistState(); renderDays(); renderSession(); const h = $('#sessHead'); if (h) h.scrollIntoView({behavior:'smooth', block:'start'}); }); act.append(b); }
     else if (w < 6) { const b = el('button','btn gold','Semana completa: ir a la semana '+(w+1)); b.type = 'button'; b.addEventListener('click', () => { S.week = w+1; S.day = 1; persistState(); renderAll(); }); act.append(b); }
@@ -2588,7 +2588,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   function setCue(X, j, w, tk){
     const [lo] = rirRange(X.rir), heavy = parseRest(X.rest) >= 120, last = j === X.n - 1;
     if (isDeload(w)) return 'Semana de descarga: para con 3–4 repeticiones en reserva y concéntrate en la técnica.';
-    if (j === 0) return heavy ? 'Primera serie: confirma el peso. Si te sobran más de 3 repeticiones del objetivo, sube 2,5–5 kg en la siguiente.' : 'Primera serie: busca sentir el músculo. Si te sobran más de 3 repeticiones, sube un poco el peso.';
+    if (j === 0) return heavy ? 'Primera serie: confirma el peso. Si te sobran más de 3 repeticiones del objetivo, sube un paso pequeño (1–2,5 kg) en la siguiente.' : 'Primera serie: busca sentir el músculo. Si te sobran más de 3 repeticiones, sube un poco el peso.';
     if (last && tk && TECH[tk]) return 'Última serie: llega a RIR ' + lo + ' con la técnica sugerida: ' + TECH[tk][0] + '. ' + TECH[tk][1] + '.';
     if (last) return 'Última serie: apura hasta RIR ' + lo + '. Anota las repeticiones: es la marca que tienes que superar la semana que viene.';
     return 'Mismo peso que la anterior. Es normal perder 1–2 repeticiones; si pierdes más de 3, descansa 30 s más.';

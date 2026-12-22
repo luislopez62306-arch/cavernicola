@@ -181,3 +181,10 @@ test('A20 un registro sin nombre se muestra con el del catálogo, no en blanco',
   const op = await p.locator('#mtEj option').allTextContents(); assert(op.length === 1 && op[0].trim().length > 5, JSON.stringify(op));
   assert(/Press/.test(await p.locator('#prList').textContent()), 'récord sin nombre'); sinErrores(a); await a.ctx.close();
 });
+test('A21 la experiencia y los días guardados preseleccionan el generador también al volver a abrir', async () => {
+  const a = await cuenta(null, u => sql('INSERT INTO progreso (usuario_id, semana, datos, actualizado) VALUES (?, 0, ?, ?)', [u.id, JSON.stringify({ over: { motor: { nivel: 'principiante', dias: 3 } } }), L.fecha()])); const p = a.p;
+  const marcado = k => p.locator(`#genForm .seg[data-k="${k}"] button[aria-pressed="true"]`).getAttribute('data-v');
+  assert(await marcado('nivel') === 'principiante' && await marcado('dias') === '3', (await marcado('nivel')) + ' / ' + (await marcado('dias')));
+  await p.locator('#genForm .seg[data-k="dias"] button[data-v="5"]').click(); await p.locator('#genForm button[type="submit"]').click(); await espera(300);
+  await p.getByRole('button', { name: /^S2|Semana 2/ }).first().click(); assert(await marcado('dias') === '5', 'pisó lo que acabas de elegir'); sinErrores(a); await a.ctx.close();
+});
