@@ -1,0 +1,18 @@
+== php -l
+45 archivos, 0 con errores
+== node --check
+hecho
+== npm audit
+found 0 vulnerabilities
+== composer audit
+Writing lock file
+4 package suggestions were added by new dependencies, use `composer suggest` to see details.
+No security vulnerability advisories found.
+Composer plugins have been disabled for safety in this non-interactive session.
+Set COMPOSER_ALLOW_SUPERUSER=1 if you want to allow plugins to run as root/super user.
+Do not run Composer as root/super user! See https://getcomposer.org/root for details
+Composer could not detect the root package (forja/hipertrofia) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version
+No security vulnerability advisories found.
+== archivos generados al día
+OK: tools/dist/forja.html, vercel-site/index.html, forja-app/public/assets/app.js
+fin

@@ -1,0 +1,195 @@
+
+> test
+> node tests/e2e-static.js && node tests/fase1/pwa.js && bash tests/run-php.sh && bash tests/run-fase1.sh && bash tests/run-fase1b.sh
+
+ok   plan fijo: 6 días
+ok   plan fijo: 5+ ejercicios y ≤30 series por día
+ok   plan fijo: estructura de ejercicio válida
+ok   muestra los ejercicios del día
+ok   cada ejercicio tiene enlace de video
+ok   persistencia local tras recargar
+ok   marcar serie inicia el descanso
+ok   service worker activo y manifest con 3 íconos
+ok   390px sin scroll horizontal
+ok   axe: 0 violaciones serias/críticas WCAG AA
+ok   sin errores de JS []
+ok   al activarse no borra cachés de otras aplicaciones
+ok   un archivo que falló (404) se vuelve a pedir
+ok   sin conexión abre la app (no la página de error)
+ok   sin conexión guarda y conserva lo anotado
+ok   sin sesión → redirige a entrar
+ok   app muestra ejercicios
+ok   enlace de video de técnica
+ok   progreso persiste en el servidor
+ok   exportación JSON con cuenta y progreso
+ok   webhook con firma inválida → 400
+ok   webhook firmado → 200
+ok   cuenta pasa a Pro tras el pago
+ok   webhook de cancelación → 200
+ok   cuenta vuelve a Gratis al cancelar
+ok   backup.php genera .json.gz.enc (cifrada)
+ok   borrado rechazado con contraseña errónea
+ok   la cuenta borrada ya no puede entrar
+ok   sin errores de JS []
+ok   A1 cambiar contraseña cierra las demás sesiones
+ok   A2 restablecer contraseña cierra las sesiones abiertas y el enlace es de un solo uso
+ok   A3 la fuerza bruta se frena aunque se borren las cookies
+ok   A4 pedir muchos enlaces de recuperación no genera más de 3 por hora
+ok   A5 cabeceras de seguridad en las páginas
+ok   A6 un identificador de sesión inventado no se acepta
+ok   A7 salir.php sin token no cierra la sesión (CSRF)
+ok   A8 datos con forma inesperada no provocan errores
+ok   A9 contraseñas de más de 72 bytes se rechazan (bcrypt las truncaría)
+ok   A10 cambiar la contraseña no deja sin poder guardar a otra pestaña de la misma sesión
+ok   B1 dos dispositivos guardando la misma semana conservan ambas series
+ok   B2 un guardado vacío no borra la semana
+ok   B3 reiniciar el bloque guarda copia anterior y rechaza escrituras antiguas
+ok   B4 mediciones y notas de dos dispositivos se combinan
+ok   B5 una rutina mal formada se rechaza
+ok   C1 un checkout sin pagar no activa Pro
+ok   C2 un checkout pagado activa Pro
+ok   C3 repetir un evento ya procesado no vuelve a activar Pro
+ok   C4 un evento atrasado no revive una suscripción cancelada
+ok   C5 cancelar otra suscripción antigua no quita Pro
+ok   C6 un cobro atrasado (past_due) conserva el acceso hasta fin de periodo
+ok   C7 fin de periodo en items (API nueva de Stripe)
+ok   C8 un usuario Pro que pulsa pagar va al portal, no crea otra suscripción
+ok   C9 el checkout usa clave de idempotencia y reutiliza el cliente
+ok   C10 borrar la cuenta cancela la suscripción en Stripe
+ok   C11 si Stripe falla, la cuenta no se borra (evita cobros huérfanos)
+ok   C12 firma inválida o GET no cambian nada
+ok   C13 quien canceló antes de la migración puede volver a suscribirse
+ok   D1 el coach IA es Pro por defecto: un usuario gratis no lo ve ni lo usa
+ok   D2 peticiones simultáneas no superan el límite gratis
+ok   E1 la carpeta por defecto de copias queda fuera de la web
+ok   E2 copia y restauración devuelven exactamente los mismos datos
+ok   E3 restaurar no pisa datos sin --reemplazar y rechaza archivos corruptos
+ok   E4 la copia funciona con public/ instalado aparte (contenido en public_html)
+ok   E5 una copia con el formato anterior (sin huella) se puede restaurar
+ok   F1 los fallos de acceso quedan registrados sin el correo en claro
+ok   F2 un fallo de base de datos da un error genérico y queda registrado
+ok   G1 migrar una base de la versión anterior conserva los datos y es repetible
+
+38/38 pruebas pasan
+ok   K1 dos dispositivos abiertos a la vez no se pisan
+ok   K2 lo anotado sin conexión se envía al volver
+ok   K3 si falla el guardado y se recarga, no se pierde
+ok   K4 cerrar la pestaña justo después de anotar no lo pierde
+ok   K5 si falla la carga inicial, lo anotado se conserva y se combina
+ok   K6 empezar un bloque nuevo: guarda copia y el dispositivo atrasado no revive lo viejo
+ok   K7 mediciones corporales: se guardan y se pueden borrar
+ok   K8 ninguna página viola la política de seguridad de contenido ni da errores de JS
+ok   K9 recargar u abrir otro dispositivo no mueve ni borra series
+ok   K10 si se pierde la respuesta al empezar un bloque, lo que se anota después se conserva
+
+10/10 pruebas de navegador pasan
+ok   I1 la API ignora cualquier identificador de usuario que mande el navegador
+ok   I2 la rutina de otra persona no existe para mí
+ok   I3 la descarga de datos solo trae lo propio
+ok   I4 borrar mi cuenta no toca la de nadie más
+ok   I5 el enlace de recuperación de una cuenta solo cambia esa contraseña
+ok   I6 cada cuenta tiene su propia sesión de pago
+ok   I7 sin sesión no se llega a ningún dato
+ok   I8 el plan Pro de una cuenta no se contagia a otra
+ok   O1 un error no controlado crea una alerta y avisa por correo, sin datos personales
+ok   O2 el mismo error repetido es una sola alerta y un solo correo
+ok   O3 sin token, el estado solo dice ok y no crea sesión
+ok   O4 con el token correcto se ve el detalle; con uno malo, no
+ok   O5 sin base de datos responde 503 sin revelar nada
+ok   O6 la vigilancia avisa de una copia atrasada y la cierra cuando se hace
+ok   O7 la vigilancia detecta cobros dobles pendientes y reconciliación parada
+ok   O8 las alertas se listan y se cierran desde la consola
+ok   O9 si el correo falla, la petición y la alerta siguen
+ok   O10 los archivos de consola no se ejecutan desde la web
+ok   X1 con su cuenta bajo ataque, la persona sigue entrando desde su dispositivo
+ok   X2 un dispositivo desconocido sigue frenado y la recuperación por correo lo desbloquea
+ok   X3 la marca inventada o de otra cuenta no salta el freno
+ok   X4 con la marca también hay límite de intentos
+ok   X5 cambiar la contraseña anula las marcas anteriores
+ok   X6 pedir muchos enlaces a nombre de otro no invalida el último que recibió
+ok   H1 sin autorización no se guardan medidas, y lo demás sí
+ok   H2 lo que ya estaba guardado no se muestra sin autorización, pero tampoco se pierde
+ok   H3 al autorizar en Cuenta se ven y se pueden añadir
+ok   H4 autorizar exige marcar la casilla y el token del formulario
+ok   H5 retirar la autorización oculta sin borrar y deja constancia
+ok   H6 borrar mis datos de salud los quita también de las copias y rutinas, sin tocar el entrenamiento ni a otros
+ok   H7 el generador no usa una lesión sin autorización, ni gasta cupo
+ok   H8 un reinicio desde un dispositivo que no veía las medidas no las borra
+ok   H9 la descarga de datos incluye las medidas guardadas y el historial de autorizaciones
+ok   H10 en el navegador: sin autorizar no hay formulario de medidas; al autorizar aparece
+ok   M1 migrar una base de la fase 1 conserva los datos, es repetible y no inventa verificaciones
+ok   M2 migrar directamente desde la versión original (antes de la fase 1)
+skip M3 migracion-fase1b.sql hace lo mismo en MariaDB  ·  requiere MariaDB; NO verificada en esta ejecución
+ok   S1 pulsar pagar dos veces reutiliza la misma sesión abierta
+ok   S2 seis pagos simultáneos desde sesiones distintas dan una sola sesión de Stripe
+ok   S3 si Stripe ya tiene una suscripción viva (se perdieron los avisos), no se crea otra y se activa Pro
+ok   S4 quien canceló puede volver a suscribirse
+ok   S5 pago completado cuyo aviso no llegó: volver a pulsar no cobra otra vez
+ok   S6 una segunda suscripción pagada se cancela en Stripe, se conserva la primera y se avisa
+ok   S7 si la "primera" ya estaba cancelada en Stripe, se adopta la nueva sin cancelarla
+ok   S8 si no se puede cancelar la duplicada, queda pendiente y la reconciliación la reintenta
+ok   S9 el checkout da una fecha de fin desde el primer momento (la real si Stripe responde)
+ok   S10 un Pro de Stripe sin fecha no es Pro indefinido; uno puesto a mano sí se respeta
+ok   S11 una suscripción activa sin fecha de periodo recibe un máximo de 35 días
+ok   S12 un cobro atrasado da 7 días de gracia, no el periodo entero, y repetirlo no los alarga
+ok   S13 un reembolso total suspende Pro aunque la suscripción siga activa; uno parcial no
+ok   S14 un pago posterior levanta el reembolso; un reembolso atrasado no bloquea a quien ya volvió a pagar
+ok   S15 una disputa suspende Pro y si se gana lo devuelve
+ok   S16 una disputa perdida mantiene el bloqueo y cancela la suscripción
+ok   S17 si el cierre de la disputa llega antes que la apertura, gana el cierre
+ok   S18 si no se puede consultar el cargo, se responde error para que Stripe reintente
+ok   S19 borrar la cuenta cierra la sesión de pago abierta
+ok   S20 borrar la cuenta cancela todas las suscripciones vivas del cliente
+ok   S21 la reconciliación corrige cancelaciones, renovaciones y pagos cuyo aviso no llegó
+ok   S22 --solo-comprobar informa sin cambiar nada
+ok   S23 con Stripe caído no se quita ni se da acceso, se avisa y sale con error
+ok   S24 una suscripción que Stripe no conoce no se toca: se avisa (p. ej. claves de otro modo)
+ok   S25 un pago sin cuenta correspondiente genera una alerta
+ok   S26 un cliente que Stripe no conoce (otra cuenta o modo) no impide borrar la cuenta
+ok   S27 si Stripe no responde no se borra una cuenta cliente, y queda avisado
+ok   U1 tras un reinicio en otro dispositivo, lo pendiente aparece en pantalla con sus nombres
+ok   U2 "Añadir a mi registro" lo guarda en la cuenta y el aviso desaparece
+ok   U3 añadir nunca pisa una serie que ya tiene datos
+ok   U4 si el ejercicio de ese hueco cambió, no se mezcla: solo se puede descargar
+ok   U5 un segundo conflicto no borra lo del primero
+ok   U6 lo descartado con el formato anterior también se puede descargar
+ok   U7 descartar pide una segunda pulsación
+ok   U8 si el guardado se atasca aparece "Reintentar ahora" y funciona
+ok   U9 datos de antes de cambiar de bloque: no se mezclan con el bloque nuevo
+ok   R1 la copia sale cifrada: no se lee ni un correo en el archivo
+ok   R2 copia cifrada y restauración devuelven los mismos datos
+ok   R3 un solo byte cambiado (cabecera o contenido) hace que se rechace sin tocar la base
+ok   R4 con otra clave no se abre y el mensaje lo explica
+ok   R5 la clave queda fuera de la web, aparte de las copias y con permisos 600
+ok   R6 si la clave desaparece no se genera otra en silencio
+ok   R7 al rotar la clave, las copias viejas siguen abriendo y las nuevas usan la nueva
+ok   R8 una copia hecha con el código de la fase 1 (sin cifrar) se restaura
+ok   R9 --sin-cifrar sigue disponible y avisa
+ok   R10 --cifrar-antiguas convierte las copias en claro, verificadas
+ok   R11 confirmar la copia externa de la clave quita el aviso
+ok   R12 al restaurar, un Pro de Stripe sin fecha recibe una provisional y no queda indefinido
+ok   L1 salir borra lo local de la cuenta y conserva el tema
+ok   L2 con cambios sin enviar pide confirmación; cancelar no sale ni borra
+ok   L3 otra pestaña abierta deja de guardar y va a la pantalla de entrada
+ok   L4 quien entra después en el mismo navegador no ve nada de la cuenta anterior
+ok   L5 borrar la cuenta también limpia el dispositivo
+ok   L6 salir no borra lo que otra cuenta dejó sin enviar en este equipo
+ok   T1 sin credenciales se informa OMITIDO y no se llama a nada
+ok   T2 con una clave real de cobro se niega a probar
+ok   T3 Stripe en modo prueba: precio, avisos y sesión de prueba que se cierra
+ok   T4 si faltan eventos en el webhook lo dice
+ok   T5 el correo de prueba exige destinatario y sale por el transporte configurado
+ok   T6 la IA cuesta dinero: sin --confirmo-coste no se llama; con un doble de la librería se valida la respuesta
+ok   V1 al registrarse queda pendiente y llega un enlace; en la base solo se guarda su huella
+ok   V2 sin confirmar se puede entrenar, pero no pagar ni usar el coach IA
+ok   V3 abrir el enlace sin sesión pide entrar y después lo confirma
+ok   V4 el enlace de una cuenta no sirve dentro de otra
+ok   V5 un enlace caducado o ya usado no vale
+ok   V6 reenviar tiene límite y solo vale el último enlace
+ok   V7 reenviar exige el token del formulario (CSRF)
+ok   V8 recuperar la contraseña por correo también confirma la cuenta
+ok   V9 el aviso sale solo en cuentas pendientes; las anteriores siguen igual
+ok   V10 con verificar_correo desactivado nada se restringe
+
+106/106 pruebas pasan
+EXIT 0

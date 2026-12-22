@@ -25,6 +25,14 @@ function mediciones_guardadas(int $uid): int {
     return count((array)(json_decode((string)$s->fetchColumn(), true)['body'] ?? []));
 }
 
+/** La rutina sin los textos que explican la molestia (los ejercicios ya cambiados se conservan). */
+function rutina_sin_salud(array $d, string $origen): array {
+    unset($d['notas']); $d['resumen'] = '';
+    if ($origen === 'ia') foreach (($d['dias'] ?? []) as &$dia) foreach (($dia['ejercicios'] ?? []) as &$x) $x['tecnica'] = '';
+    unset($dia, $x);
+    return $d;
+}
+
 /** Borra medidas y molestias (registro actual, copias anteriores y rutinas). No toca el entrenamiento. */
 function borrar_datos_salud(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
@@ -44,10 +52,7 @@ function borrar_datos_salud(int $uid): void {
             $p = json_decode($f['parametros'], true);
             if (!is_array($p) || ($p['les'] ?? 'ninguna') === 'ninguna') continue;
             unset($p['les']);
-            $d = json_decode($f['datos'], true) ?: [];
-            unset($d['notas']); $d['resumen'] = '';                       // explican la lesión
-            if ($f['origen'] === 'ia') foreach (($d['dias'] ?? []) as &$dia) foreach (($dia['ejercicios'] ?? []) as &$x) $x['tecnica'] = '';
-            unset($dia, $x);
+            $d = rutina_sin_salud(json_decode($f['datos'], true) ?: [], $f['origen']);
             $pdo->prepare('UPDATE rutinas SET parametros = ?, datos = ? WHERE id = ?')->execute([json_encode($p), json_encode($d, JSON_UNESCAPED_UNICODE), $f['id']]);
         }
         // Los dispositivos con la versión anterior deben recargar antes de volver a escribir

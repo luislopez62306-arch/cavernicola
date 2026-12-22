@@ -73,3 +73,11 @@ test('H10 en el navegador: sin autorizar no hay formulario de medidas; al autori
   await a.p.goto(L.B + 'app.php'); await L.listo(a.p); await a.p.fill('#bw', '72'); await a.p.getByRole('button', { name: 'Guardar medición' }).click(); await espera(1800);
   assert(semanaBD(u, 0).body.length === 2, JSON.stringify(semanaBD(u, 0).body)); assert(!a.errores.length, a.errores.join()); await a.ctx.close();
 });
+test('H11 retirar la autorización oculta la molestia en las rutinas guardadas, sin borrarla', async () => {
+  const { u, c } = await logueado(); await generar(c, { les: 'rodilla', consiente_salud: '1' });
+  const ver = async () => (await c.req('rutina.php?id=' + rutinas(u)[0].id)).text;
+  assert(/molestia en la rodilla/.test(await ver()), 'la prueba necesita la nota');
+  await enCuenta(c, 'salud_no'); const oculta = await ver();
+  assert(!/molestia en la rodilla/.test(oculta) && /ocult/i.test(oculta), 'sigue visible'); assert(/molestia en la rodilla/.test(rutinas(u)[0].datos), 'se borró');
+  await enCuenta(c, 'salud_si', { acepto: '1' }); assert(/molestia en la rodilla/.test(await ver()), 'no volvió');
+});
