@@ -3,7 +3,7 @@
   const UID = window.FORJA_UID || 'x', PKEY = 'rir-pend-' + UID;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {} });
+  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {}, base: {} });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
   let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0, salido = false;
@@ -37,12 +37,14 @@
     const dia = PLAN.find(x => x.n === d), x = dia && exFor(w, dia).find(y => y.i === i);
     return x ? x.name : '';
   }
+  // De qué valor partió cada cambio: con eso el servidor distingue «combinar» de «chocan»
+  function anotarBase(id, v){ if (!(id in pend.base)) pend.base[id] = v === undefined ? null : copy(v); }
   function persist(w){
     const actual = wk(w), base = synced.prog['w'+w] || {};
     if (pend.bloque === null) pend.bloque = blockNum();
     for (const k in actual) if (!igual(actual[k], base[k])) pend.nom[w+'|'+k] = nombreDe(w, k);
     if (pend.reset) pend.reset.semanas['w'+w] = copy(actual);
-    else for (const k in actual) { if (!igual(actual[k], base[k])) (pend.w[w] = pend.w[w] || {})[k] = copy(actual[k]); else if (pend.w[w]) delete pend.w[w][k]; }
+    else for (const k in actual) { const id = 's|'+w+'|'+k; if (!igual(actual[k], base[k])) { anotarBase(id, base[k]); (pend.w[w] = pend.w[w] || {})[k] = copy(actual[k]); } else { delete pend.base[id]; if (pend.w[w]) delete pend.w[w][k]; } }
     marcar();
   }
   function persistPlan(){
@@ -50,9 +52,11 @@
     else {
       for (const k in S.over) if (!igual(S.over[k], synced.over[k])) pend.over[k] = copy(S.over[k]); else delete pend.over[k];
       for (const k in synced.over) if (!(k in S.over)) pend.over[k] = null;
+      for (const k in pend.over) if (k.startsWith('nota|')) anotarBase('o|'+k, synced.over[k]);
       const hoy = {}; S.body.forEach(m => { hoy[m.d] = m; });
       for (const d in hoy) if (!igual(hoy[d], synced.body[d])) pend.body[d] = copy(hoy[d]); else delete pend.body[d];
       for (const d in synced.body) if (!(d in hoy)) pend.body[d] = null;
+      for (const d in pend.body) anotarBase('b|'+d, synced.body[d]);
       if (!igual(CUSTOM, synced.custom)) pend.custom = copy(CUSTOM); else delete pend.custom;
     }
     marcar();
@@ -165,6 +169,91 @@
       c.append(fila); box.append(c);
     });
   }
+  // ---------- dos dispositivos ----------
+  // Lo que la cuenta tiene tras combinar se refleja aquí (salvo lo que aún no se ha enviado)
+  function adoptar(w, actual, enviado){
+    const viejas = new Set(), nuevas = new Set(), clave = (k, v) => v && v.ok && v.f && v.ej ? v.ej+'|'+v.f+'|'+k.split('|')[0] : null;
+    let cambio = false;
+    for (const k in actual) {
+      if (pend.w[w] && k in pend.w[w]) continue;
+      const aqui = wk(w)[k], c = clave(k, actual[k]); if (c) nuevas.add(c);
+      if (enviado && k in enviado) { const q = clave(k, enviado[k]); if (q) viejas.add(q); }
+      if (igual(aqui, actual[k])) continue;
+      const q = clave(k, aqui); if (q) viejas.add(q);
+      wk(w)[k] = copy(actual[k]); cambio = true;
+    }
+    synced.prog['w'+w] = copy(actual);
+    repasarHist(viejas, nuevas);
+    if (cambio) renderAll();
+  }
+  // El historial de una sesión se rehace con las series de ambos dispositivos
+  function repasarHist(viejas, nuevas){
+    HC = null; const v = vivas(), cambios = {};
+    new Set([...viejas, ...nuevas]).forEach(c => {
+      if (v[c]) { if (!igual(S.hist[c], v[c])) { S.hist[c] = v[c]; cambios[c] = v[c]; } }
+      else if (viejas.has(c) && !nuevas.has(c) && S.hist[c]) { delete S.hist[c]; cambios[c] = null; }
+    });
+    histPoner(cambios);
+  }
+  function adoptarPlan(res, sent){
+    let cambio = false;
+    for (const k in (res.conflictos_plan || {})) anotarChoque({ tipo: 'n', k, cuenta: res.conflictos_plan[k], mio: sent.over[k], bloque: blockNum() });
+    for (const d in (res.conflictos_body || {})) anotarChoque({ tipo: 'm', d, cuenta: res.conflictos_body[d], mio: sent.body[d], bloque: blockNum() });
+    for (const k in (res.notas_actuales || {})) {
+      if (k in pend.over) continue;
+      const v = res.notas_actuales[k];
+      if (v) { if (!igual(S.over[k], v)) cambio = true; S.over[k] = copy(v); synced.over[k] = copy(v); } else { if (k in S.over) cambio = true; delete S.over[k]; delete synced.over[k]; }
+    }
+    const b = porFecha(S.body);
+    for (const d in (res.body_actual || {})) { if (d in pend.body) continue; if (!igual(b[d], res.body_actual[d])) cambio = true; b[d] = res.body_actual[d]; synced.body[d] = copy(res.body_actual[d]); }
+    S.body = Object.keys(b).sort().map(d => b[d]);
+    if (cambio) renderAll();
+  }
+  // Choques sin resolver: quedan en el dispositivo hasta que se elija
+  const CKEY = 'rir-conflictos-' + UID;
+  function leerChoques(){ try { const v = JSON.parse(localStorage.getItem(CKEY) || '[]'); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
+  function guardarChoques(l){ if (salido) return; try { if (l.length) localStorage.setItem(CKEY, JSON.stringify(l)); else localStorage.removeItem(CKEY); } catch(e){} }
+  function serieEnChoque(w, k){ return leerChoques().some(c => c.tipo === 's' && c.w === w && c.k === k && c.bloque === blockNum()); }
+  const idChoque = c => c.tipo + '|' + (c.w || '') + '|' + (c.k || c.d) + '|' + c.bloque;
+  function anotarChoque(c){ const l = leerChoques().filter(x => idChoque(x) !== idChoque(c)); l.push(c); guardarChoques(l.slice(-50)); pintarChoques(); if (c.tipo === 's') renderSession(); }
+  function textoChoque(c, v){
+    if (!v) return 'sin nada';
+    if (c.tipo === 's') return (v.kg || '—') + ' kg × ' + (v.r || '—') + (v.rir ? ' · RIR ' + v.rir : '') + (v.ok ? ' ✓' : '');
+    if (c.tipo === 'n') return '«' + (v.t || '') + '»';
+    return [['kg','kg'],['c','cintura'],['p','pecho'],['b','brazo'],['m','muslo']].filter(x => v[x[0]] != null).map(x => x[1] + ' ' + v[x[0]]).join(' · ');
+  }
+  // La versión local solo se puede aplicar si el hueco sigue siendo el mismo ejercicio del mismo bloque
+  const aplicable = c => loaded && c.bloque === blockNum() && (c.tipo !== 's' || (c.nombre && c.nombre === nombreDe(c.w, c.k))) && (c.tipo !== 'm' || SALUD);
+  function resolver(id, mia){
+    const l = leerChoques(), c = l.find(x => idChoque(x) === id); if (!c) return;
+    guardarChoques(l.filter(x => idChoque(x) !== id));
+    if (mia && aplicable(c)) {
+      if (c.tipo === 's') {
+        const d = c.k.split('|')[0], de = v => v && v.ok && v.f && v.ej ? v.ej+'|'+v.f+'|'+d : null, antes = de(wk(c.w)[c.k]);
+        wk(c.w)[c.k] = copy(c.mio); persist(c.w); repasarHist(new Set(antes ? [antes] : []), new Set(de(c.mio) ? [de(c.mio)] : []));
+      } else if (c.tipo === 'n') { if (c.mio) S.over[c.k] = copy(c.mio); else delete S.over[c.k]; persistPlan(); }
+      else { const b = porFecha(S.body); if (c.mio) b[c.d] = copy(c.mio); else delete b[c.d]; S.body = Object.keys(b).sort().map(d => b[d]); persistPlan(); }
+    }
+    pintarChoques(); renderAll(); if (!porEnviar()) estadoFinal();
+  }
+  function pintarChoques(){
+    let box = $('#conflictos');
+    if (!box) { box = el('section','wrap'); box.id = 'conflictos'; box.setAttribute('aria-label','Versiones distintas en dos dispositivos'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    const l = leerChoques(); box.hidden = !l.length; box.replaceChildren();
+    l.forEach(c => {
+      const card = el('div','panel'); card.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:10px';
+      const [d, , j] = (c.k || '').split('|');
+      const donde = c.tipo === 's' ? 'Semana ' + c.w + ' · Día ' + d + ' · ' + (c.nombre || 'ejercicio') + ' · S' + (+j + 1) : c.tipo === 'n' ? 'Nota de la semana ' + c.k.split('|')[1] + ', día ' + c.k.split('|')[2] : 'Medición del ' + c.d;
+      card.append(el('b',null,'Dos versiones distintas'), el('p','tnote', donde + '. Otro dispositivo guardó algo diferente; elige cuál se queda.'),
+        el('p','tnote','En tu cuenta: ' + textoChoque(c, c.cuenta)), el('p','tnote','En este dispositivo: ' + textoChoque(c, c.mio)));
+      const fila = el('div'); fila.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+      const boton = (txt, cls, mia) => { const b = el('button', cls, txt); b.type = 'button'; b.addEventListener('click', () => resolver(idChoque(c), mia)); fila.append(b); };
+      boton('Dejar la de la cuenta', 'btn gold', false);
+      if (aplicable(c)) boton('Usar la de este dispositivo', 'btn', true);
+      card.append(fila); box.append(card);
+    });
+  }
+
   // Tope de la cuenta: se avisa antes de llegar, y lo que no cabe se queda aquí y se puede descargar
   let cupo = null;   // {total, max}
   function pintarCupo(){
@@ -225,10 +314,17 @@
       }
       for (const w of Object.keys(pend.w)) {
         const sent = copy(pend.w[w]); if (!Object.keys(sent).length) { delete pend.w[w]; continue; }
-        await enviar({ semana: +w, gen, sets: sent });
-        synced.prog['w'+w] = Object.assign(synced.prog['w'+w] || {}, sent);
-        for (const k in sent) if (igual((pend.w[w] || {})[k], sent[k])) delete pend.w[w][k];
+        const base = {}; for (const k in sent) { const id = 's|'+w+'|'+k; if (id in pend.base) base[k] = pend.base[id]; }
+        const res = await enviar({ semana: +w, gen, sets: sent, base });
+        const choques = res.conflictos || {};
+        for (const k in sent) {
+          const id = 's|'+w+'|'+k, ahora = (pend.w[w] || {})[k];
+          if (choques[k]) { anotarChoque({ tipo: 's', w: +w, k, cuenta: choques[k], mio: ahora || sent[k], nombre: nombreDe(+w, k), bloque: blockNum() }); delete pend.w[w][k]; delete pend.base[id]; }
+          else if (igual(ahora, sent[k])) { delete pend.w[w][k]; delete pend.base[id]; }
+          else pend.base[id] = sent[k];   // cambió mientras se enviaba: ahora parte de lo enviado
+        }
         if (pend.w[w] && !Object.keys(pend.w[w]).length) delete pend.w[w];
+        adoptar(+w, res.semana_actual || Object.assign({}, synced.prog['w'+w], sent), sent);
         savePend();
       }
       if (Object.keys(pend.over).length || Object.keys(pend.body).length || 'custom' in pend) {
@@ -237,11 +333,15 @@
         for (const k in sent.over) if (sent.over[k] === null) plan.over_del.push(k); else plan.over_set[k] = sent.over[k];
         for (const d in sent.body) if (sent.body[d] === null) plan.body_del.push(d); else plan.body_set.push(sent.body[d]);
         if ('custom' in sent) plan.custom = sent.custom;
+        plan.base_over = {}; plan.base_body = {};
+        for (const k in sent.over) if (('o|'+k) in pend.base) plan.base_over[k] = pend.base['o|'+k];
+        for (const d in sent.body) if (('b|'+d) in pend.base) plan.base_body[d] = pend.base['b|'+d];
         const res0 = await enviar({ semana: 0, gen, plan });
         if (res0.sin_consentimiento) { SALUD = false; S.body = []; synced.body = {}; pend.body = {}; renderAll(); }
         if (res0.sin_permiso_recup) { RECUP = false; [S.over, synced.over, pend.over].forEach(quitarRecup); renderAll(); }
-        for (const k in sent.over) { if (sent.over[k] === null) delete synced.over[k]; else synced.over[k] = sent.over[k]; if (igual(pend.over[k], sent.over[k])) delete pend.over[k]; }
-        for (const d in sent.body) { if (sent.body[d] === null) delete synced.body[d]; else synced.body[d] = sent.body[d]; if (igual(pend.body[d], sent.body[d])) delete pend.body[d]; }
+        for (const k in sent.over) { if (sent.over[k] === null) delete synced.over[k]; else synced.over[k] = sent.over[k]; if (igual(pend.over[k], sent.over[k])) { delete pend.over[k]; delete pend.base['o|'+k]; } else if (('o|'+k) in pend.base) pend.base['o|'+k] = sent.over[k]; }
+        for (const d in sent.body) { if (sent.body[d] === null) delete synced.body[d]; else synced.body[d] = sent.body[d]; if (igual(pend.body[d], sent.body[d])) { delete pend.body[d]; delete pend.base['b|'+d]; } else if (('b|'+d) in pend.base) pend.base['b|'+d] = sent.body[d]; }
+        adoptarPlan(res0, sent);
         if ('custom' in sent) { synced.custom = sent.custom; if (igual(pend.custom, sent.custom)) delete pend.custom; }
         savePend();
       }
@@ -255,7 +355,7 @@
       else { fallos++; setSave('Sin conexión: guardado en este dispositivo, se enviará solo.', false); programar(Math.min(60000, 2000 * 2 ** Math.min(fallos, 5))); }
     } finally { busy = false; if (again) { again = false; programar(300); } }
   }
-  function estadoFinal(){ const n = sinSitio().length; setSave(n ? 'Historial en el límite: ' + n + ' sin guardar en tu cuenta (siguen en este dispositivo).' : 'Guardado en tu cuenta', !n); pintarCupo(); }
+  function estadoFinal(){ const n = sinSitio().length, c = leerChoques().length; setSave(n ? 'Historial en el límite: ' + n + ' sin guardar en tu cuenta (siguen en este dispositivo).' : 'Guardado en tu cuenta' + (c ? ' · ' + c + ' por revisar' : ''), !n); pintarCupo(); }
   // Un reinicio ya aplicado en el servidor: lo que cambió después se envía como cambios normales
   function restoAPatches(r){
     for (const sem in r.semanas) { const n = +sem.slice(1), base = synced.prog[sem] || {}; for (const k in r.semanas[sem]) if (!igual(r.semanas[sem][k], base[k])) (pend.w[n] = pend.w[n] || {})[k] = copy(r.semanas[sem][k]); }
@@ -301,6 +401,8 @@
     if (pend.reset && pend.reset.plan) { const p = pend.reset.plan; p.body = []; limpiarPlanPendiente(p.custom); for (const k in (p.over || {})) if (esDeSalud(k)) delete p.over[k]; }
     savePend();
     guardarRec(leerRec().map(e => Object.assign(e, { medidas: [] })).filter(e => e.series.length || e.notas.length));
+    guardarChoques(leerChoques().filter(c => c.tipo !== 'm'));
+    for (const k in pend.base) if (k.startsWith('b|')) delete pend.base[k];
   }
   async function load(){
     if (loading) return; loading = true;
@@ -330,7 +432,8 @@
       loaded = true; fallos = 0;
       if (hayOtros() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
       else { if (hayPendiente()) { pend.gen = gen; aplicarPendiente(); } setSave('Guardado en tu cuenta', true); }
-      renderAll(); pintarRec(); pintarCupo();
+      renderAll(); pintarRec(); pintarCupo(); pintarChoques();
+      if (!hayPendiente() && leerChoques().length) estadoFinal();
       if (hayPendiente()) programar(0);
     } catch(e) {
       fallos++; setSave('Sin conexión: lo que anotes se guarda en este dispositivo y se enviará solo.', false);
@@ -346,7 +449,7 @@
     window.addEventListener('storage', e => {
       if (e.key !== 'rir-salio' || !String(e.newValue).startsWith(UID + ':')) return;
       salido = true; clearTimeout(timer); pend = vacio();
-      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); } catch(x){}
+      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); localStorage.removeItem(CKEY); } catch(x){}
       location.replace('entrar.php');
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });
@@ -355,7 +458,7 @@
       if (!loaded) return;
       const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h, recup_marca: marcaRecup }, { keepalive: true }).catch(() => {});
       if (pend.reset) return;
-      for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
+      for (const w in pend.w) { const base = {}; for (const k in pend.w[w]) if (('s|'+w+'|'+k) in pend.base) base[k] = pend.base['s|'+w+'|'+k]; post({ semana: +w, gen, sets: pend.w[w], base }, { keepalive: true }).catch(() => {}); }
     });
     await load();
   }

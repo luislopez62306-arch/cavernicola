@@ -48,6 +48,24 @@ function medicion($m): ?array {
     return $row;
 }
 
+/**
+ * Combina por campos un cambio con lo que hay en la cuenta, sabiendo de qué partió el dispositivo ($base).
+ * Lo que solo cambió un lado se conserva; si ambos cambiaron el mismo campo a cosas distintas devuelve null (choque).
+ */
+function combinar(?array $base, array $cuenta, array $nuevo): ?array {
+    $v = fn($x) => $x === null || $x === false ? '' : $x;
+    $out = [];
+    foreach (array_keys($cuenta + $nuevo + (array)$base) as $k) {
+        $b = $v($base[$k] ?? null); $c = $v($cuenta[$k] ?? null); $n = $v($nuevo[$k] ?? null);
+        if ($n == $c) $usar = $cuenta;
+        elseif ($n == $b) $usar = $cuenta;
+        elseif ($c == $b) $usar = $nuevo;
+        else return null;
+        if (array_key_exists($k, $usar)) $out[$k] = $usar[$k];
+    }
+    return $out;
+}
+
 /** Aplica cambios (no reemplaza) sobre el plan guardado {custom, over, body}. Devuelve null si algo no es válido. */
 function fusionar_plan(array $actual, array $cambios): ?array {
     $custom = $actual['custom'] ?? null;
@@ -72,6 +90,36 @@ function fusionar_plan(array $actual, array $cambios): ?array {
     $plan = ['custom' => $custom, 'over' => (object)$over, 'body' => array_slice(array_values($body), -150)];
     if (isset($actual['rid'])) $plan['rid'] = $actual['rid'];   // identifica el último reinicio aplicado
     return $plan;
+}
+
+/** Notas y mediciones: quita de $cambios lo que choca con la cuenta y devuelve qué hay ahora en cada una. */
+function resolver_plan(array $guardado, array &$cambios): array {
+    if (!isset($cambios['base_over']) && !isset($cambios['base_body'])) return [];
+    $choques = []; $actuales = []; $chBody = []; $bodyActual = [];
+    $over = (array)($guardado['over'] ?? []);
+    foreach ((array)($cambios['base_over'] ?? []) as $k => $b) {
+        if (!str_starts_with((string)$k, 'nota|')) continue;
+        $c = isset($over[$k]) ? (array)$over[$k] : null;
+        $borra = in_array($k, (array)($cambios['over_del'] ?? []), true);
+        $n = $borra ? [] : (array)($cambios['over_set'][$k] ?? []);
+        $m = combinar(is_array($b) ? $b : null, $c ?? [], $n);
+        if ($m !== null) { $actuales[$k] = $borra && !$m ? null : $m; if (!$borra) $cambios['over_set'][$k] = $m; elseif ($m) { $cambios['over_del'] = array_values(array_diff((array)$cambios['over_del'], [$k])); } continue; }
+        $choques[$k] = $c; $actuales[$k] = $c; unset($cambios['over_set'][$k]);
+        if ($borra) $cambios['over_del'] = array_values(array_diff((array)$cambios['over_del'], [$k]));
+    }
+    $body = [];
+    foreach ((array)($guardado['body'] ?? []) as $x) if (is_array($x) && isset($x['d'])) $body[$x['d']] = $x;
+    foreach ((array)($cambios['base_body'] ?? []) as $d => $b) {
+        foreach ((array)($cambios['body_set'] ?? []) as $i => $x) {
+            if (!is_array($x) || ($x['d'] ?? null) !== (string)$d || !($limpio = medicion($x))) continue;
+            $c = isset($body[$d]) ? medicion($body[$d]) : null;
+            $m = $c === null ? $limpio : combinar(is_array($b) ? (medicion($b) ?: null) : null, $c, $limpio);
+            if ($m === null) { $chBody[$d] = $c; $bodyActual[$d] = $c; unset($cambios['body_set'][$i]); }
+            else { $cambios['body_set'][$i] = $m; $bodyActual[$d] = $m; }
+        }
+    }
+    return ($actuales ? ['notas_actuales' => $actuales] : []) + ($choques ? ['conflictos_plan' => $choques] : [])
+        + ($bodyActual ? ['body_actual' => $bodyActual] : []) + ($chBody ? ['conflictos_body' => $chBody] : []);
 }
 
 function leer_semana(PDO $pdo, int $uid, int $semana): array {
@@ -170,14 +218,29 @@ function guardar_progreso(int $uid, array $in): array {
                 foreach (['over_set', 'over'] as $c) if (isset($cambios[$c]) && is_array($cambios[$c])) { $n = count($cambios[$c]); $cambios[$c] = sin_recuperacion($cambios[$c]); $sinRecup = $sinRecup || count($cambios[$c]) < $n; }
                 if (isset($cambios['over_del'])) $cambios['over_del'] = array_values(array_filter((array)$cambios['over_del'], fn($k) => !is_string($k) || !es_recuperacion($k)));
             }
-            $plan = fusionar_plan(leer_semana($pdo, $uid, 0), $cambios);
+            $guardado = leer_semana($pdo, $uid, 0);
+            $extra = resolver_plan($guardado, $cambios);
+            $plan = fusionar_plan($guardado, $cambios);
             if ($plan === null) return [422, ['error' => 'Rutina inválida']];
             escribir_semana($pdo, $uid, 0, $plan);
-            if ($sin || $sinRecup) return [200, ['ok' => true, 'gen' => $gen] + ($sin ? ['sin_consentimiento' => true] : []) + ($sinRecup ? ['sin_permiso_recup' => true] : [])];
+            return [200, ['ok' => true, 'gen' => $gen] + $extra + ($sin ? ['sin_consentimiento' => true] : []) + ($sinRecup ? ['sin_permiso_recup' => true] : [])];
         } else {
             if (!is_array($in['sets'] ?? null)) return [422, ['error' => 'Datos inválidos']];
             $nuevas = limpiar_series($in['sets']);
-            if ($nuevas) escribir_semana($pdo, $uid, $semana, (object)array_merge(leer_semana($pdo, $uid, $semana), $nuevas));
+            $actual = leer_semana($pdo, $uid, $semana);
+            $base = is_array($in['base'] ?? null) ? $in['base'] : null;   // los dispositivos anteriores no la envían
+            $choques = [];
+            foreach ($nuevas as $k => $v) {
+                if ($base !== null && array_key_exists($k, $base) && isset($actual[$k])) {
+                    $b = is_array($base[$k]) ? (limpiar_series([$k => $base[$k]])[$k] ?? null) : null;
+                    $m = combinar($b, (array)$actual[$k], $v);
+                    if ($m === null) { $choques[$k] = $actual[$k]; continue; }
+                    $v = $m;
+                }
+                $actual[$k] = $v;
+            }
+            if ($nuevas) escribir_semana($pdo, $uid, $semana, (object)$actual);
+            if ($base !== null) return [200, ['ok' => true, 'gen' => $gen, 'semana_actual' => (object)$actual] + ($choques ? ['conflictos' => $choques] : [])];
         }
         return [200, ['ok' => true, 'gen' => $gen]];
     });

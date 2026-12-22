@@ -1996,6 +1996,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
         ri.addEventListener('input', () => { const t = ri.value.trim(); upd({rir: /^(10|\d)$/.test(t) ? t : ''}); });
         tk.addEventListener('click', () => { const ok = !dato(w, d.n, X, j).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) startRest(parseRest(rest), name, j+1, n); });
         row.append(lb, kg, rp, ri, tk); sets.append(row);
+        // Con dos versiones sin resolver la serie se bloquea: escribir encima confundiría cuál se queda
+        if (typeof serieEnChoque === 'function' && serieEnChoque(w, key(d.n, i, j))) {
+          [kg, rp, ri, tk].forEach(x => { x.disabled = true; });
+          sets.append(el('p','tnote','S'+(j+1)+': otro dispositivo guardó algo distinto. Elige arriba cuál se queda.'));
+        }
       }
       if (allOk) card.classList.add('complete');
       card.append(top, rx);
@@ -2145,7 +2150,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const w = S.week, d = PLAN[S.day-1]; if (!d) return;
     for (const x of exFor(w, d)) for (let j = 0; j < x.n; j++) {
       const v = dato(w, d.n, x, j);
-      if (!v.ok) {
+      if (!v.ok && !(typeof serieEnChoque === 'function' && serieEnChoque(w, key(d.n, x.i, j)))) {
         const prev = j > 0 ? dato(w, d.n, x, j-1) : {};
         registrar(w, d.n, x, j, { ok:true, kg: v.kg || prev.kg || '', r: v.r || prev.r || '' });
         renderSession(); refreshCounts(); startRest(parseRest(x.rest), x.name, j+1, x.n); return;
