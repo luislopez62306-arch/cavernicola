@@ -36,7 +36,7 @@ Todo se activa rellenando `config.php`; si lo dejas vacío, la app funciona igua
   4. Activa el Customer Portal en Stripe (Settings → Billing → Customer portal) para que los usuarios gestionen o cancelen.
   5. Prueba con la tarjeta 4242 4242 4242 4242 en modo test: Cuenta → "Hazte Pro" → debe pasar a Pro.
   - Si ya tenías la base creada antes de los pagos, ejecuta una vez `migracion-pagos.sql` en phpMyAdmin.
-- **Coach IA:** crea una clave en platform.claude.com y ponla en `anthropic_api_key`. Por defecto (`ia_solo_pro` = `true`) es una ventaja del plan Pro, con un máximo diario (`ia_max_por_dia`).
+- **Coach IA:** crea una clave en platform.claude.com y ponla en `anthropic_api_key`. Por defecto (`ia_solo_pro` = `true`) es una ventaja del plan Pro, con un máximo diario (`ia_max_por_dia`). Ejecuta `composer install --no-dev`, revisa las opciones `ia_*` (límites) y pon un límite de gasto en la consola de Anthropic.
 
 ## D. Antes de cobrar o abrir al público
 - [ ] Haz las pruebas de `docs/fase-1b/PRUEBAS-SERVICIOS-REALES.md`.

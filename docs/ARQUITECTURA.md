@@ -57,6 +57,10 @@
 
 ## Funciones Pro (comprobadas en el servidor)
 Rutinas sin límite (gratis: `free_monthly_routines`, cupo apartado en transacción) y coach IA (`ia_solo_pro`, por defecto `true`; tope `ia_max_por_dia`).
+
+**Fase 3:** toda consulta a la IA pasa por `src/ia_consumo.php` (cuotas, idempotencia, concurrencia, registro e interruptor:
+`bin/ia.php`). El chat está en `src/coach*.php`, `public/api/coach.php` y `public/assets/coach.js`; tablas `ia_consumo` y
+`coach_*`. Detalle en `fase-3/COACH.md`.
 El plan de 6 semanas y el registro son gratuitos.
 
 ## Controles de seguridad

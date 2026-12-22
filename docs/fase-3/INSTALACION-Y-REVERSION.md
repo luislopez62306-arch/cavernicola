@@ -26,4 +26,5 @@ Caché `forja-v17`, archivos `?v=20`: los móviles descargan la versión nueva s
   pisar `config.php`). Sube `V` en `public/sw.js` (p. ej. `forja-v18`) para que los móviles cambien.
 - **Base:** no hace falta tocarla; la 2A ignora las tablas nuevas (`evidencias/reversion.txt`).
 - **Al volver atrás:** vuelven los defectos de la auditoría; la 2A no conoce las tablas nuevas, así que sus copias no
-  las incluyen y puede no restaurar una copia hecha con la fase 3. Conserva un export de phpMyAdmin.
+  las incluyen y **no puede restaurar copias hechas con la fase 3** (las rechaza sin tocar la base;
+  `evidencias/copias-entre-versiones.txt`). La fase 3 sí restaura copias de la 2A. Conserva un export de phpMyAdmin.

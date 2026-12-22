@@ -41,6 +41,9 @@ App en PHP + MySQL para Hostinger. Tiene:
    Vuelve a correrlo si actualizas `composer.json`.
 3. El botón **Pedir al coach IA** aparece solo cuando hay clave y SDK instalado. Si la IA falla, la app genera la rutina por reglas y lo avisa.
 
+La misma clave activa el chat del coach (cada persona lo autoriza aparte). Los límites de consumo son las opciones `ia_*`
+de `config.php`; `php bin/ia.php apagar` corta la IA al momento. Pon además un límite de gasto en la consola de Anthropic.
+
 El modelo es `claude-opus-5-5`; cada rutina cuesta unos centavos de dólar. Puedes cambiar el modelo en `config.php`.
 
 ## Hacer Pro a un usuario (mientras no hay pagos en línea)
@@ -52,6 +55,7 @@ UPDATE usuarios SET plan = 'pro', pro_hasta = '2027-12-31 23:59:59' WHERE email 
 
 ## Seguridad, datos y copias
 
+Actualizar desde una versión anterior: `docs/fase-3/INSTALACION-Y-REVERSION.md`.
 Ver `docs/ARQUITECTURA.md` (cómo funciona) y `docs/fase-1/` (auditoría, instalación, reversión).
 El historial por ejercicio y las recomendaciones se explican en `docs/fase-2a/MOTOR.md`.
 
