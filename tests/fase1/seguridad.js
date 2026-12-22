@@ -278,7 +278,7 @@ test('F2 un fallo de base de datos da un error genérico y queda registrado', as
 // ---------- G. migración ----------
 test('G1 migrar una base de la versión anterior conserva los datos y es repetible', async () => {
   vaciar('mig'); const d = TMP + '/mig'; fs.cpSync(APP, d, { recursive: true });
-  const viejo = TMP + '/schema-anterior.sql'; fs.writeFileSync(viejo, execFileSync('git', ['-C', ROOT, 'show', 'e768fdd:forja-app/schema.sql']));
+  const viejo = ROOT + '/tests/fase1/schema-anterior.sql';   // esquema previo a la fase 1
   execFileSync('python3', [ROOT + '/tests/make_sqlite.py', d + '/v.db', viejo]);
   fs.writeFileSync(d + '/config.php', `<?php return ['db_dsn'=>'sqlite:${d}/v.db','db_user'=>'','db_pass'=>''];`);
   const q = s => sql(s, [], d + '/config.php');

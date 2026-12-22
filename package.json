@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "python3 tools/build.py",
-    "test": "node tests/e2e-static.js && bash tests/run-php.sh"
+    "test": "node tests/e2e-static.js && node tests/fase1/pwa.js && bash tests/run-php.sh && bash tests/run-fase1.sh"
   },
   "devDependencies": {
     "axe-core": "^4.10.2"

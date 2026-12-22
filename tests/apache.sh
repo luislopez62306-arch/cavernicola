@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Comprueba las reglas .htaccess con un Apache real (despliegue "repositorio entero en public_html").
+# Requiere: apache2 + libapache2-mod-php. Uso: bash tests/apache.sh
+set -e
+command -v apache2 >/dev/null || { echo "apache2 no está instalado; se omite"; exit 0; }
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; T="$(mktemp -d)"; PORT="${PORT:-8160}"
+trap 'apache2 -f "${T:?}/apache.conf" -k stop 2>/dev/null || true; sleep 1; rm -rf "${T:?}"' EXIT
+mkdir -p "$T/public_html"
+git -C "$ROOT" ls-files -z --cached --others --exclude-standard | (cd "$ROOT" && xargs -0 -I{} cp --parents {} "$T/public_html/")
+mkdir -p "$T/public_html/.git" "$T/public_html/forja-app/var/log"; echo secreto > "$T/public_html/.git/config"; echo secreto > "$T/public_html/forja-app/var/log/app.log"
+python3 "$ROOT/tests/make_sqlite.py" "$T/t.db"
+echo "<?php return ['db_dsn'=>'sqlite:$T/t.db','db_user'=>'','db_pass'=>'clave-ficticia'];" > "$T/public_html/forja-app/config.php"
+chmod -R a+rwX "$T"
+M=/usr/lib/apache2/modules
+cat > "$T/apache.conf" <<CONF
+ServerRoot "$T"
+PidFile "$T/apache.pid"
+Listen 127.0.0.1:$PORT
+ServerName localhost
+User www-data
+Group www-data
+ErrorLog "$T/error.log"
+LoadModule mpm_prefork_module $M/mod_mpm_prefork.so
+LoadModule authz_core_module $M/mod_authz_core.so
+LoadModule rewrite_module $M/mod_rewrite.so
+LoadModule dir_module $M/mod_dir.so
+LoadModule mime_module $M/mod_mime.so
+LoadModule php_module $M/libphp8.3.so
+TypesConfig /etc/mime.types
+<FilesMatch \.php$>
+  SetHandler application/x-httpd-php
+</FilesMatch>
+DirectoryIndex index.php index.html
+DocumentRoot "$T/public_html"
+<Directory "$T/public_html">
+  AllowOverride All
+  Require all granted
+</Directory>
+CONF
+apache2 -f "$T/apache.conf" -k start; sleep 1
+fails=0
+chk() { # código esperado, ruta
+  c=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PORT/$2")
+  if [[ " $1 " == *" $c "* ]]; then echo "ok   $c /$2"; else echo "FAIL $c (esperado $1) /$2"; fails=1; fi
+}
+for r in .git/config .gitignore .claude/skills/entrenador-hipertrofia/SKILL.md tools/build.py tools/plan-data.json tests/run-php.sh docs/fase-1/AUDITORIA-INICIAL.md DEPLOY.md README.md package.json vercel-site/index.html \
+  forja-app/config.php forja-app/config.example.php forja-app/schema.sql forja-app/migracion-fase1.sql forja-app/composer.json forja-app/src/bootstrap.php forja-app/data/plan.json forja-app/bin/backup.php forja-app/var/log/app.log forja-app/.gitignore; do chk "403" "$r"; done
+chk "200" forja-app/index.php
+chk "200" forja-app/entrar.php
+chk "200" forja-app/assets/app.js
+chk "200" forja-app/sw.js
+chk "302" forja-app/app.php
+chk "404 403" forja-app/no-existe.php
+c=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/forja-app/entrar.php"); [ "$c" = 301 ] && echo "ok   301 sin HTTPS redirige" || { echo "FAIL $c sin HTTPS"; fails=1; }
+h=$(curl -s -D - -o /dev/null -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PORT/forja-app/entrar.php")
+for x in Content-Security-Policy Strict-Transport-Security X-Frame-Options 'secure; HttpOnly; SameSite=Lax'; do grep -qi "$x" <<<"$h" && echo "ok   cabecera $x" || { echo "FAIL falta $x"; fails=1; }; done
+exit $fails

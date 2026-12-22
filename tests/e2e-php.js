@@ -30,7 +30,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   await p.goto(B + 'cuenta.php'); ok(/Gratis\s*·\s*tu plan/.test(await p.textContent('main')), 'cuenta vuelve a Gratis al cancelar');
   // copia de seguridad
   const out = execFileSync('php', [process.env.ROOT + '/forja-app/bin/backup.php', process.env.BACKUP_DIR]).toString();
-  ok(/^OK /.test(out) && fs.readdirSync(process.env.BACKUP_DIR).length === 1, 'backup.php genera .json.gz');
+  ok(/^OK /.test(out) && fs.readdirSync(process.env.BACKUP_DIR).filter(f => f.endsWith('.json.gz')).length === 1, 'backup.php genera .json.gz');
   // borrar cuenta: contraseña incorrecta no borra; correcta sí
   await p.fill('#confirma', 'BORRAR'); await p.fill('#pw_borrar', 'mal'); await p.click('text=Borrar mi cuenta');
   ok((await p.textContent('main')).includes('Para borrar la cuenta'), 'borrado rechazado con contraseña errónea');
