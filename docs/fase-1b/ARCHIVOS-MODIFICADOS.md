@@ -61,6 +61,8 @@ M	tests/fase1/cliente.js
 M	tests/fase1/seguridad.js
 A	tests/fase1b/aislamiento.js
 A	tests/fase1b/alertas.js
+A	tests/fase1b/app-fase1/bin/backup.php
+A	tests/fase1b/app-fase1/src/copias.php
 A	tests/fase1b/bloqueos.js
 A	tests/fase1b/consentimiento.js
 A	tests/fase1b/lib.js

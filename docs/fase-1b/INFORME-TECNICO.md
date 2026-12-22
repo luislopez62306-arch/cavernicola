@@ -30,7 +30,8 @@ Las decisiones y sus motivos están en `DECISIONES.md`.
 - Las copias pasan a llamarse `.json.gz.enc` y **sin la clave no se pueden leer**.
 
 ## Resultados
-Ejecutado sobre el commit `98559b5` (el código no cambia después; solo documentación y evidencias).
+Ejecutado sobre el commit `98559b5`. Después el código de la app no cambia; solo cambió la prueba R8 (ver abajo), y la
+batería completa de SQLite se repitió en un clon sin historial de git (evidencia `19`: 108/108 en la fase 1B, salida 0).
 
 | Batería | Entorno | Resultado | Evidencia |
 |---|---|---|---|
@@ -66,6 +67,7 @@ Ninguna se eliminó ni se desactivó. Cambiaron porque fijaban el comportamiento
 | Un cliente desconocido para Stripe impedía borrar la cuenta para siempre | al fallar `e2e-php.js`; S26 |
 | La nota de la molestia seguía visible tras retirar la autorización | al repasar el texto de privacidad; H11 |
 | Faltaba `bin/pro.php` para levantar suspensiones | al cotejar las decisiones; S28 |
+| La prueba R8 leía el código antiguo del historial de git, que CI no descarga: **falló en GitHub** aunque pasaba en local | CI; ahora usa una copia fija en `tests/fase1b/app-fase1/` |
 | La prueba antigua dejaba una clave de prueba en `claves-rir/` del repositorio (no llegó a git) | `git status`; ahora está en `.gitignore` |
 
 ## No verificado
