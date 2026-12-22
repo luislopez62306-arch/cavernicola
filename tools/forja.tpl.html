@@ -1287,7 +1287,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   ];
   const blockNum = () => Math.max(1, parseInt(S.over['bloque'], 10) || 1);
   const blockDef = () => BLOQUES[(blockNum() - 1) % BLOQUES.length];
-  const readyOf = (w, dn) => S.over['ready|'+w+'|'+dn] || '';
+  const memReady = {};   // sin autorización, lo que marques al llegar solo dura esta visita
+  const readyOf = (w, dn) => (RECUP ? S.over : memReady)['ready|'+w+'|'+dn] || '';
   const shiftReps = (r, off) => off ? r.replace(/\d+/g, m => String(Math.max(3, parseInt(m,10)+off))) : r;
   function rirFor(w, base, heavy){
     if (isDeload(w)) return '3–4';
@@ -1333,7 +1334,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const porHueco = {}, out = [];
     Object.keys(S.prog['w'+w] || {}).forEach(k => { const [d,i] = k.split('|').map(Number); if (i >= 90 || !S.prog['w'+w][k]) return; (porHueco[d+'|'+i] = porHueco[d+'|'+i] || []).push(k); });
     PLAN.forEach(d => { let xs = null; Object.keys(porHueco).forEach(h => { const [dn,i] = h.split('|').map(Number); if (dn !== d.n) return; xs = xs || exFor(w, d); const x = xs.find(y => y.i === i); if (!x) return;
-      out.push({ w, d: dn, i, b: blockNum(), nombre: x.name, musculo: x.mus, reps: x.reps, rir: x.rir, n: x.n, descarga: isDeload(w), cansado: readyOf(w, dn) === 'mal',
+      out.push({ w, d: dn, i, b: blockNum(), nombre: x.name, musculo: x.mus, reps: x.reps, rir: x.rir, n: x.n, descarga: isDeload(w), cansado: RECUP && readyOf(w, dn) === 'mal',
         sets: porHueco[h].sort((a, b) => +a.split('|')[2] - +b.split('|')[2]).map(k => S.prog['w'+w][k]) }); }); });
     return out;
   }
@@ -1643,9 +1644,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const rd = el('div','ready'); rd.setAttribute('role','group'); rd.setAttribute('aria-label','¿Cómo llegas hoy?');
     rd.append(el('span',null,'¿Cómo llegas hoy?'));
     [['bien','Con energía'],['normal','Normal'],['mal','Cansado o con agujetas']].forEach(([v, l]) => { const b = el('button','chip',l); b.type = 'button'; b.setAttribute('aria-pressed', String(readyOf(w, d.n) === v));
-      b.addEventListener('click', () => { const k = 'ready|'+w+'|'+d.n; if (S.over[k] === v) delete S.over[k]; else S.over[k] = v; persistPlan(); renderAll(); }); rd.append(b); });
+      b.addEventListener('click', () => { const k = 'ready|'+w+'|'+d.n, o = RECUP ? S.over : memReady; if (o[k] === v) delete o[k]; else o[k] = v; if (RECUP) persistPlan(); renderAll(); }); rd.append(b); });
     const rv = readyOf(w, d.n), rt = { bien:'Buen día para superar tus marcas: intenta una repetición más en la primera serie de cada ejercicio.', normal:'Sigue el plan tal cual.', mal:'Hoy quitamos una serie a cada ejercicio y dejamos una repetición más en reserva. Mejor una sesión corta y limpia que forzar.' }[rv];
     if (rt && !isDeload(w)) rd.append(el('p','ready-msg',rt));
+    if (rv && !RECUP) rd.append(avisoCuenta('Cuenta para la sesión de hoy, pero no se guarda sin tu autorización.'));
     rd.append(bloqueRecup());
     main.append(ey,h,sub,chips,obj,rd,stats,bar);
     head.append(ghost, main, bodyMap(exFor(w,d)));

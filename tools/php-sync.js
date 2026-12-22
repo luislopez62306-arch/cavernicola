@@ -204,7 +204,7 @@
     try {
       for (let claves = enviables(); claves.length; claves = enviables()) {
         const sent = tanda(claves); let res = null, rechazo = false;
-        try { res = await enviar({ hist: sent }); }
+        try { res = await enviar({ hist: sent, recup_marca: marcaRecup }); }
         catch(e) { if (e.status !== 413 && e.status !== 422) throw e; rechazo = true; }   // formato rechazado: se conserva aquí, sin reintentar sin fin
         const fuera = new Set(rechazo ? Object.keys(sent) : res.rechazadas || []);
         for (const k in sent) if (igual(pend.hist[k], sent[k])) { if (fuera.has(k)) pend.lleno[k] = 1; else delete pend.hist[k]; }
@@ -278,12 +278,15 @@
   }
   // En otro dispositivo se borraron los datos de salud: tampoco pueden quedar aquí pendientes de enviar o recuperar.
   const SKEY = 'rir-salud-borrada-' + UID;
-  const esDeSalud = k => /^(rec|dolor)\|/.test(k);
+  const esDeSalud = k => /^(rec|dolor|ready)\|/.test(k);
+  let marcaRecup = 0;   // último borrado de recuperación que este dispositivo ha visto
+  const sinCansancio = m => { for (const k in (m || {})) if (m[k]) m[k].c = 0; };
   function quitarRecup(o){ for (const k in (o || {})) if (esDeSalud(k)) delete o[k]; }
   function purgarRecup(marca){
     const K = 'rir-recup-borrada-' + UID;
     try { const antes = localStorage.getItem(K); localStorage.setItem(K, String(marca || 0)); if (!marca || antes === String(marca)) return; } catch(e){ return; }
     quitarRecup(pend.over); if (pend.reset && pend.reset.plan) quitarRecup(pend.reset.plan.over);
+    sinCansancio(pend.hist);
     savePend();
   }
   function limpiarPlanPendiente(c){ if (c && c.salud) { delete c.salud; (c.dias || []).forEach(d => { d.k = []; (d.ex || []).forEach(x => { x[7] = ''; }); }); } }
@@ -293,6 +296,7 @@
       if (!marca || antes === String(marca)) return;
     } catch(e){ return; }
     pend.body = {}; for (const k in pend.over) if (esDeSalud(k)) delete pend.over[k];
+    sinCansancio(pend.hist);
     limpiarPlanPendiente(pend.custom);
     if (pend.reset && pend.reset.plan) { const p = pend.reset.plan; p.body = []; limpiarPlanPendiente(p.custom); for (const k in (p.over || {})) if (esDeSalud(k)) delete p.over[k]; }
     savePend();
@@ -307,6 +311,7 @@
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
       purgarSalud(d.salud_borrada); purgarRecup(d.recup_borrada);
+      marcaRecup = d.recup_borrada || 0;
       RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
@@ -348,7 +353,7 @@
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {
       if (!loaded) return;
-      const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h }, { keepalive: true }).catch(() => {});
+      const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h, recup_marca: marcaRecup }, { keepalive: true }).catch(() => {});
       if (pend.reset) return;
       for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
     });

@@ -33,16 +33,19 @@ function entreno_limpio(string $clave, $e): ?array {
  * Aplica {clave: registro | null}. Con $soloNuevos no pisa lo que ya existe. Debe llamarse dentro de una transacción.
  * Devuelve las claves que NO se guardaron por falta de sitio (quien envía debe conservarlas).
  */
-function guardar_entrenos(PDO $pdo, int $uid, array $mapa, bool $soloNuevos = false, bool $conTope = true): array {
+function guardar_entrenos(PDO $pdo, int $uid, array $mapa, bool $soloNuevos = false, bool $conTope = true, bool $conCansancio = true): array {
+    // La marca de cansancio es un dato de recuperación: sin autorización (o enviada antes de un borrado) no se escribe
+    $conCansancio = $conCansancio && consentimiento_recup($uid);
     $total = entrenos_total($pdo, $uid); $max = entrenos_max(); $sinSitio = [];
-    $hay = $pdo->prepare('SELECT 1 FROM entrenos WHERE usuario_id = ? AND clave = ?');
+    $hay = $pdo->prepare('SELECT datos FROM entrenos WHERE usuario_id = ? AND clave = ?');
     // Primero las bajas: hacen sitio para lo nuevo del mismo envío
     foreach ($mapa as $clave => $e) if ($e === null) { $d = $pdo->prepare('DELETE FROM entrenos WHERE usuario_id = ? AND clave = ?'); $d->execute([$uid, (string)$clave]); $total -= $d->rowCount(); }
     foreach ($mapa as $clave => $e) {
         $clave = (string)$clave;
         if ($e === null || !($limpio = entreno_limpio($clave, $e))) continue;
+        $hay->execute([$uid, $clave]); $antes = $hay->fetchColumn(); $existe = $antes !== false; $hay->closeCursor();
+        if (!$conCansancio) $limpio['c'] = $existe ? (int)(json_decode((string)$antes)->c ?? 0) : 0;   // lo guardado no se toca
         $json = json_encode($limpio, JSON_UNESCAPED_UNICODE);
-        $hay->execute([$uid, $clave]); $existe = (bool)$hay->fetchColumn(); $hay->closeCursor();
         if ($existe) { if (!$soloNuevos) $pdo->prepare('UPDATE entrenos SET datos = ?, actualizado = ? WHERE usuario_id = ? AND clave = ?')->execute([$json, now(), $uid, $clave]); continue; }
         if ($conTope && $total >= $max) { $sinSitio[] = $clave; continue; }
         $pdo->prepare('INSERT INTO entrenos (usuario_id, clave, datos, actualizado) VALUES (?, ?, ?, ?)')->execute([$uid, $clave, $json, now()]);
@@ -58,8 +61,8 @@ function leer_entrenos(int $uid, string $desde = ''): array {
     $s->execute([$uid, $desde]);
     $filas = $s->fetchAll(); $sigue = null;
     if (count($filas) > $n) { array_pop($filas); $sigue = $filas[$n - 1]['clave']; }
-    $out = new stdClass();
-    foreach ($filas as $f) $out->{$f['clave']} = json_decode($f['datos']);
+    $out = new stdClass(); $conCansancio = consentimiento_recup($uid);
+    foreach ($filas as $f) { $d = json_decode($f['datos']); if (!$conCansancio && is_object($d)) $d->c = 0; $out->{$f['clave']} = $d; }
     return [$out, $sigue];
 }
 

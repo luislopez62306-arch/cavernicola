@@ -350,7 +350,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   ];
   const blockNum = () => Math.max(1, parseInt(S.over['bloque'], 10) || 1);
   const blockDef = () => BLOQUES[(blockNum() - 1) % BLOQUES.length];
-  const readyOf = (w, dn) => S.over['ready|'+w+'|'+dn] || '';
+  const memReady = {};   // sin autorización, lo que marques al llegar solo dura esta visita
+  const readyOf = (w, dn) => (RECUP ? S.over : memReady)['ready|'+w+'|'+dn] || '';
   const shiftReps = (r, off) => off ? r.replace(/\d+/g, m => String(Math.max(3, parseInt(m,10)+off))) : r;
   function rirFor(w, base, heavy){
     if (isDeload(w)) return '3–4';
@@ -396,7 +397,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const porHueco = {}, out = [];
     Object.keys(S.prog['w'+w] || {}).forEach(k => { const [d,i] = k.split('|').map(Number); if (i >= 90 || !S.prog['w'+w][k]) return; (porHueco[d+'|'+i] = porHueco[d+'|'+i] || []).push(k); });
     PLAN.forEach(d => { let xs = null; Object.keys(porHueco).forEach(h => { const [dn,i] = h.split('|').map(Number); if (dn !== d.n) return; xs = xs || exFor(w, d); const x = xs.find(y => y.i === i); if (!x) return;
-      out.push({ w, d: dn, i, b: blockNum(), nombre: x.name, musculo: x.mus, reps: x.reps, rir: x.rir, n: x.n, descarga: isDeload(w), cansado: readyOf(w, dn) === 'mal',
+      out.push({ w, d: dn, i, b: blockNum(), nombre: x.name, musculo: x.mus, reps: x.reps, rir: x.rir, n: x.n, descarga: isDeload(w), cansado: RECUP && readyOf(w, dn) === 'mal',
         sets: porHueco[h].sort((a, b) => +a.split('|')[2] - +b.split('|')[2]).map(k => S.prog['w'+w][k]) }); }); });
     return out;
   }
@@ -649,7 +650,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     try {
       for (let claves = enviables(); claves.length; claves = enviables()) {
         const sent = tanda(claves); let res = null, rechazo = false;
-        try { res = await enviar({ hist: sent }); }
+        try { res = await enviar({ hist: sent, recup_marca: marcaRecup }); }
         catch(e) { if (e.status !== 413 && e.status !== 422) throw e; rechazo = true; }   // formato rechazado: se conserva aquí, sin reintentar sin fin
         const fuera = new Set(rechazo ? Object.keys(sent) : res.rechazadas || []);
         for (const k in sent) if (igual(pend.hist[k], sent[k])) { if (fuera.has(k)) pend.lleno[k] = 1; else delete pend.hist[k]; }
@@ -723,12 +724,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   }
   // En otro dispositivo se borraron los datos de salud: tampoco pueden quedar aquí pendientes de enviar o recuperar.
   const SKEY = 'rir-salud-borrada-' + UID;
-  const esDeSalud = k => /^(rec|dolor)\|/.test(k);
+  const esDeSalud = k => /^(rec|dolor|ready)\|/.test(k);
+  let marcaRecup = 0;   // último borrado de recuperación que este dispositivo ha visto
+  const sinCansancio = m => { for (const k in (m || {})) if (m[k]) m[k].c = 0; };
   function quitarRecup(o){ for (const k in (o || {})) if (esDeSalud(k)) delete o[k]; }
   function purgarRecup(marca){
     const K = 'rir-recup-borrada-' + UID;
     try { const antes = localStorage.getItem(K); localStorage.setItem(K, String(marca || 0)); if (!marca || antes === String(marca)) return; } catch(e){ return; }
     quitarRecup(pend.over); if (pend.reset && pend.reset.plan) quitarRecup(pend.reset.plan.over);
+    sinCansancio(pend.hist);
     savePend();
   }
   function limpiarPlanPendiente(c){ if (c && c.salud) { delete c.salud; (c.dias || []).forEach(d => { d.k = []; (d.ex || []).forEach(x => { x[7] = ''; }); }); } }
@@ -738,6 +742,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       if (!marca || antes === String(marca)) return;
     } catch(e){ return; }
     pend.body = {}; for (const k in pend.over) if (esDeSalud(k)) delete pend.over[k];
+    sinCansancio(pend.hist);
     limpiarPlanPendiente(pend.custom);
     if (pend.reset && pend.reset.plan) { const p = pend.reset.plan; p.body = []; limpiarPlanPendiente(p.custom); for (const k in (p.over || {})) if (esDeSalud(k)) delete p.over[k]; }
     savePend();
@@ -752,6 +757,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
       purgarSalud(d.salud_borrada); purgarRecup(d.recup_borrada);
+      marcaRecup = d.recup_borrada || 0;
       RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
@@ -793,7 +799,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {
       if (!loaded) return;
-      const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h }, { keepalive: true }).catch(() => {});
+      const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h, recup_marca: marcaRecup }, { keepalive: true }).catch(() => {});
       if (pend.reset) return;
       for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
     });
@@ -974,9 +980,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const rd = el('div','ready'); rd.setAttribute('role','group'); rd.setAttribute('aria-label','¿Cómo llegas hoy?');
     rd.append(el('span',null,'¿Cómo llegas hoy?'));
     [['bien','Con energía'],['normal','Normal'],['mal','Cansado o con agujetas']].forEach(([v, l]) => { const b = el('button','chip',l); b.type = 'button'; b.setAttribute('aria-pressed', String(readyOf(w, d.n) === v));
-      b.addEventListener('click', () => { const k = 'ready|'+w+'|'+d.n; if (S.over[k] === v) delete S.over[k]; else S.over[k] = v; persistPlan(); renderAll(); }); rd.append(b); });
+      b.addEventListener('click', () => { const k = 'ready|'+w+'|'+d.n, o = RECUP ? S.over : memReady; if (o[k] === v) delete o[k]; else o[k] = v; if (RECUP) persistPlan(); renderAll(); }); rd.append(b); });
     const rv = readyOf(w, d.n), rt = { bien:'Buen día para superar tus marcas: intenta una repetición más en la primera serie de cada ejercicio.', normal:'Sigue el plan tal cual.', mal:'Hoy quitamos una serie a cada ejercicio y dejamos una repetición más en reserva. Mejor una sesión corta y limpia que forzar.' }[rv];
     if (rt && !isDeload(w)) rd.append(el('p','ready-msg',rt));
+    if (rv && !RECUP) rd.append(avisoCuenta('Cuenta para la sesión de hoy, pero no se guarda sin tu autorización.'));
     rd.append(bloqueRecup());
     main.append(ey,h,sub,chips,obj,rd,stats,bar);
     head.append(ghost, main, bodyMap(exFor(w,d)));

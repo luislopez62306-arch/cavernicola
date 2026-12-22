@@ -25,8 +25,8 @@ function consentimiento_registrar(int $uid, bool $otorgado, string $tipo = 'salu
     log_evento('consentimiento_' . $tipo, ['usuario' => $uid, 'otorgado' => $otorgado]);
 }
 
-/** Claves del plan que guardan respuestas de recuperación o molestias. */
-function es_recuperacion($k): bool { return is_string($k) && preg_match('/^(rec|dolor)\|/', $k) === 1; }
+/** Claves del plan que guardan respuestas de recuperación o molestias (ready| = «¿Cómo llegas hoy?»). */
+function es_recuperacion($k): bool { return is_string($k) && preg_match('/^(rec|dolor|ready)\|/', $k) === 1; }
 function sin_recuperacion(array $over): array { return array_filter($over, fn($k) => !es_recuperacion($k), ARRAY_FILTER_USE_KEY); }
 
 /** Aplica $cambio a cada plan guardado (el actual y los de las copias anteriores). Dentro de una transacción. */
@@ -44,6 +44,16 @@ function cambiar_planes(PDO $pdo, int $uid, callable $cambio): void {
 function quitar_recuperacion(object $plan): void {
     if (isset($plan->over) && is_object($plan->over)) foreach (array_keys(get_object_vars($plan->over)) as $k) if (es_recuperacion($k)) unset($plan->over->$k);
 }
+/** Quita la marca de cansancio de las sesiones guardadas; la sesión de entrenamiento se conserva. */
+function quitar_marcas_cansancio(PDO $pdo, int $uid): void {
+    $s = $pdo->prepare('SELECT clave, datos FROM entrenos WHERE usuario_id = ? AND datos LIKE ?'); $s->execute([$uid, '%"c":1%']);
+    foreach ($s->fetchAll() as $f) {
+        $d = json_decode($f['datos']);
+        if (!is_object($d)) continue;
+        $d->c = 0;
+        $pdo->prepare('UPDATE entrenos SET datos = ? WHERE usuario_id = ? AND clave = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $uid, $f['clave']]);
+    }
+}
 /** Marca para que los demás dispositivos borren lo pendiente, y obliga a recargar antes de volver a escribir. */
 function marcar_borrado(PDO $pdo, int $uid, array $marcas): void {
     foreach ($marcas as $tipo) $pdo->prepare('INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, ?, ?, 0, ?)')->execute([$uid, $tipo, '1', now()]);
@@ -57,6 +67,7 @@ function borrar_datos_recup(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $s->execute([$uid]);
         cambiar_planes($pdo, $uid, 'quitar_recuperacion');
+        quitar_marcas_cansancio($pdo, $uid);
         marcar_borrado($pdo, $uid, ['recup_borrado']);
     });
     log_evento('datos_recuperacion_borrados', ['usuario' => $uid]);
@@ -171,6 +182,7 @@ function borrar_datos_salud(int $uid): void {
                 if (plan_derivado_de_salud($c, $propias)) $plan->custom = plan_sin_salud($c, $propias);
             }
         });
+        quitar_marcas_cansancio($pdo, $uid);
         limpiar_rutinas($pdo, $uid);
         marcar_borrado($pdo, $uid, ['salud_borrado', 'recup_borrado']);
     });

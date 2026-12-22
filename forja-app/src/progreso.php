@@ -123,7 +123,9 @@ function guardar_progreso(int $uid, array $in): array {
         if (array_key_exists('hist', $in)) {
             if (!is_array($in['hist'])) return [422, ['error' => 'Datos inválidos']];
             if (count($in['hist']) > ENTRENOS_POR_ENVIO) return [413, ['error' => 'Envía el historial en tandas más pequeñas.']];
-            $sinSitio = guardar_entrenos($pdo, $uid, $in['hist']);
+            // Un dispositivo que no vio el último borrado no puede devolver las marcas de cansancio
+            $alDia = (int)($in['recup_marca'] ?? 0) >= marca_de($uid, 'recup_borrado');
+            $sinSitio = guardar_entrenos($pdo, $uid, $in['hist'], false, true, $alDia);
             return [200, ['ok' => true, 'gen' => $gen, 'hist_total' => entrenos_total($pdo, $uid), 'hist_max' => entrenos_max()] + ($sinSitio ? ['rechazadas' => $sinSitio] : [])];
         }
         // Reinicio repetido porque se perdió la respuesta: ya está aplicado
@@ -141,7 +143,8 @@ function guardar_progreso(int $uid, array $in): array {
             $base = $salud && !empty($in['salud']) ? [] : ['body' => $guardadas];
             // Igual con las respuestas de recuperación: sin permiso no entran, y las que había se conservan
             if (!$recup) { unset($entrante['over_set']); if (isset($entrante['over'])) $entrante['over'] = sin_recuperacion((array)$entrante['over']); }
-            if (!$recup || empty($in['recup'])) $base['over'] = array_filter((array)(leer_semana($pdo, $uid, 0)['over'] ?? []), 'es_recuperacion', ARRAY_FILTER_USE_KEY);
+            // (lo marcado al llegar, ready|, es de las semanas que se reinician y no se arrastra al registro nuevo)
+            if (!$recup || empty($in['recup'])) $base['over'] = array_filter((array)(leer_semana($pdo, $uid, 0)['over'] ?? []), fn($k) => es_recuperacion($k) && !str_starts_with((string)$k, 'ready|'), ARRAY_FILTER_USE_KEY);
             if (!$salud && plan_derivado_de_salud($entrante['custom'] ?? null)) $entrante['custom'] = plan_sin_salud($entrante['custom']);
             $plan = fusionar_plan($base, $entrante);
             if ($plan === null || !is_array($in['semanas'] ?? [])) return [422, ['error' => 'Rutina inválida']];
