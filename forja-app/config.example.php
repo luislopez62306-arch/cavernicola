@@ -17,11 +17,24 @@ return [
     // Correo transaccional (recomendado). Crea la clave en https://resend.com y verifica tu dominio. Vacío = mail() de PHP.
     'resend_api_key' => '',
 
+    // Confirmación del correo al registrarse (sin confirmar no se puede pagar ni usar el coach IA)
+    'verificar_correo' => true,
+
     // Cobros con Stripe (opcional). Producto de suscripción mensual → copia el id del precio (price_...).
     'stripe_secret'         => '',   // sk_live_... (usa sk_test_... para probar)
     'stripe_price'          => '',   // price_...
     'stripe_webhook_secret' => '',
     'pro_precio'            => '4,99 € al mes',   // texto que se muestra en Precios (debe coincidir con tu precio en Stripe)   // whsec_... (Stripe → Developers → Webhooks)
+
+    'stripe_gracia_dias' => 7,               // días de acceso mientras Stripe reintenta un cobro fallido
+    'stripe_reembolso_quita_pro' => true,    // un reembolso total suspende Pro
+    'stripe_cancelar_duplicadas' => true,    // cancela sola la suscripción repetida (el reembolso se hace a mano)
+
+    // Administración
+    'alerta_correo' => '',     // a dónde avisar de errores, disputas, copias atrasadas... Vacío = solo quedan registrados
+    'salud_token'   => '',     // 24+ caracteres al azar para ver el detalle en salud.php (cabecera X-Salud-Token)
+    'app_secret'    => '',     // 32+ caracteres al azar. Vacío = se genera uno en var/
+    'backup_key_file' => '',   // vacío = ../claves-rir/backup.key, fuera de la web. Guarda una copia fuera del servidor
 
     // Límite de rutinas generadas por mes en el plan gratis (0 = sin límite)
     'free_monthly_routines' => 3,
