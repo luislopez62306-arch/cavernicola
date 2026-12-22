@@ -51,3 +51,11 @@ copias viejas: vuelve a guardar el archivo fuera del servidor.
   - Deja de exigir la confirmación del correo.
   - No procesa los eventos nuevos de Stripe: quítalos del webhook o ignóralos.
 - Si las versiones de caché bajan, sube `V` en `public/sw.js` para que los móviles descarguen los archivos restaurados.
+
+## Avisos y suspensiones
+```bash
+php bin/alertas.php                      # alertas abiertas
+php bin/alertas.php resolver 12
+php bin/pro.php ver correo@ejemplo.com           # estado de pagos de una cuenta
+php bin/pro.php desbloquear correo@ejemplo.com   # tras revisarlo en Stripe
+```

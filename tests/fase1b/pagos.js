@@ -152,3 +152,9 @@ t('S27 si Stripe no responde no se borra una cuenta cliente, y queda avisado', a
   const { u, c } = await logueado({ stripe_customer: 'cus_s27' }); S.falla = true; await borrar(c, u); S.falla = false;
   assert(usuarioBD(u.id) && alertas('borrado_bloqueado').length === 1);
 });
+t('S28 quien administra puede ver una cuenta y levantar una suspensión a mano', async () => {
+  const u = nuevoUsuario(); activo(u); await S.webhook('charge.refunded', cargo(u)); assert(!await esPro(u));
+  let r = await cli([APP + '/bin/pro.php', 'ver', u.email]); assert(r.code === 0 && /reembolso/.test(r.out) && /sub_/.test(r.out), r.out);
+  r = await cli([APP + '/bin/pro.php', 'desbloquear', u.email]); assert(r.code === 0 && await esPro(u), r.out);
+  assert((await cli([APP + '/bin/pro.php', 'ver', 'nadie@ejemplo.test'])).code === 1);
+});

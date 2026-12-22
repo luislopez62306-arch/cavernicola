@@ -47,7 +47,7 @@ chk() { # código esperado, ruta
 }
 for r in .git/config .gitignore .claude/skills/entrenador-hipertrofia/SKILL.md tools/build.py tools/plan-data.json tests/run-php.sh docs/fase-1/AUDITORIA-INICIAL.md DEPLOY.md README.md package.json vercel-site/index.html \
   forja-app/config.php forja-app/config.example.php forja-app/schema.sql forja-app/migracion-fase1.sql forja-app/composer.json forja-app/src/bootstrap.php forja-app/data/plan.json forja-app/bin/backup.php forja-app/var/log/app.log forja-app/.gitignore \
-  forja-app/migracion-fase1b.sql forja-app/bin/clave.php forja-app/bin/reconciliar.php forja-app/bin/vigilar.php forja-app/bin/alertas.php forja-app/bin/probar-servicios.php \
+  forja-app/migracion-fase1b.sql forja-app/bin/clave.php forja-app/bin/reconciliar.php forja-app/bin/vigilar.php forja-app/bin/alertas.php forja-app/bin/probar-servicios.php forja-app/bin/pro.php \
   forja-app/var/claves/app_secret claves-rir/backup.key backups-rir/forja-2026-01-01.json.gz.enc suelta.key; do chk "403" "$r"; done
 chk "200" forja-app/salud.php
 chk "302" forja-app/verificar.php

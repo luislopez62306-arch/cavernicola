@@ -7,13 +7,14 @@
 | `tools/php-sync.js` | Sincronización con el servidor; `build.py` la inserta en `app.js` |
 | `tools/build.py` | Genera `forja-app/public/assets/app.js`, `forja-app/src/app_body.html`, `vercel-site/index.html` y `tools/dist/forja.html`. **No editar esos archivos a mano** |
 | `forja-app/public/` | Páginas, `api/progreso.php`, webhook, estáticos, service worker |
-| `forja-app/src/` | `bootstrap` (sesión, usuario), `seguridad` (cabeceras, transacciones, límites), `log`, `progreso`, `stripe`, `copias`, generador, IA, correo |
-| `forja-app/bin/` | `migrar.php`, `backup.php`, `restore.php`, `recuperar.php` (solo consola) |
+| `forja-app/src/` | `bootstrap` (sesión, usuario), `seguridad` (cabeceras, transacciones, límites), `log`, `progreso`, `stripe`, `copias`, `alertas`, `salud`, `verificacion`, `consentimiento`, `dispositivo`, generador, IA, correo |
+| `forja-app/bin/` | `migrar.php`, `backup.php`, `restore.php`, `recuperar.php`, `clave.php`, `reconciliar.php`, `vigilar.php`, `alertas.php`, `pro.php`, `probar-servicios.php` (solo consola) |
 
 ## Base de datos
 `usuarios` (incluye `plan`, `pro_hasta`, `stripe_*`, `gen`) · `progreso` (semana 0 = plan `{custom, over, body}`; 1–6 = series)
 · `progreso_historial` (hasta 15 copias por usuario) · `rutinas` · `reset_tokens` (hash, 1 h) · `intentos` (límites, clave con hash)
-· `stripe_eventos` (eventos ya procesados). Todo lo del usuario cae con `ON DELETE CASCADE`.
+· `stripe_eventos` (eventos ya procesados) · `stripe_disputas`, `stripe_duplicadas` · `consentimientos` (historial) · `verif_tokens` (hash, 24 h)
+· `alertas` · `sistema` (última copia, reconciliación y vigilancia). Todo lo del usuario cae con `ON DELETE CASCADE`.
 
 ## Guardado del progreso
 | Petición a `api/progreso.php` | Efecto |
@@ -26,20 +27,29 @@
 - Cada usuario se serializa con un bloqueo de su fila. Si `gen` no coincide: `409`.
 - El navegador guarda lo pendiente en `localStorage` (`rir-pend-<usuario>`) y reintenta (al volver la red, con espera creciente y al recargar).
 - Si dos dispositivos cambian **la misma serie**, gana el último que llega.
-- Lo pendiente que choque con un reinicio hecho en otro dispositivo no se aplica; queda en `localStorage` (`rir-descartado-<usuario>`).
+- Lo pendiente que choque con un reinicio hecho en otro dispositivo no se aplica solo; queda en `localStorage` (`rir-descartado-<usuario>`,
+  hasta 10 entradas) y la app lo muestra para añadirlo (solo en huecos vacíos, del mismo ejercicio y bloque), descargarlo o descartarlo.
+- Al cerrar sesión o borrar la cuenta se eliminan las claves locales de esa cuenta; las de otras cuentas sin enviar se conservan.
 
 ## Pagos (Stripe)
-- `pagar.php`: quien ya es Pro o tiene una suscripción en curso va al portal. El checkout lleva `metadata[uid]` y clave de idempotencia (10 min).
+- `pagar.php`: quien ya es Pro o tiene una suscripción en curso va al portal. Antes de cobrar se consulta a Stripe y se reutiliza
+  la sesión de pago abierta; peticiones simultáneas comparten clave de idempotencia.
 - `stripe-webhook.php`: verifica la firma (5 min), ignora eventos repetidos o atrasados, exige `payment_status` pagado.
+- `bin/reconciliar.php` (cron) pone cada cuenta como dice Stripe; si Stripe no responde no cambia nada.
 
-| Estado de la suscripción | Acceso |
+| Situación | Acceso |
 |---|---|
-| `active`, `trialing` | Pro hasta fin de periodo + 3 días |
-| `past_due` | Conserva lo que tenía mientras Stripe reintenta |
+| `active`, `trialing` | Pro hasta fin de periodo + 3 días (sin fecha de periodo: 35 días) |
+| Recién pagado, sin periodo confirmado | 3 días provisionales |
+| `past_due` | Gracia de `stripe_gracia_dias` (7) |
 | `canceled`, `unpaid`, `incomplete_expired`, `paused` | Gratis |
 | `incomplete` | Sin cambios |
+| Reembolso total | Suspendido (`pro_bloqueo`) hasta un pago posterior |
+| Disputa | Suspendido; vuelve si se gana. Perdida: se cancela la suscripción |
+| Suscripción de Stripe sin fecha de fin | Gratis. (Un Pro puesto a mano, sin suscripción, no caduca) |
 
-- Borrar la cuenta cancela antes la suscripción; si no se puede, no se borra.
+- Suscripción duplicada: se cancela la repetida (`stripe_cancelar_duplicadas`) y se avisa; el reembolso es manual.
+- Borrar la cuenta cierra la sesión de pago abierta y cancela todas las suscripciones; si Stripe no responde, no se borra y se avisa.
 - `stripe_api_base` existe solo para las pruebas. No definirlo en producción.
 
 ## Funciones Pro (comprobadas en el servidor)
@@ -47,6 +57,11 @@ Rutinas sin límite (gratis: `free_monthly_routines`, cupo apartado en transacci
 El plan de 6 semanas y el registro son gratuitos.
 
 ## Controles de seguridad
+- Correo confirmado (`email_estado`) para pagar y usar la IA; las cuentas anteriores quedan como `previo`, sin restricciones.
+- Datos de salud: solo con autorización vigente (`consentimiento.php`, versión `SALUD_VERSION`).
+- Copias cifradas con XChaCha20-Poly1305; la clave vive fuera de la web (`bin/clave.php`).
+- Dispositivo conocido (`rir_disp`): cupo propio de intentos (10/15 min) para que un ataque ajeno no bloquee a la persona.
+- Alertas (`alertas.php`) y estado (`salud.php`: sin token solo ok/fallo).
 - Sesión: modo estricto, `HttpOnly`, `SameSite=Lax`, `Secure` con HTTPS, 30 días; se invalida al cambiar la contraseña.
 - CSRF en formularios, API y cierre de sesión. Cabeceras: CSP con `nonce`, `nosniff`, anti-marcos, `Referrer-Policy`, HSTS.
 - Límites (ventana): acceso 5/15 min por correo+IP, 20 por correo, 50 por IP; registro 10/h por IP; recuperación 3/h por correo, 10/h por IP;
@@ -56,6 +71,6 @@ El plan de 6 semanas y el registro son gratuitos.
   Conviene revisar `suscripcion_duplicada` (posible cobro doble a reembolsar) y `error`.
 
 ## Pruebas
-`npm test` (estática, service worker, flujo PHP, seguridad e integridad, sincronización en navegador). Requiere Node, Playwright, Python 3 y PHP ≥ 8.1.
-`MYSQL_DSN=… MYSQL_USER=… MYSQL_PASS=… bash tests/run-fase1.sh` contra una base MySQL/MariaDB recién creada.
+`npm test` (estática, service worker, flujo PHP, fase 1 y fase 1B). Requiere Node, Playwright, Python 3 y PHP ≥ 8.1.
+`MYSQL_DSN=… MYSQL_USER=… MYSQL_PASS=… bash tests/run-fase1.sh` (o `run-fase1b.sh`) contra una base MySQL/MariaDB recién creada.
 `bash tests/apache.sh` comprueba las reglas `.htaccess` con Apache.
