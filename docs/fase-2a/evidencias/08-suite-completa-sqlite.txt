@@ -267,5 +267,6 @@ ok   A17 el generador de rutinas respeta el equipo marcado
 ok   A18 cambiar un ejercicio no le pasa a la alternativa los registros anteriores a la 2A
 ok   A19 importar un archivo con historial mal formado no rompe la app y solo entra lo válido
 ok   A20 un registro sin nombre se muestra con el del catálogo, no en blanco
+ok   A21 la experiencia y los días guardados preseleccionan el generador también al volver a abrir
 
-39/39 pruebas pasan
+40/40 pruebas pasan
