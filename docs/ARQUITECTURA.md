@@ -4,22 +4,25 @@
 | Ruta | Contenido |
 |---|---|
 | `tools/forja.tpl.html`, `tools/plan-data.json` | Fuente única de la app (HTML, CSS, JS y plan) |
+| `tools/motor.js`, `tools/ejercicios.json` | Motor de entrenamiento y catálogo (ver `fase-2a/MOTOR.md`) |
+| `tools/motor-ui.js` | Interfaz del motor; `build.py` la inserta en la plantilla. Su CSS está en la plantilla y, como el resto, repetido en `style.css` |
 | `tools/php-sync.js` | Sincronización con el servidor; `build.py` la inserta en `app.js` |
 | `tools/build.py` | Genera `forja-app/public/assets/app.js`, `forja-app/src/app_body.html`, `vercel-site/index.html` y `tools/dist/forja.html`. **No editar esos archivos a mano** |
 | `forja-app/public/` | Páginas, `api/progreso.php`, webhook, estáticos, service worker |
-| `forja-app/src/` | `bootstrap` (sesión, usuario), `seguridad` (cabeceras, transacciones, límites), `log`, `progreso`, `stripe`, `copias`, `alertas`, `salud`, `verificacion`, `consentimiento`, `dispositivo`, generador, IA, correo |
+| `forja-app/src/` | `bootstrap` (sesión, usuario), `seguridad` (cabeceras, transacciones, límites), `log`, `progreso`, `historial`, `stripe`, `copias`, `alertas`, `salud`, `verificacion`, `consentimiento`, `dispositivo`, generador, IA, correo |
 | `forja-app/bin/` | `migrar.php`, `backup.php`, `restore.php`, `recuperar.php`, `clave.php`, `reconciliar.php`, `vigilar.php`, `alertas.php`, `pro.php`, `probar-servicios.php` (solo consola) |
 
 ## Base de datos
 `usuarios` (incluye `plan`, `pro_hasta`, `stripe_*`, `gen`) · `progreso` (semana 0 = plan `{custom, over, body}`; 1–6 = series)
 · `progreso_historial` (hasta 15 copias por usuario) · `rutinas` · `reset_tokens` (hash, 1 h) · `intentos` (límites, clave con hash)
 · `stripe_eventos` (eventos ya procesados) · `stripe_disputas`, `stripe_duplicadas` · `consentimientos` (historial) · `verif_tokens` (hash, 24 h)
-· `alertas` · `sistema` (última copia, reconciliación y vigilancia). Todo lo del usuario cae con `ON DELETE CASCADE`.
+· `entrenos` (historial por ejercicio) · `alertas` · `sistema` (última copia, reconciliación y vigilancia). Todo lo del usuario cae con `ON DELETE CASCADE`.
 
 ## Guardado del progreso
 | Petición a `api/progreso.php` | Efecto |
 |---|---|
-| `GET` | `{progreso:{w0..w6}, gen}` |
+| `GET` | `{progreso:{w0..w6}, gen, hist, …}` (sin autorización no se entregan datos de salud ni de recuperación) |
+| `{hist:{clave: registro\|null}}` | Añade, corrige o quita registros del historial. No depende de `gen` |
 | `{semana:1..6, gen, sets}` | Añade o actualiza esas series. **Nunca borra** |
 | `{semana:0, gen, plan:{custom?, over_set, over_del, body_set, body_del}}` | Cambios sobre el plan |
 | `{reset:true, rid, gen, semanas, plan}` | Reemplazo total: copia al historial y `gen + 1`. Repetir el mismo `rid` no hace nada |

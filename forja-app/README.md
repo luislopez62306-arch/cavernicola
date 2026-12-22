@@ -53,6 +53,8 @@ UPDATE usuarios SET plan = 'pro', pro_hasta = '2027-12-31 23:59:59' WHERE email 
 ## Seguridad, datos y copias
 
 Ver `docs/ARQUITECTURA.md` (cómo funciona) y `docs/fase-1/` (auditoría, instalación, reversión).
+El historial por ejercicio y las recomendaciones se explican en `docs/fase-2a/MOTOR.md`.
+
 Comandos: `php bin/migrar.php`, `php bin/backup.php [carpeta]`, `php bin/restore.php archivo --reemplazar`, `php bin/recuperar.php correo`.
 
 ## App instalable (PWA)

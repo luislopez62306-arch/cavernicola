@@ -1,7 +1,7 @@
 # Puesta en marcha
 
 Las pruebas automáticas pasan (también contra MariaDB 10.11). **Stripe, el correo, el coach IA y Hostinger no se han probado en real.**
-¿Ya tenías la app instalada? Sigue primero `docs/fase-1/INSTALACION-Y-REVERSION.md` y `docs/fase-1b/INSTALACION-Y-REVERSION.md`.
+¿Ya tenías la app instalada? Sigue primero `docs/fase-1/INSTALACION-Y-REVERSION.md`, `docs/fase-1b/INSTALACION-Y-REVERSION.md` y `docs/fase-2a/INSTALACION-Y-REVERSION.md`.
 Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
 
 ## A. App con cuentas en Hostinger (≈20 min)
