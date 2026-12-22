@@ -31,8 +31,9 @@ function copia_leer(string $file): array {
 /** ¿La carpeta queda dentro de una zona que el servidor web publica? */
 function copia_es_publica(string $dir): bool {
     $real = str_replace('\\', '/', realpath($dir) ?: $dir) . '/';
-    $public = str_replace('\\', '/', realpath(__DIR__ . '/../public') ?: '') . '/';
-    return str_contains($real, '/public_html/') || str_contains($real, '/htdocs/') || str_starts_with($real, $public);
+    $public = realpath(__DIR__ . '/../public');   // no existe si el contenido de public/ se subió directamente a public_html
+    return str_contains($real, '/public_html/') || str_contains($real, '/htdocs/')
+        || ($public !== false && str_starts_with($real, str_replace('\\', '/', $public) . '/'));
 }
 
 /** Carpeta por defecto: junto a public_html (nunca dentro). */

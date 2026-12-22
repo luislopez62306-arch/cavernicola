@@ -68,10 +68,13 @@ function is_pro(array $u): bool {
     return $u['plan'] === 'pro' && (!$u['pro_hasta'] || strtotime($u['pro_hasta']) > time());
 }
 function login_user(int $id): void {
+    // Mismo usuario (cambio de contraseña): se conserva el token para no dejar otras pestañas sin poder guardar
+    $csrf = (int)($_SESSION['uid'] ?? 0) === $id ? ($_SESSION['csrf'] ?? null) : null;
     session_regenerate_id(true);
     $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?');
     $st->execute([$id]);
     $_SESSION = ['uid' => $id, 'pv' => marca_password((string)$st->fetchColumn())];
+    if ($csrf) $_SESSION['csrf'] = $csrf;
 }
 function cerrar_sesion(): void {
     $_SESSION = [];

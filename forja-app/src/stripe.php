@@ -26,11 +26,12 @@ function stripe_firma_valida(string $payload, string $header, string $secret, in
     return false;
 }
 
-const STRIPE_VIVA = ['active', 'trialing', 'past_due'];
-
-/** ¿Tiene una suscripción que todavía puede cobrar? */
+/** ¿Tiene una suscripción en curso (que hay que gestionar en el portal en vez de crear otra)? */
 function stripe_sub_viva(array $u): bool {
-    return !empty($u['stripe_sub']) && !in_array((string)($u['stripe_estado'] ?? ''), ['canceled', 'incomplete_expired'], true);
+    if (empty($u['stripe_sub'])) return false;
+    $estado = (string)($u['stripe_estado'] ?? '');
+    if ($estado === '') return ($u['plan'] ?? '') === 'pro';   // cuentas anteriores a guardar el estado
+    return !in_array($estado, ['canceled', 'incomplete_expired'], true);
 }
 
 /**
@@ -128,7 +129,8 @@ function stripe_suscripcion(PDO $pdo, array $o, bool $borrada, int $creado): str
 
 /** Cancela la suscripción antes de borrar la cuenta. Devuelve '' si todo bien, o el motivo para no borrar. */
 function stripe_cancelar_de(array $u): string {
-    if (!stripe_sub_viva($u)) return '';
+    // Ante la duda (estado desconocido) se intenta cancelar: es peor seguir cobrando
+    if (empty($u['stripe_sub']) || in_array((string)($u['stripe_estado'] ?? ''), ['canceled', 'incomplete_expired'], true)) return '';
     $aviso = 'No pudimos cancelar tu suscripción, así que no borramos la cuenta. Cancélala en “Gestionar suscripción” o inténtalo más tarde.';
     if ((string)cfg('stripe_secret', '') === '') return $aviso;
     try {

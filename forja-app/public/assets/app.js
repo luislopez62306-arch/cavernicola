@@ -127,7 +127,8 @@
   // Reemplazo completo (nuevo bloque, otra rutina, importar): el servidor guarda antes una copia de lo anterior.
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
-    pend = vacio(); pend.gen = gen; pend.reset = { semanas: copy(S.prog), plan: copy(planActual()) };
+    const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    pend = vacio(); pend.gen = gen; pend.reset = { rid, semanas: copy(S.prog), plan: copy(planActual()) };
     savePend(); setSave('Guardando…', false); programar(0);
   }
   function persistAll(){ persistAllClear(); }
@@ -153,10 +154,14 @@
     try {
       if (pend.reset) {
         const sent = copy(pend.reset);
-        const res = await enviar({ reset:true, gen, semanas: sent.semanas, plan: sent.plan });
+        const res = await enviar({ reset:true, rid: sent.rid, gen, semanas: sent.semanas, plan: sent.plan });
         gen = res.gen; pend.gen = gen;
-        synced = { prog: sent.semanas, over: sent.plan.over || {}, body: porFecha(sent.plan.body), custom: sent.plan.custom };
-        if (igual(pend.reset, sent)) pend.reset = null; else again = true;
+        const ahora = pend.reset; pend.reset = null;
+        // "ya": el servidor aplicó un envío anterior (se perdió la respuesta), quizá sin lo último:
+        // se reenvía todo como cambios, que solo añaden o actualizan
+        synced = res.ya ? { prog: {}, over: {}, body: {}, custom: sent.plan.custom }
+          : copy({ prog: sent.semanas, over: sent.plan.over || {}, body: porFecha(sent.plan.body), custom: sent.plan.custom });
+        if (res.ya || !igual(ahora, sent)) restoAPatches(ahora);
         savePend();
       }
       for (const w of Object.keys(pend.w)) {
@@ -189,6 +194,16 @@
       else { fallos++; setSave('Sin conexión: guardado en este dispositivo, se enviará solo.', false); programar(Math.min(60000, 2000 * 2 ** Math.min(fallos, 5))); }
     } finally { busy = false; if (again) { again = false; programar(300); } }
   }
+  // Un reinicio ya aplicado en el servidor: lo que cambió después se envía como cambios normales
+  function restoAPatches(r){
+    for (const sem in r.semanas) { const n = +sem.slice(1), base = synced.prog[sem] || {}; for (const k in r.semanas[sem]) if (!igual(r.semanas[sem][k], base[k])) (pend.w[n] = pend.w[n] || {})[k] = copy(r.semanas[sem][k]); }
+    const p = r.plan || {}, over = p.over || {}, body = porFecha(p.body);
+    for (const k in over) if (!igual(over[k], synced.over[k])) pend.over[k] = copy(over[k]);
+    for (const k in synced.over) if (!(k in over)) pend.over[k] = null;
+    for (const d in body) if (!igual(body[d], synced.body[d])) pend.body[d] = copy(body[d]);
+    for (const d in synced.body) if (!(d in body)) pend.body[d] = null;
+    if (!igual(p.custom, synced.custom)) pend.custom = copy(p.custom);
+  }
   function porFecha(body){ const o = {}; (body || []).forEach(m => { o[m.d] = m; }); return o; }
   // Aplica encima de lo que llegó del servidor lo que aún no se ha enviado
   function aplicarPendiente(){
@@ -210,6 +225,7 @@
       gen = d.gen || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
+      if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }
       if (S.day > PLAN.length) S.day = 1;
       loaded = true; fallos = 0;
       if (hayPendiente() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');

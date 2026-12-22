@@ -63,7 +63,9 @@ function fusionar_plan(array $actual, array $cambios): ?array {
     foreach (array_merge((array)($actual['body'] ?? []), array_values((array)($cambios['body_set'] ?? $cambios['body'] ?? []))) as $m) if ($r = medicion($m)) $body[$r['d']] = $r;
     foreach ((array)($cambios['body_del'] ?? []) as $d) if (is_string($d)) unset($body[$d]);
     ksort($body);
-    return ['custom' => $custom, 'over' => (object)$over, 'body' => array_slice(array_values($body), -150)];
+    $plan = ['custom' => $custom, 'over' => (object)$over, 'body' => array_slice(array_values($body), -150)];
+    if (isset($actual['rid'])) $plan['rid'] = $actual['rid'];   // identifica el último reinicio aplicado
+    return $plan;
 }
 
 function leer_semana(PDO $pdo, int $uid, int $semana): array {
@@ -111,6 +113,9 @@ function guardar_progreso(int $uid, array $in): array {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update());   // ordena las escrituras de este usuario
         $s->execute([$uid]);
         $gen = (int)$s->fetchColumn();
+        // Reinicio repetido porque se perdió la respuesta: ya está aplicado
+        $rid = is_string($in['rid'] ?? null) && preg_match('/^[a-z0-9]{8,40}$/', $in['rid']) ? $in['rid'] : '';
+        if (!empty($in['reset']) && $rid !== '' && (leer_semana($pdo, $uid, 0)['rid'] ?? '') === $rid) return [200, ['ok' => true, 'gen' => $gen, 'ya' => true]];
         if ((int)($in['gen'] ?? 0) !== $gen) return [409, ['error' => 'Tu registro se reinició en otro dispositivo.', 'stale' => true, 'gen' => $gen]];
 
         if (!empty($in['reset'])) {
@@ -121,6 +126,7 @@ function guardar_progreso(int $uid, array $in): array {
                 $w = (int)ltrim((string)$k, 'w');
                 if ($w >= 1 && $w <= 6) $semanas[$w] = limpiar_series($sets);
             }
+            if ($rid !== '') $plan['rid'] = $rid;
             return [200, ['ok' => true, 'gen' => reemplazar_registro($pdo, $uid, $gen, $semanas, $plan, 'reinicio')]];
         }
 

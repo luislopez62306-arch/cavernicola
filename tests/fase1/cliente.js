@@ -97,6 +97,16 @@ test('K9 recargar u abrir otro dispositivo no mueve ni borra series', async () =
   assert(JSON.stringify(semana(u, 1)) === antes, 'antes ' + antes + ' · después ' + JSON.stringify(semana(u, 1)));
 });
 
+test('K10 si se pierde la respuesta al empezar un bloque, lo que se anota después se conserva', async () => {
+  const u = usuario(); const a = await dispositivo(u); await kg(a.p, 0).fill('80'); await a.p.locator('.set input').nth(1).fill('8'); await a.p.locator('.tick').first().click(); await espera(1500);
+  let perdida = false;
+  await a.ctx.route('**/api/progreso.php', async r => { if (!perdida && /"reset":true/.test(r.request().postData() || '')) { perdida = true; await r.fetch(); return r.abort(); } return r.continue(); });
+  await a.p.locator('.wk').nth(5).click(); await a.p.getByRole('button', { name: /Empezar el bloque/ }).click(); await a.p.getByRole('button', { name: /Pulsa otra vez/ }).click();
+  await espera(800); await kg(a.p, 0).fill('85'); await espera(12000);
+  assert(perdida, 'no se simuló la pérdida'); assert(kgs(u).join() === '85', 'servidor: ' + kgs(u));
+  assert(await kg(a.p, 0).inputValue() === '85', 'desapareció de la pantalla');
+});
+
 (async () => {
   browser = await chromium.launch();
   for (const [name, fn] of tests) {

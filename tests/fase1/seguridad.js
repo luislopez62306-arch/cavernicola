@@ -118,6 +118,12 @@ test('A9 contraseñas de más de 72 bytes se rechazan (bcrypt las truncaría)', 
   assert(sql('SELECT id FROM usuarios WHERE email = ?', [email]).length === 0, 'se creó la cuenta');
 });
 
+test('A10 cambiar la contraseña no deja sin poder guardar a otra pestaña de la misma sesión', async () => {
+  const { u, c } = await logueado(); const token = await c.csrf('app.php'); c.token = token;
+  await c.form('cuenta.php', { csrf: token, actual: u.pw, nueva: 'Otra-clave-456', nueva2: 'Otra-clave-456' });
+  const r = await c.api({ semana: 1, sets: { '1|0|0': { kg: '1', r: '1', ok: true } } }); assert(r.status === 200, 'estado ' + r.status);
+});
+
 // ---------- B. progreso ----------
 const set = (kg, r) => ({ kg: String(kg), r: String(r), ok: true });
 test('B1 dos dispositivos guardando la misma semana conservan ambas series', async () => {
@@ -216,6 +222,12 @@ test('C12 firma inválida o GET no cambian nada', async () => {
   assert(r.status === 400 && !esPro(u.id)); const g = await new Cliente().req('stripe-webhook.php'); assert(g.status === 405, 'GET → ' + g.status);
 });
 
+test('C13 quien canceló antes de la migración puede volver a suscribirse', async () => {
+  const { c } = await logueado({ stripe_customer: 'cus_antiguo', stripe_sub: 'sub_antigua' }); stripeLog.length = 0;   // plan free, sin estado guardado
+  await c.form('pagar.php', { csrf: await c.csrf('cuenta.php') });
+  assert(stripeLog.length === 1 && stripeLog[0].url.includes('checkout/sessions'), 'llamó a ' + (stripeLog[0] || {}).url);
+});
+
 // ---------- D. Pro en servidor ----------
 test('D1 el coach IA es Pro por defecto: un usuario gratis no lo ve ni lo usa', async () => {
   const { c } = await logueado(); const r = await c.req('generador.php'); assert(!r.text.includes('value="ia"'), 'botón IA visible a gratis');
@@ -253,6 +265,19 @@ test('E3 restaurar no pisa datos sin --reemplazar y rechaza archivos corruptos',
   fs.writeFileSync(TMP + '/mala.json.gz', 'no es gzip'); ok = false;
   try { php([APP + '/bin/restore.php', TMP + '/mala.json.gz', '--reemplazar']); } catch (e) { ok = /no válida/.test(String(e.stderr)); }
   assert(ok, 'aceptó un archivo corrupto');
+});
+
+test('E4 la copia funciona con public/ instalado aparte (contenido en public_html)', async () => {
+  vaciar('partida'); const d = TMP + '/partida'; fs.cpSync(APP, d, { recursive: true }); vaciar('partida/public');
+  const out = php([d + '/bin/backup.php', TMP + '/copias-partida']); assert(/^OK /.test(out), out);
+});
+
+test('E5 una copia con el formato anterior (sin huella) se puede restaurar', async () => {
+  const zlib = require('zlib'); const f = TMP + '/antigua.json.gz';
+  fs.writeFileSync(f, zlib.gzipSync(JSON.stringify({ fecha: '2026-01-01', usuarios: [{ id: 1, email: 'vieja@ejemplo.test', nombre: 'Vieja', password_hash: 'x', plan: 'free', pro_hasta: null, stripe_customer: null, stripe_sub: null, creado: '2026-01-01 00:00:00' }], progreso: [{ usuario_id: 1, semana: 1, datos: '{}', actualizado: '2026-01-01 00:00:00' }], rutinas: [], reset_tokens: [] })));
+  const previa = TMP + '/antes-e5'; const guardada = php([APP + '/bin/backup.php', previa]).match(/OK (\S+\.json\.gz)/)[1];
+  try { php([APP + '/bin/restore.php', f, '--reemplazar']); const x = sql('SELECT email, gen FROM usuarios'); assert(x.length === 1 && x[0].email === 'vieja@ejemplo.test' && Number(x[0].gen) === 0, JSON.stringify(x)); }
+  finally { php([APP + '/bin/restore.php', guardada, '--reemplazar']); }
 });
 
 // ---------- F. registros y errores ----------
