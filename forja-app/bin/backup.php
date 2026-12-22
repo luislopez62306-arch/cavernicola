@@ -7,6 +7,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/copias.php';
+require __DIR__ . '/../src/ia_consumo.php';
 
 $args = array_slice($argv, 1);
 $opciones = array_values(array_filter($args, fn($a) => str_starts_with($a, '--')));
@@ -23,6 +24,7 @@ try {
     [$id, $clave] = $cifrar ? copia_clave_activa() : ['', ''];
 
     $pdo = copia_conexion();
+    ia_purgar_respuestas($pdo);   // no entran en la copia respuestas caducadas
     $pdo->beginTransaction();   // todas las tablas en el mismo instante
     $tablas = [];
     foreach (COPIA_TABLAS as $t) $tablas[$t] = $pdo->query("SELECT * FROM $t")->fetchAll();

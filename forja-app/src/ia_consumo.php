@@ -27,6 +27,10 @@ function ia_apagada(): bool {
         return $s->fetchColumn() === '1';
     } catch (PDOException $e) { return true; }   // sin la tabla (falta migrar) no se gasta nada
 }
+/** Las respuestas solo sirven para no cobrar dos veces un reenvío: a las 24 horas se borran, de cualquiera. */
+function ia_purgar_respuestas(PDO $pdo, ?int $ahora = null): void {
+    $pdo->prepare('UPDATE ia_consumo SET respuesta = NULL WHERE creado < ? AND respuesta IS NOT NULL')->execute([($ahora ?? time()) - 86400]);
+}
 function ia_interruptor(bool $apagar): void {
     db_tx(function (PDO $pdo) use ($apagar): void {
         $pdo->prepare("DELETE FROM sistema WHERE clave = 'ia_apagada'")->execute();
@@ -57,7 +61,7 @@ function ia_reservar(int $uid, string $tipo, string $clave, string $huella, int 
         // Una sola reserva a la vez en toda la web: es corta y hace exactos los límites globales y por persona
         $s = $pdo->prepare("SELECT valor FROM sistema WHERE clave = 'ia_candado'" . for_update()); $s->execute();
         $ahora = time(); $no = fn(string $m) => ['estado' => 'no', 'motivo' => $m];
-        $pdo->prepare('UPDATE ia_consumo SET respuesta = NULL WHERE usuario_id = ? AND creado < ? AND respuesta IS NOT NULL')->execute([$uid, $ahora - 86400]);
+        ia_purgar_respuestas($pdo, $ahora);
         // Reservas cuyo proceso murió: cuentan (el proveedor pudo cobrarlas) pero dejan de bloquear
         $pdo->prepare("UPDATE ia_consumo SET estado = 'caducada', tokens_salida = tokens_reservados WHERE estado = 'reservada' AND expira <= ?")->execute([$ahora]);
 

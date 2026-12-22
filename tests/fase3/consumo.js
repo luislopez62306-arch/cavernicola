@@ -1,6 +1,6 @@
 // Bloque 3B: control de consumo de la IA. La API de Anthropic es un servidor local de mentira.
 const L = require('./comun'); const F = require('./ia_falsa');
-const { test, assert, espera, sql, logueado, conConfig, fecha, cli, APP, Cliente } = L;
+const { test, assert, espera, sql, logueado, conConfig, fecha, cli, APP, Cliente, execFileSync } = L;
 
 let n = 0;
 const clave = () => 'prueba-' + Date.now().toString(36) + '-' + (++n);
@@ -112,4 +112,12 @@ test('U13 un modelo con rechazos de seguridad pide el respaldo automático; los 
   assert(F.pedidos[0].body.model === 'claude-opus-5-5' && F.pedidos[0].body.fallbacks === 'default' && String(F.pedidos[0].headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'), JSON.stringify([F.pedidos[0].body.fallbacks, F.pedidos[0].headers['anthropic-beta']]));
   await conConfig({ anthropic_model: 'claude-haiku-4-5' }, async () => { await pedir(x); const b = F.pedidos[1].body; assert(b.fallbacks === undefined && b.output_config.effort === undefined, JSON.stringify(b.output_config)); });
   await conConfig({ ia_fallbacks: false }, async () => { await pedir(x); assert(F.pedidos[2].body.fallbacks === undefined); });
+});
+
+test('U14 las respuestas guardadas de cualquiera caducan a las 24 horas, aunque su dueño no vuelva', async () => {
+  const a = await pro(); const b = await logueado({ plan: 'pro' });
+  const vieja = u => sql("INSERT INTO ia_consumo (usuario_id, clave, tipo, huella, estado, respuesta, creado, expira) VALUES (?, ?, 'coach', ?, 'ok', 'RESPUESTA-VIEJA', ?, 0)", [u.id, clave(), 'x'.repeat(64), Math.floor(Date.now() / 1000) - 90000]);
+  vieja(b.u); await pedir(a); assert(filas(b.u)[0].respuesta === null, 'la consulta de otra persona no la purgó');
+  sql('DELETE FROM ia_consumo'); vieja(b.u);
+  execFileSync('php', [APP + '/bin/backup.php', require('fs').mkdtempSync(require('os').tmpdir() + '/rir-u14-')]); assert(filas(b.u)[0].respuesta === null, 'la copia diaria no la purgó');
 });
