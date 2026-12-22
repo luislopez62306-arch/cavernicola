@@ -11,6 +11,7 @@ Punto de partida: `e768fdd`. Nada se ha desplegado, no se han contratado servici
 | Reglas `.htaccess` | Apache 2.4 | 32/32 | `04-apache.txt` |
 | Código anterior sobre el esquema nuevo (reversión) | SQLite | 14/14 | `06-reversion.txt` |
 | `composer audit`, `npm audit`, sintaxis PHP | — | sin avisos | `09-dependencias.txt` |
+| `npm test` en GitHub Actions (commit `2833d5d`) | Ubuntu, PHP 8.3 | correcta | pestaña Actions del repositorio |
 
 Antes de corregir: `01-antes-de-corregir.txt` (2 de 34). Las pruebas A10, C13, E4, E5 y K se añadieron después.
 `05-mariadb.txt` incluye dos líneas `FAIL` de la restauración que se explican y se repiten en el mismo archivo
