@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ia = generar_rutina_ia($uid, $params, ia_clave($_POST['clave_ia'] ?? null));
     }
     // Un envío repetido no crea otra rutina ni gasta cupo mensual
-    $repetido = $ia && (($ia['ok'] && $ia['repetida']) || in_array($ia['motivo'] ?? '', ['en_curso', 'conflicto'], true));
+    $repetido = $ia && (($ia['ok'] && $ia['repetida']) || in_array($ia['motivo'] ?? '', ['en_curso', 'conflicto', 'ya_enviada'], true));
     $reserva = $faltaPermiso || $repetido ? null : reservar_rutina($u);
     if ($repetido) {
         if ($ia['ok']) $rutina = $ia['datos']; else $error = ia_mensaje($ia['motivo']);

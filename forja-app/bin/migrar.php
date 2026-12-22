@@ -32,7 +32,7 @@ foreach ([
     'sistema' => "clave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(190) NOT NULL, actualizado DATETIME NOT NULL",
     'stripe_disputas' => "id VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(30) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'entrenos' => "usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, datos TEXT NOT NULL, actualizado DATETIME NOT NULL, PRIMARY KEY (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
-    'ia_consumo' => "id $id, usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, tipo VARCHAR(12) NOT NULL, huella CHAR(64) NOT NULL, estado VARCHAR(10) NOT NULL, modelo VARCHAR(60) NOT NULL DEFAULT '', tokens_entrada $int NOT NULL DEFAULT 0, tokens_salida $int NOT NULL DEFAULT 0, tokens_reservados $int NOT NULL DEFAULT 0, error VARCHAR(40) NOT NULL DEFAULT '', respuesta $texto NULL, creado $int NOT NULL, expira $int NOT NULL DEFAULT 0, UNIQUE (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'ia_consumo' => "id $id, usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, tipo VARCHAR(12) NOT NULL, huella CHAR(64) NOT NULL, estado VARCHAR(10) NOT NULL, modelo VARCHAR(60) NOT NULL DEFAULT '', tokens_entrada $int NOT NULL DEFAULT 0, tokens_salida $int NOT NULL DEFAULT 0, tokens_reservados $int NOT NULL DEFAULT 0, error VARCHAR(40) NOT NULL DEFAULT '', respuesta $texto NULL, creado $int NOT NULL, expira $int NOT NULL DEFAULT 0, certeza VARCHAR(12) NOT NULL DEFAULT '', coste BIGINT NULL, coste_reservado BIGINT NULL, UNIQUE (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_mensajes' => "id $id, usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, rol VARCHAR(8) NOT NULL, texto TEXT NOT NULL, fuente VARCHAR(6) NOT NULL DEFAULT '', datos $texto NULL, creado DATETIME NOT NULL, UNIQUE (usuario_id, clave, rol), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_memoria' => "id $id, usuario_id $int NOT NULL, texto VARCHAR(300) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_propuestas' => "id $id, usuario_id $int NOT NULL, mensaje_id $int NOT NULL, datos TEXT NOT NULL, estado VARCHAR(10) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
@@ -40,6 +40,12 @@ foreach ([
     'stripe_duplicadas' => "sub VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(12) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
 ] as $t => $cols) {
     if (!$existe("SELECT 1 FROM $t LIMIT 1")) { $pdo->exec("CREATE TABLE $t ($cols)$fin"); $hecho[] = $t; }
+}
+// Fase 4: certeza del consumo de IA y coste en millonésimas de la moneda configurada
+if (!$existe('SELECT certeza FROM ia_consumo LIMIT 1')) {
+    foreach (['certeza' => "VARCHAR(12) NOT NULL DEFAULT ''", 'coste' => 'BIGINT NULL', 'coste_reservado' => 'BIGINT NULL'] as $col => $tipo) $pdo->exec("ALTER TABLE ia_consumo ADD COLUMN $col $tipo");
+    $pdo->exec("UPDATE ia_consumo SET certeza = CASE WHEN estado = 'fallida' THEN 'sin_cobro' WHEN estado = 'caducada' OR error = 'timeout' THEN 'desconocido' WHEN estado = 'reservada' THEN 'estimado' ELSE 'confirmado' END");
+    $hecho[] = 'ia_consumo.certeza y coste';
 }
 // Un Pro que venga de Stripe no puede quedarse sin fecha de fin: 3 días de margen hasta que llegue el evento o la reconciliación.
 // Los Pro puestos a mano (sin suscripción) no se tocan.

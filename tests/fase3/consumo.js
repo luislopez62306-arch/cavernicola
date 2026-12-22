@@ -107,11 +107,10 @@ test('U12 la respuesta guardada se borra al día, al retirar el permiso de salud
   await x.c.form('cuenta.php', { csrf: await x.c.csrf('cuenta.php'), accion: 'borrar', pw_borrar: x.u.pw, confirma: 'BORRAR' }); if (process.env.MYSQL_DSN) assert(filas(x.u).length === 0, 'quedan filas de una cuenta borrada');   // SQLite de pruebas no aplica el borrado en cascada
 });
 
-test('U13 un modelo con rechazos de seguridad pide el respaldo automático; los demás no', async () => {
+test('U13 no se pide respaldo de modelo; a haiku 4 no se le manda el ajuste de esfuerzo', async () => {
   const x = await pro(); await pedir(x);
-  assert(F.pedidos[0].body.model === 'claude-opus-5-5' && F.pedidos[0].body.fallbacks === 'default' && String(F.pedidos[0].headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'), JSON.stringify([F.pedidos[0].body.fallbacks, F.pedidos[0].headers['anthropic-beta']]));
+  assert(F.pedidos[0].body.model === 'claude-opus-5-5' && F.pedidos[0].body.fallbacks === undefined, JSON.stringify(F.pedidos[0].body.fallbacks));
   await conConfig({ anthropic_model: 'claude-haiku-4-5' }, async () => { await pedir(x); const b = F.pedidos[1].body; assert(b.fallbacks === undefined && b.output_config.effort === undefined, JSON.stringify(b.output_config)); });
-  await conConfig({ ia_fallbacks: false }, async () => { await pedir(x); assert(F.pedidos[2].body.fallbacks === undefined); });
 });
 
 test('U14 las respuestas guardadas de cualquiera caducan a las 24 horas, aunque su dueño no vuelva', async () => {

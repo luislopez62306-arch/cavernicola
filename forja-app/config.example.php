@@ -58,7 +58,12 @@ return [
     'ia_concurrentes'        => 1,         // consultas a la vez por persona
     'ia_concurrentes_global' => 5,         // a la vez en toda la web (cada una ocupa un proceso PHP)
     'ia_timeout'             => 90,        // segundos de espera al proveedor
-    'ia_fallbacks'           => true,      // si el modelo rechaza por seguridad, la API reintenta en otro
+    // Presupuesto en dinero (opcional). Las tarifas las pones tú, copiadas de la página de precios de tu proveedor:
+    // precio por MILLÓN de tokens del modelo de arriba. La app no trae ningún precio.
+    'ia_moneda'                  => 'USD',   // solo es la etiqueta que se muestra
+    'ia_tarifas'                 => [],      // ej.: ['nombre-del-modelo' => ['entrada' => 0.0, 'salida' => 0.0]]
+    'ia_presupuesto_usuario_mes' => null,    // null = sin tope en dinero; si pones uno, hace falta la tarifa
+    'ia_presupuesto_global_mes'  => null,
 
     // Historial de entrenamientos por cuenta
     'entrenos_max'    => 50000,

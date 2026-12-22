@@ -167,6 +167,9 @@ CREATE TABLE IF NOT EXISTS ia_consumo (
   respuesta MEDIUMTEXT NULL,                       -- se borra a las 24 h
   creado INT UNSIGNED NOT NULL,
   expira INT UNSIGNED NOT NULL DEFAULT 0,
+  certeza VARCHAR(12) NOT NULL DEFAULT '',         -- 'estimado', 'confirmado', 'desconocido' o 'sin_cobro'
+  coste BIGINT NULL,                               -- millonésimas de la moneda; NULL si no había tarifa
+  coste_reservado BIGINT NULL,
   CONSTRAINT uq_ia_clave UNIQUE (usuario_id, clave),
   INDEX idx_ia_creado (creado),
   CONSTRAINT fk_ia_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
