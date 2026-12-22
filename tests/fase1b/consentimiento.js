@@ -64,7 +64,7 @@ test('H8 un reinicio desde un dispositivo que no veía las medidas no las borra'
 test('H9 la descarga de datos incluye las medidas guardadas y el historial de autorizaciones', async () => {
   const { u, c } = await logueado(); guardarMedicionAntigua(u); await enCuenta(c, 'salud_si', { acepto: '1' }); await enCuenta(c, 'salud_no');
   const r = await c.form('exportar.php', { csrf: await c.csrf('cuenta.php') }); const j = JSON.parse(r.text);
-  assert(j.consentimientos.length === 2 && JSON.stringify(j.progreso).includes('2026-01-01'), r.text.slice(0, 300));
+  assert(j.consentimientos.length === 2 && JSON.stringify(j.mediciones).includes('2026-01-01'), r.text.slice(0, 300));
 });
 test('H10 en el navegador: sin autorizar no hay formulario de medidas; al autorizar aparece', async () => {
   const u = nuevoUsuario(); guardarMedicionAntigua(u); const a = await abrir(u);
@@ -72,7 +72,7 @@ test('H10 en el navegador: sin autorizar no hay formulario de medidas; al autori
   assert(/1 medici/.test(await a.p.textContent('#toolBody')) && await a.p.locator('#toolBody a[href="cuenta.php#salud"]').count() === 1, await a.p.textContent('#toolBody'));
   await a.p.goto(L.B + 'cuenta.php#salud'); await a.p.check('#salud input[name=acepto]'); await a.p.getByRole('button', { name: 'Autorizar' }).click();
   await a.p.goto(L.B + 'app.php'); await L.listo(a.p); await a.p.fill('#bw', '72'); await a.p.getByRole('button', { name: 'Guardar medición' }).click(); await espera(1800);
-  assert(semanaBD(u, 0).body.length === 2, JSON.stringify(semanaBD(u, 0).body)); assert(!a.errores.length, a.errores.join()); await a.ctx.close();
+  assert(cuerpo(u).split(',').length === 2, cuerpo(u)); assert(!a.errores.length, a.errores.join()); await a.ctx.close();
 });
 test('H11 retirar la autorización oculta la molestia en las rutinas guardadas, sin borrarla', async () => {
   const { u, c } = await logueado(); await generar(c, { les: 'rodilla', consiente_salud: '1' });
