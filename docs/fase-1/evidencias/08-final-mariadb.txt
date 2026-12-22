@@ -1,0 +1,54 @@
+== tests/run-fase1.sh sobre MariaDB 10.11.14-MariaDB-0ubuntu0.24.04.1 · código final
+ok   A1 cambiar contraseña cierra las demás sesiones
+ok   A2 restablecer contraseña cierra las sesiones abiertas y el enlace es de un solo uso
+ok   A3 la fuerza bruta se frena aunque se borren las cookies
+ok   A4 pedir muchos enlaces de recuperación no genera más de 3 por hora
+ok   A5 cabeceras de seguridad en las páginas
+ok   A6 un identificador de sesión inventado no se acepta
+ok   A7 salir.php sin token no cierra la sesión (CSRF)
+ok   A8 datos con forma inesperada no provocan errores
+ok   A9 contraseñas de más de 72 bytes se rechazan (bcrypt las truncaría)
+ok   A10 cambiar la contraseña no deja sin poder guardar a otra pestaña de la misma sesión
+ok   B1 dos dispositivos guardando la misma semana conservan ambas series
+ok   B2 un guardado vacío no borra la semana
+ok   B3 reiniciar el bloque guarda copia anterior y rechaza escrituras antiguas
+ok   B4 mediciones y notas de dos dispositivos se combinan
+ok   B5 una rutina mal formada se rechaza
+ok   C1 un checkout sin pagar no activa Pro
+ok   C2 un checkout pagado activa Pro
+ok   C3 repetir un evento ya procesado no vuelve a activar Pro
+ok   C4 un evento atrasado no revive una suscripción cancelada
+ok   C5 cancelar otra suscripción antigua no quita Pro
+ok   C6 un cobro atrasado (past_due) conserva el acceso hasta fin de periodo
+ok   C7 fin de periodo en items (API nueva de Stripe)
+ok   C8 un usuario Pro que pulsa pagar va al portal, no crea otra suscripción
+ok   C9 el checkout usa clave de idempotencia y reutiliza el cliente
+ok   C10 borrar la cuenta cancela la suscripción en Stripe
+ok   C11 si Stripe falla, la cuenta no se borra (evita cobros huérfanos)
+ok   C12 firma inválida o GET no cambian nada
+ok   C13 quien canceló antes de la migración puede volver a suscribirse
+ok   D1 el coach IA es Pro por defecto: un usuario gratis no lo ve ni lo usa
+ok   D2 peticiones simultáneas no superan el límite gratis
+ok   E1 la carpeta por defecto de copias queda fuera de la web
+ok   E2 copia y restauración devuelven exactamente los mismos datos
+ok   E3 restaurar no pisa datos sin --reemplazar y rechaza archivos corruptos
+ok   E4 la copia funciona con public/ instalado aparte (contenido en public_html)
+ok   E5 una copia con el formato anterior (sin huella) se puede restaurar
+ok   F1 los fallos de acceso quedan registrados sin el correo en claro
+ok   F2 un fallo de base de datos da un error genérico y queda registrado
+ok   G1 migrar una base de la versión anterior conserva los datos y es repetible
+
+38/38 pruebas pasan
+ok   K1 dos dispositivos abiertos a la vez no se pisan
+ok   K2 lo anotado sin conexión se envía al volver
+ok   K3 si falla el guardado y se recarga, no se pierde
+ok   K4 cerrar la pestaña justo después de anotar no lo pierde
+ok   K5 si falla la carga inicial, lo anotado se conserva y se combina
+ok   K6 empezar un bloque nuevo: guarda copia y el dispositivo atrasado no revive lo viejo
+ok   K7 mediciones corporales: se guardan y se pueden borrar
+ok   K8 ninguna página viola la política de seguridad de contenido ni da errores de JS
+ok   K9 recargar u abrir otro dispositivo no mueve ni borra series
+ok   K10 si se pierde la respuesta al empezar un bloque, lo que se anota después se conserva
+
+10/10 pruebas de navegador pasan
+== código de salida: 0

@@ -9,6 +9,6 @@ if [ -n "$MYSQL_DSN" ]; then DSN="$MYSQL_DSN"; DBU="${MYSQL_USER:-}"; DBP="${MYS
 cat > "$ROOT/forja-app/config.php" <<PHP
 <?php return ['db_dsn'=>'$DSN','db_user'=>'$DBU','db_pass'=>'$DBP','app_name'=>'Forja','app_url'=>'http://127.0.0.1:8099','mail_from'=>'t@t.test','free_monthly_routines'=>3,'stripe_secret'=>'sk_test_x','stripe_price'=>'price_x','stripe_webhook_secret'=>'whsec_test','anthropic_api_key'=>'','ia_solo_pro'=>false];
 PHP
-(cd "$ROOT/forja-app/public" && php -S 127.0.0.1:8099 >/dev/null 2>&1) & PID=$!
+(cd "$ROOT/forja-app/public" && exec php -S 127.0.0.1:8099 >/dev/null 2>&1) & PID=$!
 sleep 1
 BASE=http://127.0.0.1:8099/ DB="$TMP/t.db" BACKUP_DIR="$TMP/bk" ROOT="$ROOT" node "$ROOT/tests/e2e-php.js"

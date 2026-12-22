@@ -13,7 +13,9 @@ App en PHP + MySQL para Hostinger. Tiene:
 | `public/` | Lo único que se ve en el navegador: páginas, `api/`, `assets/` |
 | `src/` | Lógica: conexión, sesiones, generador, coach IA, plantillas |
 | `data/plan.json` | El plan de 6 semanas (mismo formato que la plantilla del skill) |
-| `schema.sql` | Tablas de la base de datos |
+| `schema.sql` | Tablas de la base de datos (instalación nueva) |
+| `bin/` | Migración, copias, restauración y recuperación (solo consola) |
+| `var/` | Registros y sesiones (se crea sola; no se publica) |
 | `config.example.php` | Plantilla de configuración; la real (`config.php`) no se sube a git |
 | `.htaccess` | Envía todo a `public/`, fuerza HTTPS y bloquea el resto |
 
@@ -48,11 +50,10 @@ En phpMyAdmin → SQL:
 UPDATE usuarios SET plan = 'pro', pro_hasta = '2027-12-31 23:59:59' WHERE email = 'correo@ejemplo.com';
 ```
 
-## Pendiente para cobrar
+## Seguridad, datos y copias
 
-- Conectar una pasarela (Stripe o Mercado Pago) que, al confirmarse el pago, haga ese mismo `UPDATE`.
-- Recuperar contraseña por correo.
-- Términos y aviso de privacidad.
+Ver `docs/ARQUITECTURA.md` (cómo funciona) y `docs/fase-1/` (auditoría, instalación, reversión).
+Comandos: `php bin/migrar.php`, `php bin/backup.php [carpeta]`, `php bin/restore.php archivo --reemplazar`, `php bin/recuperar.php correo`.
 
 ## App instalable (PWA)
 `public/manifest.webmanifest`, `public/sw.js` y `public/assets/icons/` hacen la web instalable (Android: "Instalar app"; iPhone: Compartir → "Añadir a pantalla de inicio"). Requiere HTTPS (Hostinger lo da con SSL gratuito). El service worker nunca guarda `/api/`. Al cambiar estáticos, sube `V` (`forja-vN`) en `sw.js`.

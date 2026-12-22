@@ -7,7 +7,7 @@ return [
     'db_user' => 'TU_USUARIO',
     'db_pass' => 'TU_CONTRASEÑA',
 
-    // Nombre de la app y dirección pública (sin barra final)
+    // Nombre de la app y dirección pública (sin barra final). app_url es obligatorio para los correos y los pagos.
     'app_name' => 'RIR Hipertrofia',
     'app_url'  => 'https://tudominio.com',
 

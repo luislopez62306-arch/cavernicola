@@ -1,6 +1,7 @@
 # Puesta en marcha
 
-Todo lo de código está probado (también contra MariaDB 10.11 real, compatible con el MySQL de Hostinger).
+Las pruebas automáticas pasan (también contra MariaDB 10.11). **Stripe, el correo, el coach IA y Hostinger no se han probado en real.**
+¿Ya tenías la app instalada? Sigue primero `docs/fase-1/INSTALACION-Y-REVERSION.md`.
 Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
 
 ## A. App con cuentas en Hostinger (≈20 min)
@@ -16,7 +17,8 @@ Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
    - [ ] Cuenta → Descargar mis datos y Borrar cuenta.
    - [ ] Instalar en el móvil (Chrome "Instalar app" / Safari "Añadir a pantalla de inicio").
 6. **Copias:** hPanel → Avanzado → Cron jobs → diario:
-   `php /home/USUARIO/domains/TUDOMINIO/forja-app/bin/backup.php /home/USUARIO/backups-forja`
+   `php /home/USUARIO/domains/TUDOMINIO/forja-app/bin/backup.php /home/USUARIO/backups-rir`
+   Restaurar: `php bin/restore.php archivo.json.gz --reemplazar`. Descarga de vez en cuando una copia fuera del servidor.
 
 ## B. Versión estática en Vercel (≈5 min, sin cuentas)
 1. `npm i -g vercel` → `cd vercel-site` → `vercel --prod` (o arrastra la carpeta en vercel.com/new).
@@ -28,11 +30,11 @@ Todo se activa rellenando `config.php`; si lo dejas vacío, la app funciona igua
 - **Cobros (Stripe):**
   1. En Stripe crea un Producto con precio recurrente mensual → copia el `price_...` a `stripe_price`.
   2. API keys → `stripe_secret` (empieza con `sk_test_` para probar; cambia a `sk_live_` al lanzar).
-  3. Developers → Webhooks → añade `https://TUDOMINIO/stripe-webhook.php` con los eventos `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` → copia el `whsec_...` a `stripe_webhook_secret`.
+  3. Developers → Webhooks → añade `https://TUDOMINIO/stripe-webhook.php` con los eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` → copia el `whsec_...` a `stripe_webhook_secret`.
   4. Activa el Customer Portal en Stripe (Settings → Billing → Customer portal) para que los usuarios gestionen o cancelen.
   5. Prueba con la tarjeta 4242 4242 4242 4242 en modo test: Cuenta → "Hazte Pro" → debe pasar a Pro.
   - Si ya tenías la base creada antes de los pagos, ejecuta una vez `migracion-pagos.sql` en phpMyAdmin.
-- **Coach IA:** crea una clave en platform.claude.com y ponla en `anthropic_api_key`. Con `ia_solo_pro` en `true` queda como ventaja del plan Pro.
+- **Coach IA:** crea una clave en platform.claude.com y ponla en `anthropic_api_key`. Por defecto (`ia_solo_pro` = `true`) es una ventaja del plan Pro, con un máximo diario (`ia_max_por_dia`).
 
 ## D. Antes de cobrar o abrir al público
 - [ ] Abogado revisa `terminos.php` y `privacidad.php` (datos de salud = categoría sensible en la UE/LatAm).
