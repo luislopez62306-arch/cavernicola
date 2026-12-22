@@ -848,7 +848,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       else { fallos++; setSave('Sin conexión: guardado en este dispositivo, se enviará solo.', false); programar(Math.min(60000, 2000 * 2 ** Math.min(fallos, 5))); }
     } finally { busy = false; if (again) { again = false; programar(300); } }
   }
-  function estadoFinal(){ const n = sinSitio().length + Object.keys(pend.llenoBody).length, c = leerChoques().length; setSave(n ? 'En el tope de la cuenta: ' + n + ' sin guardar en tu cuenta (siguen en este dispositivo).' : 'Guardado en tu cuenta' + (c ? ' · ' + c + ' por revisar' : ''), !n); pintarCupo(); pintarMedidasFuera(); }
+  function estadoFinal(){ const n = sinSitio().length + Object.keys(pend.llenoBody).length, c = leerChoques().length; setSave(n ? 'Límite de la cuenta: ' + n + ' sin guardar en tu cuenta (siguen en este dispositivo).' : 'Guardado en tu cuenta' + (c ? ' · ' + c + ' por revisar' : ''), !n); pintarCupo(); pintarMedidasFuera(); }
   // Un reinicio ya aplicado en el servidor: lo que cambió después se envía como cambios normales
   function restoAPatches(r){
     for (const sem in r.semanas) { const n = +sem.slice(1), base = synced.prog[sem] || {}; for (const k in r.semanas[sem]) if (!igual(r.semanas[sem][k], base[k])) (pend.w[n] = pend.w[n] || {})[k] = copy(r.semanas[sem][k]); }
