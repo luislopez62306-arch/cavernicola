@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Coach IA: pide a Claude una rutina en JSON validado por esquema (structured outputs).
-// Requiere `composer install` (SDK oficial anthropic-ai/sdk) y anthropic_api_key en config.php.
+// Requiere `composer install` y anthropic_api_key en config.php. Los límites y el registro están en ia_consumo.php.
 
 function rutina_schema(): array {
     $str = ['type' => 'string'];
@@ -27,6 +27,7 @@ function rutina_schema(): array {
 }
 
 require_once __DIR__ . '/texto_seguro.php';
+require_once __DIR__ . '/ia_consumo.php';
 
 const IA_SYSTEM = <<<TXT
 Eres un coach de culturismo de élite, con el estilo de los preparadores del Mr. Olympia. Diseñas rutinas de hipertrofia en español.
@@ -41,38 +42,21 @@ Reglas del método:
 Cada día lleva entre 5 y 8 ejercicios. "tecnica" es una indicación concreta de ejecución en una frase. "finisher" va vacío si no aplica.
 TXT . "\n- Regla fija sobre dolor: " . REGLA_DOLOR;
 
-/** Devuelve la rutina como array, o null si la IA no pudo responder. */
-function generar_rutina_ia(array $p): ?array {
-    require_once __DIR__ . '/../vendor/autoload.php';
-    $client = new \Anthropic\Client(apiKey: (string)cfg('anthropic_api_key'));
+/** La IA propone; aquí se comprueba que tenga forma de rutina y se aplica la regla de dolor. */
+function rutina_valida($d): ?array {
+    if (!is_array($d) || !is_array($d['dias'] ?? null) || !$d['dias'] || count($d['dias']) > 7) return null;
+    foreach ($d['dias'] as $dia) {
+        if (!is_array($dia['ejercicios'] ?? null) || !$dia['ejercicios'] || count($dia['ejercicios']) > 12) return null;
+        foreach ($dia['ejercicios'] as $x) if (!is_array($x) || !is_string($x['nombre'] ?? null) || trim($x['nombre']) === '' || (int)($x['series'] ?? 0) < 1 || (int)$x['series'] > 10) return null;
+    }
+    return rutina_segura($d);
+}
+
+/** Pide una rutina a la IA pasando por el control de consumo. Devuelve el resultado de ia_consultar(). */
+function generar_rutina_ia(int $uid, array $p, string $clave): array {
     $pedido = sprintf(
         'Diseña una rutina de %d días por semana. Nivel: %s. Músculo prioritario: %s. Lesión o molestia: %s.',
         $p['dias'], $p['nivel'], PRIO_LABEL[$p['prio']], $p['les'] === 'ninguna' ? 'ninguna' : LES_LABEL[$p['les']]
     );
-    try {
-        $message = $client->messages->create(
-            model: (string)cfg('anthropic_model', 'claude-opus-5-5'),
-            maxTokens: 16000,
-            system: IA_SYSTEM,
-            messages: [['role' => 'user', 'content' => $pedido]],
-            outputConfig: ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => rutina_schema()]],
-        );
-    } catch (\Anthropic\Core\Exceptions\APIStatusException $e) {
-        error_log('RIR IA: error de la API (' . ($e->type?->value ?? 'desconocido') . '): ' . $e->getMessage());
-        return null;
-    } catch (\Throwable $e) {
-        error_log('RIR IA: ' . $e->getMessage());
-        return null;
-    }
-    if ($message->stopReason === 'refusal' || $message->stopReason === 'max_tokens') {
-        error_log('RIR IA: respuesta detenida (' . $message->stopReason . ')');
-        return null;
-    }
-    foreach ($message->content as $block) {
-        if ($block->type === 'text') {
-            $data = json_decode($block->text, true);
-            return is_array($data) && isset($data['dias']) ? rutina_segura($data) : null;
-        }
-    }
-    return null;
+    return ia_consultar($uid, 'rutina', $clave, $p, ['system' => IA_SYSTEM, 'messages' => [['role' => 'user', 'content' => $pedido]], 'schema' => rutina_schema(), 'max_tokens' => 16000], 'rutina_valida');
 }

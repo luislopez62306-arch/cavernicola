@@ -32,6 +32,7 @@ foreach ([
     'sistema' => "clave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(190) NOT NULL, actualizado DATETIME NOT NULL",
     'stripe_disputas' => "id VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(30) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'entrenos' => "usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, datos TEXT NOT NULL, actualizado DATETIME NOT NULL, PRIMARY KEY (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'ia_consumo' => "id $id, usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, tipo VARCHAR(12) NOT NULL, huella CHAR(64) NOT NULL, estado VARCHAR(10) NOT NULL, modelo VARCHAR(60) NOT NULL DEFAULT '', tokens_entrada $int NOT NULL DEFAULT 0, tokens_salida $int NOT NULL DEFAULT 0, tokens_reservados $int NOT NULL DEFAULT 0, error VARCHAR(40) NOT NULL DEFAULT '', respuesta $texto NULL, creado $int NOT NULL, expira $int NOT NULL DEFAULT 0, UNIQUE (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'stripe_duplicadas' => "sub VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(12) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
 ] as $t => $cols) {
     if (!$existe("SELECT 1 FROM $t LIMIT 1")) { $pdo->exec("CREATE TABLE $t ($cols)$fin"); $hecho[] = $t; }
@@ -42,7 +43,7 @@ $s = $pdo->prepare("UPDATE usuarios SET pro_hasta = ? WHERE plan = 'pro' AND pro
 $s->execute([date('Y-m-d H:i:s', time() + 3 * 86400)]);
 if ($s->rowCount()) $hecho[] = 'fecha provisional a ' . $s->rowCount() . ' Pro';
 foreach (['idx_usu_customer' => 'usuarios (stripe_customer)', 'idx_usu_sub' => 'usuarios (stripe_sub)', 'idx_hist_usuario' => 'progreso_historial (usuario_id, id)',
-    'idx_cons_usuario' => 'consentimientos (usuario_id, tipo, id)', 'idx_verif_hash' => 'verif_tokens (token_hash)'] as $nombre => $sobre) {
+    'idx_cons_usuario' => 'consentimientos (usuario_id, tipo, id)', 'idx_verif_hash' => 'verif_tokens (token_hash)', 'idx_ia_creado' => 'ia_consumo (creado)'] as $nombre => $sobre) {
     try { $pdo->exec("CREATE INDEX $nombre ON $sobre"); $hecho[] = $nombre; } catch (PDOException $e) { /* ya existe */ }
 }
 // Fase 2A: la versión 1B marcaba como borradas rutinas cuyas indicaciones seguían dentro (filas sin la clave "les").

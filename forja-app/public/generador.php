@@ -18,26 +18,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (post_str('consiente_salud') === '1') consentimiento_registrar($uid, true);
         else $faltaPermiso = true;   // nunca se ignora la lesión en silencio: no se genera
     }
-    $reserva = $faltaPermiso ? null : reservar_rutina($u);
-    if ($faltaPermiso) {
+    $pideIa = post_str('modo') === 'ia' && $iaOk && !$faltaPermiso;
+    $ia = null;
+    if ($pideIa) {
+        require __DIR__ . '/../src/ia.php';
+        session_write_close();   // la llamada tarda: no bloquear los guardados de la app mientras tanto
+        $ia = generar_rutina_ia($uid, $params, ia_clave($_POST['clave_ia'] ?? null));
+    }
+    // Un envío repetido no crea otra rutina ni gasta cupo mensual
+    $repetido = $ia && (($ia['ok'] && $ia['repetida']) || in_array($ia['motivo'] ?? '', ['en_curso', 'conflicto'], true));
+    $reserva = $faltaPermiso || $repetido ? null : reservar_rutina($u);
+    if ($repetido) {
+        if ($ia['ok']) $rutina = $ia['datos']; else $error = ia_mensaje($ia['motivo']);
+    } elseif ($faltaPermiso) {
         $error = 'Para adaptar la rutina a tu molestia necesitamos que autorices el uso de ese dato (casilla bajo el campo).';
     } elseif ($reserva === null) {
         $error = 'Ya usaste tus ' . (int)cfg('free_monthly_routines', 3) . ' rutinas de este mes del plan gratis. Con Pro no tienes límite.';
     } else {
         $origen = 'reglas';
         try {
-            if (post_str('modo') === 'ia' && $iaOk) {
-                if (limite_sumar('ia-dia', (string)$uid, 86400) > (int)cfg('ia_max_por_dia', 10)) {
-                    $aviso = 'Llegaste al máximo diario del coach IA; generé tu rutina con las reglas del método.';
-                } else {
-                    require __DIR__ . '/../src/ia.php';
-                    @set_time_limit(180);
-                    session_write_close();   // la llamada tarda: no bloquear los guardados de la app mientras tanto
-                    $rutina = generar_rutina_ia($params);
-                    if ($rutina) $origen = 'ia';
-                    else $aviso = 'El coach IA no pudo responder esta vez, así que generé tu rutina con las reglas del método.';
-                }
-            }
+            if ($ia && $ia['ok']) { $rutina = $ia['datos']; $origen = 'ia'; }
+            elseif ($ia) $aviso = ia_mensaje($ia['motivo']) . ' Generé tu rutina con las reglas del método.';
             $rutina ??= generar_rutina_reglas($params);
             db()->prepare('UPDATE rutinas SET origen = ?, parametros = ?, datos = ?, creado = ? WHERE id = ?')
                 ->execute([$origen, json_encode($params), json_encode($rutina, JSON_UNESCAPED_UNICODE), now(), $reserva]);
@@ -67,7 +68,7 @@ page_start('Generador', $u);
     </div>
     <div class="gen">
       <form class="panel" method="post">
-        <?= csrf_field() ?>
+        <?= csrf_field() ?><input type="hidden" name="clave_ia" value="<?= e(bin2hex(random_bytes(16))) ?>">
         <div class="field"><label for="dias">Días por semana</label>
           <select id="dias" name="dias"><?php foreach ([3, 4, 5, 6] as $d): ?><option value="<?= $d ?>"<?= $params['dias'] === $d ? ' selected' : '' ?>><?= $d ?> días</option><?php endforeach; ?></select></div>
         <div class="field"><label for="nivel">Nivel</label>

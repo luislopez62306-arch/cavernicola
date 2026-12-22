@@ -8,7 +8,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.3', extensions: pdo_sqlite }
+        with: { php-version: '8.3', extensions: 'pdo_sqlite, curl', tools: composer }
+      - run: composer install -d forja-app --no-interaction --no-progress && composer audit -d forja-app
       - run: npm ci || npm i
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: python3 tools/build.py && git diff --exit-code   # los generados deben estar al día

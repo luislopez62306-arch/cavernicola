@@ -83,3 +83,10 @@ test('M8 en la app una nota distinta también se pregunta, y nada del texto se p
   await caja(b.p).getByRole('button', { name: 'Usar la de este dispositivo' }).click(); await enviado(b.p);
   assert(plan(u).over['nota|1|1'].t === 'nota del segundo' && !(await caja(b.p).isVisible()), JSON.stringify(plan(u).over)); await cerrar(a, b);
 });
+test('M9 un valor imposible no se convierte en otro al guardarlo ni vuelve cambiado a la pantalla', async () => {
+  const { u, a, b } = await dos(); await b.ctx.close();
+  await serie(a.p, 0, '-5', '10'); await enviado(a.p);
+  assert(semana(u)['1|0|0'].kg === '' && await campo(a.p, 0, 'kilos').inputValue() === '-5', JSON.stringify(semana(u)));
+  await serie(a.p, 1, '60kg', '8'); await enviado(a.p);
+  assert(await campo(a.p, 1, 'kilos').inputValue() === '60kg', 'la pantalla cambió lo escrito'); await a.ctx.close();
+});

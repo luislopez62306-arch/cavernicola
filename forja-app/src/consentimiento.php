@@ -168,6 +168,11 @@ function limpiar_rutinas(PDO $pdo, int $uid): void {
     }
 }
 
+/** Las respuestas guardadas de la IA pueden repetir lo que se le contó: se borran (el recuento de consumo se queda). */
+function olvidar_respuestas_ia(PDO $pdo, int $uid): void {
+    $pdo->prepare('UPDATE ia_consumo SET respuesta = NULL WHERE usuario_id = ?')->execute([$uid]);
+}
+
 /** Borra medidas y molestias (registro actual, copias anteriores y rutinas). No toca el entrenamiento. */
 function borrar_datos_salud(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
@@ -184,6 +189,7 @@ function borrar_datos_salud(int $uid): void {
         });
         quitar_marcas_cansancio($pdo, $uid);
         limpiar_rutinas($pdo, $uid);
+        olvidar_respuestas_ia($pdo, $uid);
         marcar_borrado($pdo, $uid, ['salud_borrado', 'recup_borrado']);
     });
     log_evento('datos_salud_borrados', ['usuario' => $uid]);

@@ -14,9 +14,10 @@ function limpiar_series($sets): array {
     foreach ((is_array($sets) ? $sets : []) as $k => $v) {
         if (!is_string($k) || !preg_match('/^\d{1,2}\|\d{1,2}\|\d{1,2}$/', $k) || !is_array($v)) continue;
         $txt = fn($x) => is_scalar($x) ? (string)$x : '';
+        $num = fn($x) => str_starts_with(ltrim($txt($x)), '-') ? '' : $txt($x);   // quitar el signo convertiría -5 en 5
         $clean[$k] = [
-            'kg' => mb_substr(preg_replace('/[^0-9.,]/', '', $txt($v['kg'] ?? '')), 0, 7),
-            'r' => mb_substr(preg_replace('/[^0-9]/', '', $txt($v['r'] ?? '')), 0, 3),
+            'kg' => mb_substr(preg_replace('/[^0-9.,]/', '', $num($v['kg'] ?? '')), 0, 7),
+            'r' => mb_substr(preg_replace('/[^0-9]/', '', $num($v['r'] ?? '')), 0, 3),
             'ok' => !empty($v['ok']),
         ];
         // Opcionales (fase 2A): repeticiones en reserva, día en que se marcó e identificador del ejercicio

@@ -47,4 +47,20 @@ return [
     'ia_solo_pro' => true,
     // Máximo de rutinas con IA por usuario y día
     'ia_max_por_dia' => 10,
+
+    // Control de consumo de la IA (se aplica en el servidor). `php bin/ia.php apagar` la corta al momento.
+    'ia_activa'              => true,
+    'ia_limite_dia'          => 30,        // consultas por persona y día (rutinas y chat)
+    'ia_limite_mes'          => 300,       // consultas por persona y mes
+    'ia_tokens_mes'          => 600000,    // tokens por persona y mes
+    'ia_global_dia'          => 1000,      // consultas de toda la web por día
+    'ia_global_tokens_mes'   => 20000000,  // tokens de toda la web por mes: es tu tope de gasto
+    'ia_concurrentes'        => 1,         // consultas a la vez por persona
+    'ia_concurrentes_global' => 5,         // a la vez en toda la web (cada una ocupa un proceso PHP)
+    'ia_timeout'             => 90,        // segundos de espera al proveedor
+    'ia_fallbacks'           => true,      // si el modelo rechaza por seguridad, la API reintenta en otro
+
+    // Historial de entrenamientos por cuenta
+    'entrenos_max'    => 50000,
+    'entrenos_pagina' => 1000,
 ];

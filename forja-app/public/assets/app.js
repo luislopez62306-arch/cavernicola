@@ -617,18 +617,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   }
   // ---------- dos dispositivos ----------
   // Lo que la cuenta tiene tras combinar se refleja aquí (salvo lo que aún no se ha enviado)
+  // La misma limpieza que hace el servidor: distingue «lo recortó» de «otro dispositivo lo cambió»
+  function comoServidor(v){ const n = (x, re, largo) => { const t = String(x == null ? '' : x); return /^\s*-/.test(t) ? '' : t.replace(re, '').slice(0, largo); };
+    return Object.assign({}, v, { kg: n(v.kg, /[^0-9.,]/g, 7), r: n(v.r, /[^0-9]/g, 3), rir: /^(10|\d)$/.test(v.rir || '') ? v.rir : undefined, ok: !!v.ok }); }
+  const mismaSerie = (a, b) => ['kg','r','rir','ok','f','ej'].every(c => (a[c] || '') === (b[c] || ''));
   function adoptar(w, actual, enviado){
+    const propias = {};
     const viejas = new Set(), nuevas = new Set(), clave = (k, v) => v && v.ok && v.f && v.ej ? v.ej+'|'+v.f+'|'+k.split('|')[0] : null;
     let cambio = false;
     for (const k in actual) {
       if (pend.w[w] && k in pend.w[w]) continue;
+      // Solo lo limpió el servidor: en pantalla sigue lo que escribió la persona
+      if (enviado && k in enviado && mismaSerie(comoServidor(enviado[k]), actual[k])) { propias[k] = enviado[k]; const c = clave(k, enviado[k]); if (c) nuevas.add(c); continue; }
       const aqui = wk(w)[k], c = clave(k, actual[k]); if (c) nuevas.add(c);
       if (enviado && k in enviado) { const q = clave(k, enviado[k]); if (q) viejas.add(q); }
       if (igual(aqui, actual[k])) continue;
       const q = clave(k, aqui); if (q) viejas.add(q);
       wk(w)[k] = copy(actual[k]); cambio = true;
     }
-    synced.prog['w'+w] = copy(actual);
+    synced.prog['w'+w] = Object.assign(copy(actual), copy(propias));
     repasarHist(viejas, nuevas);
     if (cambio) renderAll();
   }

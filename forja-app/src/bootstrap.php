@@ -124,5 +124,6 @@ function ia_available(?array $u = null): bool {
     if (!cfg('anthropic_api_key') || !is_file(__DIR__ . '/../vendor/autoload.php')) return false;
     if ($u && cfg('ia_solo_pro', true) && !is_pro($u)) return false;   // Pro salvo que se abra a propósito
     if ($u && !correo_confirmado($u)) return false;
-    return true;
+    require_once __DIR__ . '/ia_consumo.php';
+    return !ia_apagada();
 }

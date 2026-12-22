@@ -3,6 +3,7 @@
     "description": "App de rutinas de hipertrofia",
     "require": {
         "php": ">=8.1",
-        "anthropic-ai/sdk": "^1.0"
+        "anthropic-ai/sdk": "^1.0",
+        "guzzlehttp/guzzle": "^7"
     }
 }
