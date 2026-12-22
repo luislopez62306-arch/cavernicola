@@ -13,10 +13,21 @@ $out = [
     'progreso' => $dec($q('SELECT semana, datos, actualizado FROM progreso WHERE usuario_id = ? ORDER BY semana')),
     'copias_anteriores' => $dec($q('SELECT gen, motivo, datos, creado FROM progreso_historial WHERE usuario_id = ? ORDER BY id')),
     'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
-    'historial_ejercicios' => $dec($q('SELECT clave, datos, actualizado FROM entrenos WHERE usuario_id = ? ORDER BY clave')),
+    'historial_ejercicios' => ($marca = 'historial-' . bin2hex(random_bytes(12))),   // se escribe aparte, por tandas
     'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),
 ];
 header('Content-Type: application/json; charset=utf-8');
 header('Content-Disposition: attachment; filename="forja-mis-datos-' . date('Y-m-d') . '.json"');
 header('Cache-Control: no-store');
-echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+// El historial puede ser largo: se escribe por tandas para no cargarlo entero en memoria
+$fmt = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+[$antes, $despues] = explode('"' . $marca . '"', (string)json_encode($out, $fmt | JSON_PRETTY_PRINT), 2);
+echo $antes, '[';
+$s = db()->prepare('SELECT clave, datos, actualizado FROM entrenos WHERE usuario_id = ? AND clave > ? ORDER BY clave LIMIT 1000');
+for ($desde = '', $coma = ''; ; ) {
+    $s->execute([$u['id'], $desde]); $filas = $s->fetchAll();
+    foreach ($dec($filas) as $f) { echo $coma, "\n        ", json_encode($f, $fmt); $coma = ','; }
+    if (count($filas) < 1000) break;
+    $desde = $filas[999]['clave'];
+}
+echo "\n    ]", $despues;

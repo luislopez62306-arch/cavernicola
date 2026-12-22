@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // Generador de rutinas por reglas del método de hipertrofia.
+require_once __DIR__ . '/texto_seguro.php';
 // Cada ejercicio: [nombre, músculo, tipo (c=compuesto, a=accesorio, i=aislamiento), técnica, alternativa]
 const POOL = [
     'pecho' => [
@@ -168,7 +169,7 @@ function generar_rutina_reglas(array $p): array {
         $finisher = '';
         $pm = null;
         foreach ($musculos as $m) if (in_array($m, $prios, true)) { $pm = $m; break; }
-        if ($pm && $p['nivel'] !== 'principiante') {
+        if ($pm && $p['nivel'] !== 'principiante' && !in_array($pm, seguridad()['zonas_sin_finisher'][$p['les']] ?? [], true)) {
             $iso = array_values(array_filter(POOL[$pm], fn($x) => $x[2] === 'i'));
             $f = $iso ? end($iso) : POOL[$pm][0];
             $finisher = $f[0] . ' · FST-7: 7×10–15 con 30–45 s de descanso, sin llegar al fallo. Desde la semana 2.';
@@ -182,7 +183,7 @@ function generar_rutina_reglas(array $p): array {
     ];
     foreach ($dias as $d) foreach ($d['ejercicios'] as $e) if (str_starts_with($e['tecnica'], 'Estilo Charro')) { $notas[] = 'Los días de cuádriceps siguen el orden del Charro Lomelí: sentadilla profunda en pirámide, prensa, hack y extensiones.'; break 2; }
     if ($p['les'] !== 'ninguna') {
-        $notas[] = 'Por tu molestia en ' . LES_LABEL[$p['les']] . ' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional de la salud.';
+        $notas[] = 'Por tu molestia en ' . LES_LABEL[$p['les']] . ' cambié los ejercicios que la cargan. ' . REGLA_DOLOR;
     }
     return [
         'nombre' => 'Plan ' . $p['dias'] . ' días · prioridad ' . PRIO_LABEL[$p['prio']],

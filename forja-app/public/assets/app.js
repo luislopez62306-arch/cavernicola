@@ -11,6 +11,23 @@
   // Sueño, agujetas, cansancio y molestias: en la app con cuentas solo se guardan con autorización
   let RECUP = window.FORJA_RECUP !== false;
   // Reglas y cálculos: tools/motor.js (única fuente)
+  // Regla única sobre dolor: ningún texto puede invitar a entrenar tolerándolo (fuente: tools/seguridad.json).
+function crearSeguridad(CFG){
+  const REGLA = CFG.regla_dolor, PATRONES = CFG.patrones_tolerancia.map(p => new RegExp(p, 'iu'));
+  const inseguro = t => PATRONES.some(r => r.test(t));
+  /** Cambia cada frase que tolera dolor por la regla (una sola vez). El resto no se toca. */
+  function texto(t){
+    if (typeof t !== 'string' || !inseguro(t)) return t;
+    let puesta = false; const out = [];
+    for (const frase of t.split(/(?<=[.!?])\s+/u)) { if (!inseguro(frase)) out.push(frase); else if (!puesta) { out.push(REGLA); puesta = true; } }
+    return out.join(' ');
+  }
+  const todo = v => typeof v === 'string' ? texto(v) : Array.isArray(v) ? v.map(todo) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, todo(x)])) : v;
+  const sinFinisher = (les, musculo) => (CFG.zonas_sin_finisher[les] || []).includes(musculo);
+  return { REGLA, texto, todo, sinFinisher };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = crearSeguridad;
+  const SEGURIDAD = crearSeguridad({"regla_dolor":"Si un ejercicio molesta, detenlo y no entrenes con dolor; usa otra variante solo si no molesta nada y consulta con un profesional sanitario si continúa, es intenso o va a más.","zonas_sin_finisher":{"rodilla":["cuadriceps"],"hombro":["hombro","pecho"],"lumbar":["femoral"]},"patrones_tolerancia":["(dolor|molesti[a-z]*)[^.;!?]{0,60}(\\d{1,2})\\s*(/|sobre|de)\\s*(10|diez)","(\\d{1,2})\\s*(/|sobre|de)\\s*(10|diez)[^.;!?]{0,30}(dolor|molesti)","(dolor|molestia)s?\\s+(es\\s+|sea\\s+|muy\\s+)?(leve|ligero|ligera|tolerable|soportable|aceptable|manejable)","(?<!no )(?<!nunca )(aguanta|soporta|ignora|tolera|entrena[a-z]*\\s+(con|a pesar del?|a través del?|atravesando)|a pesar del?|a través del?|atravesando)\\s+((el|la|un|una|tu)\\s+)?(dolor|molestia)","no pain,?\\s*no gain","sin dolor no hay"]});
   // Motor de entrenamiento de FORJA: reglas y cálculos, sin DOM, sin red y sin reloj propio.
 // Es la única fuente de estas reglas (ver docs/fase-2a/MOTOR.md). tools/build.py lo inserta en la app
 // y las pruebas lo cargan en Node con el mismo catálogo (tools/ejercicios.json).
@@ -425,13 +442,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   }
   const conservar = over => Object.keys(over).filter(k => k === 'motor' || /^(rec|dolor)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
 
-  function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? CUSTOM.dias : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
+  function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? SEGURIDAD.todo(CUSTOM.dias) : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
   // ---------- guardado en el servidor (solo app PHP; build.py lo inserta en app.js) ----------
   // Se envían SOLO los cambios. Lo pendiente se guarda en el dispositivo y se reintenta hasta que llega.
   const UID = window.FORJA_UID || 'x', PKEY = 'rir-pend-' + UID;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null });
+  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {} });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
   let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0, salido = false;
@@ -444,9 +461,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       b = el('button','btn','Reintentar ahora'); b.id = 'reintentar'; b.type = 'button'; b.style.minHeight = '36px';
       b.addEventListener('click', () => { fallos = 0; setSave('Guardando…', false); flush(); }); n.append(b);
     }
-    b.style.display = !!ok || txt === 'Guardando…' || !hayPendiente() ? 'none' : '';   // .btn anula [hidden]
+    b.style.display = !!ok || txt === 'Guardando…' || !porEnviar() ? 'none' : '';   // .btn anula [hidden]
   }
+  // Pendiente = lo que aún no está en la cuenta (se conserva). Por enviar = lo que se puede mandar ahora.
   function hayPendiente(){ return hayOtros() || Object.keys(pend.hist).length > 0; }
+  const enviables = () => Object.keys(pend.hist).filter(k => !pend.lleno[k]);
+  function porEnviar(){ return hayOtros() || enviables().length > 0; }
+  const sinSitio = () => Object.keys(pend.hist).filter(k => pend.lleno[k]);
   // Todo lo que depende de la generación del registro. El historial no: son sesiones hechas y valen siempre.
   function hayOtros(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
   function savePend(){ if (salido) return; try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
@@ -482,13 +503,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     marcar();
   }
   // Historial por ejercicio: cambios sueltos (null = quitar). Sobrevive a reinicios de cualquier dispositivo.
-  function persistHist(cambios){ for (const k in cambios) pend.hist[k] = copy(cambios[k]); marcar(); }
+  function persistHist(cambios){ for (const k in cambios) { pend.hist[k] = copy(cambios[k]); delete pend.lleno[k]; } marcar(); }
   function aplicarHist(){ for (const k in pend.hist) { if (pend.hist[k] === null) delete S.hist[k]; else S.hist[k] = copy(pend.hist[k]); } HC = null; }
   // Reemplazo completo (nuevo bloque, otra rutina, importar): el servidor guarda antes una copia de lo anterior.
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    pend = Object.assign(vacio(), { hist: pend.hist }); pend.gen = gen; pend.reset = { rid, salud: SALUD, recup: RECUP, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend = Object.assign(vacio(), { hist: pend.hist, lleno: pend.lleno }); pend.gen = gen; pend.reset = { rid, salud: SALUD, recup: RECUP, semanas: copy(S.prog), plan: copy(planActual()) };
     pend.bloque = blockNum();
     for (const sem in S.prog) for (const k in S.prog[sem]) { const w = +sem.slice(1); pend.nom[w+'|'+k] = nombreDe(w, k); }
     savePend(); setSave('Guardando…', false); programar(0);
@@ -502,8 +523,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   function descartar(motivo){
     const e = entradaDe(pend, motivo);
     if (e) guardarRec([e].concat(leerRec()).slice(0, 10));
-    pend = Object.assign(vacio(), { hist: pend.hist }); savePend(); setSave(motivo, false); avisoVivo = true; pintarRec();
-    if (hayPendiente()) programar(600);
+    pend = Object.assign(vacio(), { hist: pend.hist, lleno: pend.lleno }); savePend(); setSave(motivo, false); avisoVivo = true; pintarRec();
+    if (porEnviar()) programar(600);
   }
 
   // ---------- recuperar lo que no llegó a la cuenta ----------
@@ -589,6 +610,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       c.append(fila); box.append(c);
     });
   }
+  // Tope de la cuenta: se avisa antes de llegar, y lo que no cabe se queda aquí y se puede descargar
+  let cupo = null;   // {total, max}
+  function pintarCupo(){
+    let box = $('#histLleno');
+    if (!box) { box = el('section','wrap'); box.id = 'histLleno'; box.setAttribute('aria-label','Espacio del historial'); box.setAttribute('role','status'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    const fuera = sinSitio(), cerca = cupo && cupo.total >= cupo.max * 0.9;
+    box.hidden = !fuera.length && !cerca; box.replaceChildren(); if (box.hidden) return;
+    const c = el('div','panel'); c.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:12px';
+    if (fuera.length) {
+      c.append(el('b',null,'Tu historial llegó al límite de la cuenta'),
+        el('p','tnote', fuera.length + (fuera.length === 1 ? ' sesión está guardada' : ' sesiones están guardadas') + ' solo en este dispositivo. No se ha borrado nada: descárgalas o quita registros antiguos en Progreso.'));
+      const b = el('button','btn','Descargar esas sesiones'); b.type = 'button'; b.style.alignSelf = 'flex-start';
+      b.addEventListener('click', () => {
+        const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ sesiones: fuera.map(k => Object.assign({ clave: k }, pend.hist[k])) }, null, 2)], { type: 'application/json' }));
+        a.download = 'rir-sesiones-sin-guardar.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      });
+      c.append(b);
+    } else c.append(el('b',null,'Tu historial está casi lleno'), el('p','tnote', cupo.total + ' de ' + cupo.max + ' sesiones. Descarga tus datos desde Cuenta y quita registros antiguos si quieres seguir guardando.'));
+    box.append(c);
+  }
+  // Tandas pequeñas en número y en peso: el servidor rechaza envíos grandes, no los recorta
+  function tanda(claves){
+    const sent = {}; let peso = 0;
+    for (const k of claves.slice(0, 200)) { peso += JSON.stringify(pend.hist[k]).length + k.length + 8; if (peso > 90000 && Object.keys(sent).length) break; sent[k] = copy(pend.hist[k]); }
+    return sent;
+  }
   async function enviar(body){
     const r = await post(body);
     if (r.ok) return r.json();
@@ -597,15 +644,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   async function flush(){
     if (busy) { again = true; return; }
     if (!loaded) { load(); return; }
-    if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); return; }
+    if (!porEnviar()) { if (!avisoVivo) estadoFinal(); return; }
     busy = true; clearTimeout(timer);
     try {
-      while (Object.keys(pend.hist).length) {
-        const claves = Object.keys(pend.hist).slice(0, 200), sent = {}; claves.forEach(k => { sent[k] = copy(pend.hist[k]); });
-        try { await enviar({ hist: sent }); }
-        catch(e) { if (e.status !== 413 && e.status !== 422) throw e; }   // formato rechazado: no se reintenta sin fin
-        claves.forEach(k => { if (igual(pend.hist[k], sent[k])) delete pend.hist[k]; });
-        savePend();
+      for (let claves = enviables(); claves.length; claves = enviables()) {
+        const sent = tanda(claves); let res = null, rechazo = false;
+        try { res = await enviar({ hist: sent }); }
+        catch(e) { if (e.status !== 413 && e.status !== 422) throw e; rechazo = true; }   // formato rechazado: se conserva aquí, sin reintentar sin fin
+        const fuera = new Set(rechazo ? Object.keys(sent) : res.rechazadas || []);
+        for (const k in sent) if (igual(pend.hist[k], sent[k])) { if (fuera.has(k)) pend.lleno[k] = 1; else delete pend.hist[k]; }
+        if (res && res.hist_max) cupo = { total: res.hist_total, max: res.hist_max };
+        savePend(); pintarCupo();
       }
       if (pend.reset) {
         const sent = copy(pend.reset);
@@ -642,7 +691,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
         savePend();
       }
       fallos = 0;
-      if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); } else again = true;
+      if (!porEnviar()) { if (!avisoVivo) estadoFinal(); } else again = true;
     } catch(e) {
       if (e.status === 409) { descartar('Tu registro se reinició en otro dispositivo. Cargando la versión actual…'); loaded = false; busy = false; await load(); return; }
       else if (e.status === 401) setSave('Tu sesión venció. Vuelve a entrar: lo anotado queda en este dispositivo y se enviará.', false);
@@ -651,6 +700,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       else { fallos++; setSave('Sin conexión: guardado en este dispositivo, se enviará solo.', false); programar(Math.min(60000, 2000 * 2 ** Math.min(fallos, 5))); }
     } finally { busy = false; if (again) { again = false; programar(300); } }
   }
+  function estadoFinal(){ const n = sinSitio().length; setSave(n ? 'Historial en el límite: ' + n + ' sin guardar en tu cuenta (siguen en este dispositivo).' : 'Guardado en tu cuenta', !n); pintarCupo(); }
   // Un reinicio ya aplicado en el servidor: lo que cambió después se envía como cambios normales
   function restoAPatches(r){
     for (const sem in r.semanas) { const n = +sem.slice(1), base = synced.prog[sem] || {}; for (const k in r.semanas[sem]) if (!igual(r.semanas[sem][k], base[k])) (pend.w[n] = pend.w[n] || {})[k] = copy(r.semanas[sem][k]); }
@@ -705,14 +755,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
-      S.hist = d.hist && !Array.isArray(d.hist) ? d.hist : {}; aplicarHist();
+      S.hist = d.hist && !Array.isArray(d.hist) ? d.hist : {};
+      for (let mas = d.hist_mas; mas; ) {   // historial largo: se junta entero antes de calcular nada
+        const r2 = await fetch('api/progreso.php?hist_desde=' + encodeURIComponent(mas), { headers:{'Accept':'application/json'}, cache: 'no-store' });
+        if (!r2.ok) throw new Error(r2.status);
+        const p = await r2.json(); Object.assign(S.hist, p.hist); mas = p.hist_mas;
+      }
+      if (d.hist_max) cupo = { total: d.hist_total, max: d.hist_max };
+      pend.lleno = {};   // se vuelve a intentar lo que no cupo: puede que ya haya sitio
+      aplicarHist();
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
       if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }
       if (S.day > PLAN.length) S.day = 1;
       loaded = true; fallos = 0;
       if (hayOtros() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
       else { if (hayPendiente()) { pend.gen = gen; aplicarPendiente(); } setSave('Guardado en tu cuenta', true); }
-      renderAll(); pintarRec();
+      renderAll(); pintarRec(); pintarCupo();
       if (hayPendiente()) programar(0);
     } catch(e) {
       fallos++; setSave('Sin conexión: lo que anotes se guarda en este dispositivo y se enviará solo.', false);
@@ -735,7 +793,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {
       if (!loaded) return;
-      if (Object.keys(pend.hist).length) post({ hist: pend.hist }, { keepalive: true }).catch(() => {});
+      const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h }, { keepalive: true }).catch(() => {});
       if (pend.reset) return;
       for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
     });
@@ -1568,7 +1626,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       const pm = order.find(m => prios.includes(m));
       let finisher = '';
       if (meta==='bajar') finisher = /pierna/i.test(nombre) ? 'Cierra con 10 min de bici suave para soltar las piernas.' : 'Cardio de cierre: 15–20 min de caminadora inclinada (6–7 km/h, 8–10 %) o 8 rondas de 30 s fuerte y 60 s suave.';
-      else if (pm && opts.nivel !== 'principiante') { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso, sin llegar al fallo. Desde la semana 2.'; }
+      else if (pm && opts.nivel !== 'principiante' && !SEGURIDAD.sinFinisher(opts.les, pm)) { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso, sin llegar al fallo. Desde la semana 2.'; }
       return { nombre, ejercicios: main, finisher, prioridad: !!pm };
     });
     const notas = [
@@ -1578,7 +1636,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     ];
     if (days.some(d => d.ejercicios.some(e => /Estilo Charro/.test(e.tecnica)))) notas.push('Los días de cuádriceps siguen el orden del Charro Lomelí: sentadilla profunda en pirámide, prensa, hack y extensiones.');
     if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): reciben 2 series más por semana, marcadas como «Mejora».');
-    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':opts.les==='rodilla'?'la rodilla':'el hombro')+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
+    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':opts.les==='rodilla'?'la rodilla':'el hombro')+' cambié los ejercicios que la cargan. '+SEGURIDAD.REGLA);
     const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
     return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, nivel: opts.nivel, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas, salud: opts.les !== 'ninguna' || undefined };
   }
@@ -1714,7 +1772,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     [p.nivel === 'principiante' ? 'Aprende la técnica: elige pesos con los que te sobren 2–3 repeticiones y graba de lado tu serie más pesada.' : 'Encuentra tus pesos de trabajo: deja 2–3 repeticiones en reserva y anota kilos y repeticiones de cada serie.',
      'Entrena los '+p.dias+' días en orden. Si fallas uno, sigue con el siguiente; no acumules dos sesiones el mismo día.',
      p.meta === 'bajar' ? 'Ajusta la dieta: calcula tu déficit en Herramientas y pésate 3–4 mañanas por semana.' : 'Calcula tus calorías y tu proteína en Herramientas y pésate una vez por semana en ayunas.',
-     p.les !== 'ninguna' ? 'Vigila tu molestia: si pasa de 3 sobre 10, usa la alternativa del ejercicio desde "Ajustar".' : 'La semana 2 la app te sugerirá el peso de cada serie a partir de lo que anotes.'].forEach(x => ol.append(el('li',null,x)));
+     p.les !== 'ninguna' ? SEGURIDAD.REGLA : 'La semana 2 la app te sugerirá el peso de cada serie a partir de lo que anotes.'].forEach(x => ol.append(el('li',null,x)));
     st.append(ol); box.append(st);
     const nav = el('div','qnav');
     const redo = el('button','btn','Repetir cuestionario'); redo.type='button'; redo.addEventListener('click', () => { Z.step = 0; Z.ans = {}; renderQuiz(); });

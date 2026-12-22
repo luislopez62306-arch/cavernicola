@@ -19,6 +19,12 @@ plan = open(os.path.join(T, 'plan-data.json'), encoding='utf-8').read().strip()
 # El motor de entrenamiento (tools/motor.js + catálogo) se inserta en la plantilla
 motor = open(os.path.join(T, 'motor.js'), encoding='utf-8').read().rstrip('\n')
 catalogo = json.dumps(json.load(open(os.path.join(T, 'ejercicios.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
+# Regla de seguridad sobre dolor: una sola fuente para el navegador y para PHP
+seg = json.load(open(os.path.join(T, 'seguridad.json'), encoding='utf-8'))
+segjs = open(os.path.join(T, 'seguridad.js'), encoding='utf-8').read().rstrip('\n')
+assert tpl.count('/*__SEGURIDAD__*/') == 1 and '</' not in segjs + json.dumps(seg)
+tpl = tpl.replace('/*__SEGURIDAD__*/', segjs + '\n  const SEGURIDAD = crearSeguridad(' + json.dumps(seg, ensure_ascii=False, separators=(',', ':')) + ');')
+open(os.path.join(ROOT, 'forja-app', 'data', 'seguridad.json'), 'w', encoding='utf-8').write(json.dumps(seg, ensure_ascii=False, indent=1) + '\n')
 assert tpl.count('/*__MOTOR__*/') == 1 and '</' not in motor + catalogo
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1

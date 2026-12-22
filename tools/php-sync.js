@@ -3,7 +3,7 @@
   const UID = window.FORJA_UID || 'x', PKEY = 'rir-pend-' + UID;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null });
+  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {} });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
   let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0, salido = false;
@@ -16,9 +16,13 @@
       b = el('button','btn','Reintentar ahora'); b.id = 'reintentar'; b.type = 'button'; b.style.minHeight = '36px';
       b.addEventListener('click', () => { fallos = 0; setSave('Guardando…', false); flush(); }); n.append(b);
     }
-    b.style.display = !!ok || txt === 'Guardando…' || !hayPendiente() ? 'none' : '';   // .btn anula [hidden]
+    b.style.display = !!ok || txt === 'Guardando…' || !porEnviar() ? 'none' : '';   // .btn anula [hidden]
   }
+  // Pendiente = lo que aún no está en la cuenta (se conserva). Por enviar = lo que se puede mandar ahora.
   function hayPendiente(){ return hayOtros() || Object.keys(pend.hist).length > 0; }
+  const enviables = () => Object.keys(pend.hist).filter(k => !pend.lleno[k]);
+  function porEnviar(){ return hayOtros() || enviables().length > 0; }
+  const sinSitio = () => Object.keys(pend.hist).filter(k => pend.lleno[k]);
   // Todo lo que depende de la generación del registro. El historial no: son sesiones hechas y valen siempre.
   function hayOtros(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
   function savePend(){ if (salido) return; try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
@@ -54,13 +58,13 @@
     marcar();
   }
   // Historial por ejercicio: cambios sueltos (null = quitar). Sobrevive a reinicios de cualquier dispositivo.
-  function persistHist(cambios){ for (const k in cambios) pend.hist[k] = copy(cambios[k]); marcar(); }
+  function persistHist(cambios){ for (const k in cambios) { pend.hist[k] = copy(cambios[k]); delete pend.lleno[k]; } marcar(); }
   function aplicarHist(){ for (const k in pend.hist) { if (pend.hist[k] === null) delete S.hist[k]; else S.hist[k] = copy(pend.hist[k]); } HC = null; }
   // Reemplazo completo (nuevo bloque, otra rutina, importar): el servidor guarda antes una copia de lo anterior.
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    pend = Object.assign(vacio(), { hist: pend.hist }); pend.gen = gen; pend.reset = { rid, salud: SALUD, recup: RECUP, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend = Object.assign(vacio(), { hist: pend.hist, lleno: pend.lleno }); pend.gen = gen; pend.reset = { rid, salud: SALUD, recup: RECUP, semanas: copy(S.prog), plan: copy(planActual()) };
     pend.bloque = blockNum();
     for (const sem in S.prog) for (const k in S.prog[sem]) { const w = +sem.slice(1); pend.nom[w+'|'+k] = nombreDe(w, k); }
     savePend(); setSave('Guardando…', false); programar(0);
@@ -74,8 +78,8 @@
   function descartar(motivo){
     const e = entradaDe(pend, motivo);
     if (e) guardarRec([e].concat(leerRec()).slice(0, 10));
-    pend = Object.assign(vacio(), { hist: pend.hist }); savePend(); setSave(motivo, false); avisoVivo = true; pintarRec();
-    if (hayPendiente()) programar(600);
+    pend = Object.assign(vacio(), { hist: pend.hist, lleno: pend.lleno }); savePend(); setSave(motivo, false); avisoVivo = true; pintarRec();
+    if (porEnviar()) programar(600);
   }
 
   // ---------- recuperar lo que no llegó a la cuenta ----------
@@ -161,6 +165,32 @@
       c.append(fila); box.append(c);
     });
   }
+  // Tope de la cuenta: se avisa antes de llegar, y lo que no cabe se queda aquí y se puede descargar
+  let cupo = null;   // {total, max}
+  function pintarCupo(){
+    let box = $('#histLleno');
+    if (!box) { box = el('section','wrap'); box.id = 'histLleno'; box.setAttribute('aria-label','Espacio del historial'); box.setAttribute('role','status'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    const fuera = sinSitio(), cerca = cupo && cupo.total >= cupo.max * 0.9;
+    box.hidden = !fuera.length && !cerca; box.replaceChildren(); if (box.hidden) return;
+    const c = el('div','panel'); c.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:12px';
+    if (fuera.length) {
+      c.append(el('b',null,'Tu historial llegó al límite de la cuenta'),
+        el('p','tnote', fuera.length + (fuera.length === 1 ? ' sesión está guardada' : ' sesiones están guardadas') + ' solo en este dispositivo. No se ha borrado nada: descárgalas o quita registros antiguos en Progreso.'));
+      const b = el('button','btn','Descargar esas sesiones'); b.type = 'button'; b.style.alignSelf = 'flex-start';
+      b.addEventListener('click', () => {
+        const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ sesiones: fuera.map(k => Object.assign({ clave: k }, pend.hist[k])) }, null, 2)], { type: 'application/json' }));
+        a.download = 'rir-sesiones-sin-guardar.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      });
+      c.append(b);
+    } else c.append(el('b',null,'Tu historial está casi lleno'), el('p','tnote', cupo.total + ' de ' + cupo.max + ' sesiones. Descarga tus datos desde Cuenta y quita registros antiguos si quieres seguir guardando.'));
+    box.append(c);
+  }
+  // Tandas pequeñas en número y en peso: el servidor rechaza envíos grandes, no los recorta
+  function tanda(claves){
+    const sent = {}; let peso = 0;
+    for (const k of claves.slice(0, 200)) { peso += JSON.stringify(pend.hist[k]).length + k.length + 8; if (peso > 90000 && Object.keys(sent).length) break; sent[k] = copy(pend.hist[k]); }
+    return sent;
+  }
   async function enviar(body){
     const r = await post(body);
     if (r.ok) return r.json();
@@ -169,15 +199,17 @@
   async function flush(){
     if (busy) { again = true; return; }
     if (!loaded) { load(); return; }
-    if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); return; }
+    if (!porEnviar()) { if (!avisoVivo) estadoFinal(); return; }
     busy = true; clearTimeout(timer);
     try {
-      while (Object.keys(pend.hist).length) {
-        const claves = Object.keys(pend.hist).slice(0, 200), sent = {}; claves.forEach(k => { sent[k] = copy(pend.hist[k]); });
-        try { await enviar({ hist: sent }); }
-        catch(e) { if (e.status !== 413 && e.status !== 422) throw e; }   // formato rechazado: no se reintenta sin fin
-        claves.forEach(k => { if (igual(pend.hist[k], sent[k])) delete pend.hist[k]; });
-        savePend();
+      for (let claves = enviables(); claves.length; claves = enviables()) {
+        const sent = tanda(claves); let res = null, rechazo = false;
+        try { res = await enviar({ hist: sent }); }
+        catch(e) { if (e.status !== 413 && e.status !== 422) throw e; rechazo = true; }   // formato rechazado: se conserva aquí, sin reintentar sin fin
+        const fuera = new Set(rechazo ? Object.keys(sent) : res.rechazadas || []);
+        for (const k in sent) if (igual(pend.hist[k], sent[k])) { if (fuera.has(k)) pend.lleno[k] = 1; else delete pend.hist[k]; }
+        if (res && res.hist_max) cupo = { total: res.hist_total, max: res.hist_max };
+        savePend(); pintarCupo();
       }
       if (pend.reset) {
         const sent = copy(pend.reset);
@@ -214,7 +246,7 @@
         savePend();
       }
       fallos = 0;
-      if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); } else again = true;
+      if (!porEnviar()) { if (!avisoVivo) estadoFinal(); } else again = true;
     } catch(e) {
       if (e.status === 409) { descartar('Tu registro se reinició en otro dispositivo. Cargando la versión actual…'); loaded = false; busy = false; await load(); return; }
       else if (e.status === 401) setSave('Tu sesión venció. Vuelve a entrar: lo anotado queda en este dispositivo y se enviará.', false);
@@ -223,6 +255,7 @@
       else { fallos++; setSave('Sin conexión: guardado en este dispositivo, se enviará solo.', false); programar(Math.min(60000, 2000 * 2 ** Math.min(fallos, 5))); }
     } finally { busy = false; if (again) { again = false; programar(300); } }
   }
+  function estadoFinal(){ const n = sinSitio().length; setSave(n ? 'Historial en el límite: ' + n + ' sin guardar en tu cuenta (siguen en este dispositivo).' : 'Guardado en tu cuenta', !n); pintarCupo(); }
   // Un reinicio ya aplicado en el servidor: lo que cambió después se envía como cambios normales
   function restoAPatches(r){
     for (const sem in r.semanas) { const n = +sem.slice(1), base = synced.prog[sem] || {}; for (const k in r.semanas[sem]) if (!igual(r.semanas[sem][k], base[k])) (pend.w[n] = pend.w[n] || {})[k] = copy(r.semanas[sem][k]); }
@@ -277,14 +310,22 @@
       RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
-      S.hist = d.hist && !Array.isArray(d.hist) ? d.hist : {}; aplicarHist();
+      S.hist = d.hist && !Array.isArray(d.hist) ? d.hist : {};
+      for (let mas = d.hist_mas; mas; ) {   // historial largo: se junta entero antes de calcular nada
+        const r2 = await fetch('api/progreso.php?hist_desde=' + encodeURIComponent(mas), { headers:{'Accept':'application/json'}, cache: 'no-store' });
+        if (!r2.ok) throw new Error(r2.status);
+        const p = await r2.json(); Object.assign(S.hist, p.hist); mas = p.hist_mas;
+      }
+      if (d.hist_max) cupo = { total: d.hist_total, max: d.hist_max };
+      pend.lleno = {};   // se vuelve a intentar lo que no cupo: puede que ya haya sitio
+      aplicarHist();
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
       if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }
       if (S.day > PLAN.length) S.day = 1;
       loaded = true; fallos = 0;
       if (hayOtros() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
       else { if (hayPendiente()) { pend.gen = gen; aplicarPendiente(); } setSave('Guardado en tu cuenta', true); }
-      renderAll(); pintarRec();
+      renderAll(); pintarRec(); pintarCupo();
       if (hayPendiente()) programar(0);
     } catch(e) {
       fallos++; setSave('Sin conexión: lo que anotes se guarda en este dispositivo y se enviará solo.', false);
@@ -307,7 +348,7 @@
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {
       if (!loaded) return;
-      if (Object.keys(pend.hist).length) post({ hist: pend.hist }, { keepalive: true }).catch(() => {});
+      const h = tanda(enviables()); if (Object.keys(h).length) post({ hist: h }, { keepalive: true }).catch(() => {});
       if (pend.reset) return;
       for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
     });

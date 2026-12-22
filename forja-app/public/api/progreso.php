@@ -11,6 +11,10 @@ header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     session_write_close();
+    if (isset($_GET['hist_desde'])) {   // siguientes páginas del historial
+        [$hist, $mas] = leer_entrenos($uid, substr((string)$_GET['hist_desde'], 0, 80));
+        json_out(['hist' => $hist, 'hist_mas' => $mas]);
+    }
     $st = db()->prepare('SELECT semana, datos FROM progreso WHERE usuario_id = ?');
     $st->execute([$uid]);
     $out = new stdClass();
@@ -22,7 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $resp['recup'] = consentimiento_recup($uid);
     $resp['recup_borrada'] = marca_de($uid, 'recup_borrado');
     if (!$resp['recup'] && isset($out->w0->over)) quitar_recuperacion($out->w0);   // no se muestran sin permiso
-    $resp['hist'] = leer_entrenos($uid);
+    [$resp['hist'], $resp['hist_mas']] = leer_entrenos($uid);
+    $resp['hist_total'] = entrenos_total(db(), $uid); $resp['hist_max'] = entrenos_max();
     if (!$salud && isset($out->w0->custom)) {   // plan adoptado: se sirve sin la indicación de la molestia (lo guardado no cambia)
         $custom = json_decode((string)json_encode($out->w0->custom), true);
         if (plan_derivado_de_salud($custom)) $out->w0->custom = plan_sin_salud($custom);

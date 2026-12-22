@@ -122,8 +122,9 @@ function guardar_progreso(int $uid, array $in): array {
         // Historial: unión de registros, no depende de la generación
         if (array_key_exists('hist', $in)) {
             if (!is_array($in['hist'])) return [422, ['error' => 'Datos inválidos']];
-            guardar_entrenos($pdo, $uid, $in['hist']);
-            return [200, ['ok' => true, 'gen' => $gen]];
+            if (count($in['hist']) > ENTRENOS_POR_ENVIO) return [413, ['error' => 'Envía el historial en tandas más pequeñas.']];
+            $sinSitio = guardar_entrenos($pdo, $uid, $in['hist']);
+            return [200, ['ok' => true, 'gen' => $gen, 'hist_total' => entrenos_total($pdo, $uid), 'hist_max' => entrenos_max()] + ($sinSitio ? ['rechazadas' => $sinSitio] : [])];
         }
         // Reinicio repetido porque se perdió la respuesta: ya está aplicado
         $rid = is_string($in['rid'] ?? null) && preg_match('/^[a-z0-9]{8,40}$/', $in['rid']) ? $in['rid'] : '';

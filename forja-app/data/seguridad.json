@@ -1,0 +1,23 @@
+{
+ "regla_dolor": "Si un ejercicio molesta, detenlo y no entrenes con dolor; usa otra variante solo si no molesta nada y consulta con un profesional sanitario si continúa, es intenso o va a más.",
+ "zonas_sin_finisher": {
+  "rodilla": [
+   "cuadriceps"
+  ],
+  "hombro": [
+   "hombro",
+   "pecho"
+  ],
+  "lumbar": [
+   "femoral"
+  ]
+ },
+ "patrones_tolerancia": [
+  "(dolor|molesti[a-z]*)[^.;!?]{0,60}(\\d{1,2})\\s*(/|sobre|de)\\s*(10|diez)",
+  "(\\d{1,2})\\s*(/|sobre|de)\\s*(10|diez)[^.;!?]{0,30}(dolor|molesti)",
+  "(dolor|molestia)s?\\s+(es\\s+|sea\\s+|muy\\s+)?(leve|ligero|ligera|tolerable|soportable|aceptable|manejable)",
+  "(?<!no )(?<!nunca )(aguanta|soporta|ignora|tolera|entrena[a-z]*\\s+(con|a pesar del?|a través del?|atravesando)|a pesar del?|a través del?|atravesando)\\s+((el|la|un|una|tu)\\s+)?(dolor|molestia)",
+  "no pain,?\\s*no gain",
+  "sin dolor no hay"
+ ]
+}

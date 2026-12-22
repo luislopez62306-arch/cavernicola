@@ -1238,6 +1238,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   // Sueño, agujetas, cansancio y molestias: en la app con cuentas solo se guardan con autorización
   let RECUP = window.FORJA_RECUP !== false;
   // Reglas y cálculos: tools/motor.js (única fuente)
+  /*__SEGURIDAD__*/
   /*__MOTOR__*/
   const { MUS_KEYS, MUS_LABEL } = MOTOR, e1rm = MOTOR.e1rm, groupsOf = MOTOR.gruposDe;
   const hoyISO = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
@@ -1378,7 +1379,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   }
   const conservar = over => Object.keys(over).filter(k => k === 'motor' || /^(rec|dolor)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
 
-  function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? CUSTOM.dias : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
+  function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? SEGURIDAD.todo(CUSTOM.dias) : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
   function loadLocal(){ try { const v = JSON.parse(localStorage.getItem('forja-v1') || 'null'); if (v) { S.hist = v.hist || {}; S.prog = v.prog || {}; S.week = v.week || 1; S.day = v.day || 1; S.over = v.over || {}; S.body = Array.isArray(v.body) ? v.body : []; setPlan(v.custom); } } catch(e){} }
   function saveLocal(){ try { localStorage.setItem('forja-v1', JSON.stringify({prog:S.prog, week:S.week, day:S.day, over:S.over, custom:CUSTOM, body:S.body, hist:S.hist})); return true; } catch(e){ return false; } }
 
@@ -1409,16 +1410,34 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       catch(e) { setSave('No se pudo guardar tu rutina (' + ((e && e.code) || 'error') + '); queda en este navegador', false); }
     }, 600);
   }
-  let histTimer = null;
+  // El historial se reparte en varios documentos (historial, historial-1…), de la sesión más antigua a la más nueva
+  const POR_DOC = 600;
+  let histTimer = null, histPuesto = {}, histLeido = true;   // sin una lectura completa no se sobrescribe lo de la cuenta
   function persistHist(){
     const enNavegador = saveLocal();
     if (store.kind !== 'db') { guardadoLocal(enNavegador); return; }
     clearTimeout(histTimer);
     histTimer = setTimeout(async () => {
-      const o = {}; Object.keys(S.hist).sort((a, b) => String(S.hist[a].f || '').localeCompare(String(S.hist[b].f || ''))).slice(-600).forEach(k => { o[k] = S.hist[k]; });   // tope por documento
-      try { await store.db.doc(store.base + '/historial').set({ json: JSON.stringify(o), updatedAt: Date.now() }); }
+      if (!histLeido) { setSave('No se pudo leer todo tu historial: lo nuevo queda en este navegador. Recarga para reintentar.', false); return; }
+      const claves = Object.keys(S.hist).sort((a, b) => String(S.hist[a].f || '').localeCompare(String(S.hist[b].f || '')) || a.localeCompare(b)), trozos = [];
+      for (let i = 0; i === 0 || i < claves.length; i += POR_DOC) trozos.push(JSON.stringify(claves.slice(i, i + POR_DOC).reduce((o, k) => { o[k] = S.hist[k]; return o; }, {})));
+      try {
+        // primero los documentos adicionales y al final el que dice cuántos hay
+        for (let i = trozos.length - 1; i >= 0; i--) {
+          const doc = i ? 'historial-' + i : 'historial', dato = i ? { json: trozos[i] } : { json: trozos[0], n: trozos.length }, firma = JSON.stringify(dato);
+          if (histPuesto[doc] === firma) continue;
+          await store.db.doc(store.base + '/' + doc).set(Object.assign({ updatedAt: Date.now() }, dato)); histPuesto[doc] = firma;
+        }
+      }
       catch(e) { setSave('No se pudo guardar tu historial en tu cuenta; queda en este navegador', false); }
     }, 900);
+  }
+  async function leerHist(){
+    try {
+      const primero = await store.db.doc(store.base + '/historial').get(); if (!primero.exists) return;
+      Object.assign(S.hist, JSON.parse(primero.data().json));
+      for (let i = 1; i < (primero.data().n || 1); i++) Object.assign(S.hist, JSON.parse((await store.db.doc(store.base + '/historial-' + i).get()).data().json));
+    } catch(e) { histLeido = false; }
   }
   function setSave(txt, ok){ const n = $('#saveState'); n.classList.toggle('ok', !!ok); n.querySelector('span').textContent = txt; }
 
@@ -1438,7 +1457,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       snaps.forEach((s, i) => { if (s.exists) { const d = s.data(); let sets = null; if (d && typeof d.json === 'string') { try { sets = JSON.parse(d.json); } catch(e){} } else if (d && d.sets && Object.keys(d.sets).length) sets = JSON.parse(JSON.stringify(d.sets));
         if (sets) { S.prog['w'+(i+1)] = sets; any = true; } } });
       try { const ps = await db.doc(store.base + '/plan').get(); if (ps.exists) { const pd = ps.data(); if (pd && typeof pd.json === 'string') { const o = JSON.parse(pd.json); S.body = Array.isArray(o.body) ? o.body : []; S.over = o.over || {}; setPlan(o.custom); } } } catch(e){}
-      try { const hs = await db.doc(store.base + '/historial').get(); if (hs.exists) Object.assign(S.hist, JSON.parse(hs.data().json)); } catch(e){}
+      await leerHist();
       const st = await db.doc(store.base + '/estado').get();
       if (st.exists) { const d = st.data(); S.week = d.week || S.week; S.day = d.day || S.day; } if (S.day > PLAN.length) S.day = 1;
       if (!any && Object.keys(S.prog).length) { for (let w = 1; w <= 6; w++) if (S.prog['w'+w]) persist(w); }
@@ -2104,7 +2123,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       const pm = order.find(m => prios.includes(m));
       let finisher = '';
       if (meta==='bajar') finisher = /pierna/i.test(nombre) ? 'Cierra con 10 min de bici suave para soltar las piernas.' : 'Cardio de cierre: 15–20 min de caminadora inclinada (6–7 km/h, 8–10 %) o 8 rondas de 30 s fuerte y 60 s suave.';
-      else if (pm && opts.nivel !== 'principiante') { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso, sin llegar al fallo. Desde la semana 2.'; }
+      else if (pm && opts.nivel !== 'principiante' && !SEGURIDAD.sinFinisher(opts.les, pm)) { const iso = POOL[pm].filter(x => x[2]==='i'); const f = iso[iso.length-1] || POOL[pm][0]; finisher = f[0]+' · FST-7: 7×10–15 con 30–45 s de descanso, sin llegar al fallo. Desde la semana 2.'; }
       return { nombre, ejercicios: main, finisher, prioridad: !!pm };
     });
     const notas = [
@@ -2114,7 +2133,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     ];
     if (days.some(d => d.ejercicios.some(e => /Estilo Charro/.test(e.tecnica)))) notas.push('Los días de cuádriceps siguen el orden del Charro Lomelí: sentadilla profunda en pirámide, prensa, hack y extensiones.');
     if (weak.length) notas.push('Puntos a mejorar ('+weak.map(k => WEAK_LABEL[k]).join(', ').toLowerCase()+'): reciben 2 series más por semana, marcadas como «Mejora».');
-    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':opts.les==='rodilla'?'la rodilla':'el hombro')+' cambié los ejercicios que la cargan. Si el dolor pasa de 3/10, usa la alternativa; si es agudo o persistente, consulta a un profesional.');
+    if (opts.les !== 'ninguna') notas.push('Por tu molestia en '+(opts.les==='lumbar'?'la zona lumbar':opts.les==='rodilla'?'la rodilla':'el hombro')+' cambié los ejercicios que la cargan. '+SEGURIDAD.REGLA);
     const label = {pecho:'pecho',espalda:'espalda',hombro:'hombros',cuadriceps:'cuádriceps',femoral:'femoral y glúteo',brazos:'brazos'}[opts.prio];
     return { nombre: 'Plan '+opts.dias+' días · '+META[meta].label+' · prioridad '+label, nivel: opts.nivel, resumen: 'Objetivo: '+META[meta].label.toLowerCase()+'. Nivel '+opts.nivel+'. '+META[meta].t+' El músculo prioritario abre sus sesiones'+(meta!=='bajar'&&opts.nivel!=='principiante'?' y recibe un finisher FST-7':'')+'.', dias: days, notas, salud: opts.les !== 'ninguna' || undefined };
   }
@@ -2179,12 +2198,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const o = opts();
     const prompt = 'Eres un coach de culturismo de élite (estilo preparadores del Mr. Olympia). Diseña una rutina de hipertrofia en español.\n' +
       'Datos: '+o.dias+' días por semana; nivel '+o.nivel+'; objetivo: '+META[o.meta].label+' ('+META[o.meta].t+'); puntos a mejorar: '+(o.weak.length ? o.weak.map(k => WEAK_LABEL[k]).join(', ') : 'ninguno')+'; músculo prioritario: '+o.prio+'; lesión o molestia: '+o.les+'.\n' +
-      'Reglas: series efectivas por músculo y semana (principiante 8–12, intermedio 12–18, avanzado 16–22, prioritario hasta 24); frecuencia 2× por semana; el prioritario va primero en su sesión; reps compuestos 6–10, accesorios 8–15, aislamiento 12–20; RIR 1–3; tempo 3-1-1; FST-7 solo para intermedio o avanzado; si hay lesión, sustituye los ejercicios que cargan esa zona y dilo en notas; nunca recomiendes fármacos.\n' +
+      'Reglas: series efectivas por músculo y semana (principiante 8–12, intermedio 12–18, avanzado 16–22, prioritario hasta 24); frecuencia 2× por semana; el prioritario va primero en su sesión; reps compuestos 6–10, accesorios 8–15, aislamiento 12–20; RIR 1–3; tempo 3-1-1; FST-7 solo para intermedio o avanzado; si hay lesión, sustituye los ejercicios que cargan esa zona y dilo en notas; no diagnostiques ni propongas umbrales de dolor o entrenar con molestia; nunca recomiendes fármacos.\n' +
       'Responde SOLO con JSON con esta forma: {"nombre":string,"resumen":string,"dias":[{"nombre":string,"ejercicios":[{"nombre":string,"musculo":string,"series":number,"reps":string,"rir":string,"tempo":string,"descanso":string,"tecnica":string,"alternativa":string}],"finisher":string}],"notas":[string]}. Entre 5 y 8 ejercicios por día; "tecnica" es una indicación concreta de ejecución en una frase; "finisher" vacío si no aplica.';
     try {
       ctrl = new AbortController();
       const r = await sampleFn.json(prompt, { signal: ctrl.signal, modelTier: 'default' });
       if (!r || !Array.isArray(r.dias)) throw { code:'bad_shape', message:'Respuesta incompleta' };
+      Object.assign(r, SEGURIDAD.todo(r));
       if (o.les !== 'ninguna') r.salud = 'ia';
       renderRoutine(r); st.textContent = 'Rutina generada por el coach IA.';
     } catch(e) {
@@ -2274,7 +2294,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     [p.nivel === 'principiante' ? 'Aprende la técnica: elige pesos con los que te sobren 2–3 repeticiones y graba de lado tu serie más pesada.' : 'Encuentra tus pesos de trabajo: deja 2–3 repeticiones en reserva y anota kilos y repeticiones de cada serie.',
      'Entrena los '+p.dias+' días en orden. Si fallas uno, sigue con el siguiente; no acumules dos sesiones el mismo día.',
      p.meta === 'bajar' ? 'Ajusta la dieta: calcula tu déficit en Herramientas y pésate 3–4 mañanas por semana.' : 'Calcula tus calorías y tu proteína en Herramientas y pésate una vez por semana en ayunas.',
-     p.les !== 'ninguna' ? 'Vigila tu molestia: si pasa de 3 sobre 10, usa la alternativa del ejercicio desde "Ajustar".' : 'La semana 2 la app te sugerirá el peso de cada serie a partir de lo que anotes.'].forEach(x => ol.append(el('li',null,x)));
+     p.les !== 'ninguna' ? SEGURIDAD.REGLA : 'La semana 2 la app te sugerirá el peso de cada serie a partir de lo que anotes.'].forEach(x => ol.append(el('li',null,x)));
     st.append(ol); box.append(st);
     const nav = el('div','qnav');
     const redo = el('button','btn','Repetir cuestionario'); redo.type='button'; redo.addEventListener('click', () => { Z.step = 0; Z.ans = {}; renderQuiz(); });

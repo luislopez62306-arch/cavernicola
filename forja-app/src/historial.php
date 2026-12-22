@@ -3,8 +3,11 @@ declare(strict_types=1);
 // Historial por ejercicio (tabla entrenos). Es una unión: se añade, se corrige o se quita un registro concreto;
 // un reinicio, un bloque nuevo o un cambio de rutina nunca lo borran.
 
-const ENTRENOS_MAX = 5000;          // por cuenta
-const ENTRENOS_POR_ENVIO = 500;
+const ENTRENOS_POR_ENVIO = 500;     // un envío mayor se rechaza entero: nunca se recorta
+// Tope por cuenta solo para proteger el disco (decenas de años de entrenamiento). Al llegar se avisa y no se pierde nada.
+function entrenos_max(): int { return max(1, (int)cfg('entrenos_max', 50000)); }
+function entrenos_pagina(): int { return max(1, min(2000, (int)cfg('entrenos_pagina', 1000))); }
+function entrenos_total(PDO $pdo, int $uid): int { $s = $pdo->prepare('SELECT COUNT(*) FROM entrenos WHERE usuario_id = ?'); $s->execute([$uid]); return (int)$s->fetchColumn(); }
 
 /** Un registro {ej, n, f, s:[[kg, reps, rir|null]], …} con la clave "ejercicio|fecha|día", o null si no es válido. */
 function entreno_limpio(string $clave, $e): ?array {
@@ -26,29 +29,38 @@ function entreno_limpio(string $clave, $e): ?array {
         'dl' => empty($e['dl']) ? 0 : 1, 'c' => empty($e['c']) ? 0 : 1, 's' => $series];
 }
 
-/** Aplica {clave: registro | null}. Con $soloNuevos no pisa lo que ya existe. Debe llamarse dentro de una transacción. */
-function guardar_entrenos(PDO $pdo, int $uid, array $mapa, bool $soloNuevos = false): void {
-    $n = $pdo->prepare('SELECT COUNT(*) FROM entrenos WHERE usuario_id = ?'); $n->execute([$uid]);
-    $total = (int)$n->fetchColumn();
+/**
+ * Aplica {clave: registro | null}. Con $soloNuevos no pisa lo que ya existe. Debe llamarse dentro de una transacción.
+ * Devuelve las claves que NO se guardaron por falta de sitio (quien envía debe conservarlas).
+ */
+function guardar_entrenos(PDO $pdo, int $uid, array $mapa, bool $soloNuevos = false, bool $conTope = true): array {
+    $total = entrenos_total($pdo, $uid); $max = entrenos_max(); $sinSitio = [];
     $hay = $pdo->prepare('SELECT 1 FROM entrenos WHERE usuario_id = ? AND clave = ?');
-    foreach (array_slice($mapa, 0, ENTRENOS_POR_ENVIO, true) as $clave => $e) {
+    // Primero las bajas: hacen sitio para lo nuevo del mismo envío
+    foreach ($mapa as $clave => $e) if ($e === null) { $d = $pdo->prepare('DELETE FROM entrenos WHERE usuario_id = ? AND clave = ?'); $d->execute([$uid, (string)$clave]); $total -= $d->rowCount(); }
+    foreach ($mapa as $clave => $e) {
         $clave = (string)$clave;
-        if ($e === null) { $pdo->prepare('DELETE FROM entrenos WHERE usuario_id = ? AND clave = ?')->execute([$uid, $clave]); continue; }
-        if (!($limpio = entreno_limpio($clave, $e))) continue;
+        if ($e === null || !($limpio = entreno_limpio($clave, $e))) continue;
         $json = json_encode($limpio, JSON_UNESCAPED_UNICODE);
         $hay->execute([$uid, $clave]); $existe = (bool)$hay->fetchColumn(); $hay->closeCursor();
         if ($existe) { if (!$soloNuevos) $pdo->prepare('UPDATE entrenos SET datos = ?, actualizado = ? WHERE usuario_id = ? AND clave = ?')->execute([$json, now(), $uid, $clave]); continue; }
-        if ($total >= ENTRENOS_MAX) continue;
+        if ($conTope && $total >= $max) { $sinSitio[] = $clave; continue; }
         $pdo->prepare('INSERT INTO entrenos (usuario_id, clave, datos, actualizado) VALUES (?, ?, ?, ?)')->execute([$uid, $clave, $json, now()]);
         $total++;
     }
+    return $sinSitio;
 }
 
-function leer_entrenos(int $uid): object {
-    $s = db()->prepare('SELECT clave, datos FROM entrenos WHERE usuario_id = ?'); $s->execute([$uid]);
+/** Una página del historial, ordenada por clave. Devuelve [registros, clave desde la que seguir | null]. */
+function leer_entrenos(int $uid, string $desde = ''): array {
+    $n = entrenos_pagina();
+    $s = db()->prepare('SELECT clave, datos FROM entrenos WHERE usuario_id = ? AND clave > ? ORDER BY clave LIMIT ' . ($n + 1));
+    $s->execute([$uid, $desde]);
+    $filas = $s->fetchAll(); $sigue = null;
+    if (count($filas) > $n) { array_pop($filas); $sigue = $filas[$n - 1]['clave']; }
     $out = new stdClass();
-    foreach ($s as $f) $out->{$f['clave']} = json_decode($f['datos']);
-    return $out;
+    foreach ($filas as $f) $out->{$f['clave']} = json_decode($f['datos']);
+    return [$out, $sigue];
 }
 
 /** Red de seguridad antes de un reinicio: anota lo registrado (con fecha) que ningún dispositivo archivó todavía. */
@@ -66,5 +78,5 @@ function archivar_registro(PDO $pdo, int $uid): void {
             $mapa[$c]['s'][] = [(float)$kg, (int)($v['r'] ?? 0), $rir];
         }
     }
-    guardar_entrenos($pdo, $uid, $mapa, true);
+    guardar_entrenos($pdo, $uid, $mapa, true, false);   // copia de lo propio: nunca se descarta por el tope
 }

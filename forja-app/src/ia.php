@@ -26,6 +26,8 @@ function rutina_schema(): array {
     ];
 }
 
+require_once __DIR__ . '/texto_seguro.php';
+
 const IA_SYSTEM = <<<TXT
 Eres un coach de culturismo de élite, con el estilo de los preparadores del Mr. Olympia. Diseñas rutinas de hipertrofia en español.
 Reglas del método:
@@ -34,10 +36,10 @@ Reglas del método:
 - Reps: compuestos 6–10, accesorios 8–15, aislamiento 12–20. RIR 1–3; último aislamiento RIR 0.
 - Tempo 3-1-1 por defecto. Descansos: compuestos 2–3 min, accesorios 90 s, aislamiento 45–60 s.
 - FST-7 (7×10–15, 30–45 s) solo para intermedio o avanzado, como finisher del músculo prioritario.
-- Si hay lesión o molestia, sustituye los ejercicios que cargan esa zona y explícalo en las notas, con la regla: si el dolor pasa de 3/10, usar la alternativa.
+- Si hay lesión o molestia, sustituye los ejercicios que cargan esa zona y explícalo en las notas. No diagnostiques y no propongas umbrales de dolor ni seguir entrenando con molestia.
 - Nunca recomiendes esteroides, SARMs, diuréticos ni fármacos.
 Cada día lleva entre 5 y 8 ejercicios. "tecnica" es una indicación concreta de ejecución en una frase. "finisher" va vacío si no aplica.
-TXT;
+TXT . "\n- Regla fija sobre dolor: " . REGLA_DOLOR;
 
 /** Devuelve la rutina como array, o null si la IA no pudo responder. */
 function generar_rutina_ia(array $p): ?array {
@@ -69,7 +71,7 @@ function generar_rutina_ia(array $p): ?array {
     foreach ($message->content as $block) {
         if ($block->type === 'text') {
             $data = json_decode($block->text, true);
-            return is_array($data) && isset($data['dias']) ? $data : null;
+            return is_array($data) && isset($data['dias']) ? rutina_segura($data) : null;
         }
     }
     return null;

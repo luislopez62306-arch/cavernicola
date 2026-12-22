@@ -43,7 +43,7 @@ Necesitas: nivel y años entrenando, días por semana y minutos por sesión, obj
 **Lesión o dolor:**
 - Sustituye los ejercicios que cargan la zona; por ejemplo, para la rodilla usa prensa con rango limitado en lugar de sentadilla profunda o zancadas.
 - Di explícitamente qué cambiaste.
-- Indica la regla de dolor: si pasa de 3/10, cambia a la alternativa.
+- Indica la regla de dolor: si un ejercicio molesta, se detiene; no se entrena con dolor. Otra variante solo si no molesta nada, y profesional sanitario si continúa, es intenso o va a más.
 
 ## 3. Contrato de salida (REQUERIDO)
 

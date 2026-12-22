@@ -65,6 +65,8 @@ function page_end(): void {
 
 /** Pinta una rutina (de reglas o IA). Todo el texto pasa por e(). */
 function render_rutina(array $r): void {
+    require_once __DIR__ . '/texto_seguro.php';
+    $r = rutina_segura($r);   // también limpia rutinas guardadas con reglas antiguas
     ?>
     <div class="panel gen-meta">
       <div class="eyebrow">Rutina</div>
