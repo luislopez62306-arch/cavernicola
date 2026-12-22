@@ -12,6 +12,7 @@ function cfg(string $k, $default = null) { global $CONFIG; return $CONFIG[$k] ??
 
 require __DIR__ . '/log.php';
 require __DIR__ . '/seguridad.php';
+require __DIR__ . '/alertas.php';
 instalar_manejador_errores();
 cabeceras_seguridad();
 iniciar_sesion();

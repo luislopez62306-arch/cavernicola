@@ -15,7 +15,8 @@ PORT="${PORT:-8140}"; STRIPE_PORT="${STRIPE_PORT:-8142}"
 if [ -n "$MYSQL_DSN" ]; then DSN="$MYSQL_DSN"; DBU="${MYSQL_USER:-}"; DBP="${MYSQL_PASS:-}"; else python3 "$ROOT/tests/make_sqlite.py" "$TMPD/t.db" "$APP/schema.sql"; DSN="sqlite:$TMPD/t.db"; DBU=""; DBP=""; fi
 cat > "$APP/config.php" <<PHP
 <?php return ['db_dsn'=>'$DSN','db_user'=>'$DBU','db_pass'=>'$DBP','app_url'=>'http://127.0.0.1:$PORT','mail_from'=>'t@ejemplo.test','free_monthly_routines'=>3,
-'stripe_secret'=>'sk_test_ficticia','stripe_price'=>'price_ficticio','stripe_webhook_secret'=>'whsec_prueba','stripe_api_base'=>'http://127.0.0.1:$STRIPE_PORT/v1/','anthropic_api_key'=>'clave-ficticia'];
+'stripe_secret'=>'sk_test_ficticia','stripe_price'=>'price_ficticio','stripe_webhook_secret'=>'whsec_prueba','stripe_api_base'=>'http://127.0.0.1:$STRIPE_PORT/v1/','anthropic_api_key'=>'clave-ficticia',
+'backup_key_file'=>'$TMPD/claves/backup.key'];
 PHP
 (cd "$APP/public" && PHP_CLI_SERVER_WORKERS=6 exec php -d sendmail_path="cat >> $TMPD/correo.txt" -S 127.0.0.1:$PORT >"$TMPD/php.log" 2>&1) & PID=$!
 sleep 1

@@ -1,0 +1,13 @@
+FAIL R1 la copia sale cifrada: no se lee ni un correo en el archivo  ·  no está marcada como cifrada: /tmp/tmp.A93OYTKAa5/r1/forja-2026-12-22.json.gz
+ok   R2 copia cifrada y restauración devuelven los mismos datos
+FAIL R3 un solo byte cambiado (cabecera o contenido) hace que se rechace sin tocar la base  ·  aceptó el cambio en la posición 8
+FAIL R4 con otra clave no se abre y el mensaje lo explica  ·  ENOENT: no such file or directory, open '/tmp/tmp.A93OYTKAa5/claves-rir/backup.key'
+FAIL R5 la clave queda fuera de la web, aparte de las copias y con permisos 600  ·  no existe /tmp/tmp.A93OYTKAa5/claves-rir/backup.key
+FAIL R6 si la clave desaparece no se genera otra en silencio  ·  ENOENT: no such file or directory, open '/tmp/tmp.A93OYTKAa5/claves-rir/backup.key'
+FAIL R7 al rotar la clave, las copias viejas siguen abriendo y las nuevas usan la nueva  ·  Command failed: php /tmp/tmp.A93OYTKAa5/app/bin/clave.php rotar | Could not open input file: /tmp/tmp.A93OYTKAa5/app/bin/clave.php | 
+ok   R8 una copia hecha con el código de la fase 1 (sin cifrar) se restaura
+FAIL R9 --sin-cifrar sigue disponible y avisa  ·  OK /tmp/tmp.A93OYTKAa5/r9/forja-2026-12-22.json.gz (541 bytes; usuarios: 4, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0) | 
+FAIL R10 --cifrar-antiguas convierte las copias en claro, verificadas  ·  queda la copia en claro
+FAIL R11 confirmar la copia externa de la clave quita el aviso  ·  Command failed: php /home/user/cavernicola/tests/fase1/sql.php /tmp/tmp.A93OYTKAa5/app/config.php DELETE FROM sistema WHERE clave = 'clave_confirmada' [] | PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such table: sistema in /home/user/cavernicola/tests/fase1/sql.php:6 | Stack trace:
+
+2/11 pruebas pasan

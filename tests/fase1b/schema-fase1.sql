@@ -1,0 +1,75 @@
+-- Instalación NUEVA: ejecuta esto una vez en phpMyAdmin (hPanel → Bases de datos → phpMyAdmin → SQL).
+-- Si ya tenías la base de una versión anterior NO ejecutes esto: usa `php bin/migrar.php` o migracion-fase1.sql.
+CREATE TABLE IF NOT EXISTS usuarios (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  nombre VARCHAR(80) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  plan VARCHAR(10) NOT NULL DEFAULT 'free',       -- 'free' o 'pro'
+  pro_hasta DATETIME NULL,                         -- fecha de fin de la suscripción
+  stripe_customer VARCHAR(40) NULL,                -- id de cliente en Stripe
+  stripe_sub VARCHAR(40) NULL,                     -- id de suscripción en Stripe
+  stripe_estado VARCHAR(20) NULL,                  -- último estado conocido de la suscripción
+  stripe_ts INT UNSIGNED NOT NULL DEFAULT 0,       -- fecha del último evento aplicado (ignora eventos atrasados)
+  gen INT UNSIGNED NOT NULL DEFAULT 0,             -- sube al reiniciar el registro (rechaza escrituras antiguas)
+  INDEX idx_usu_customer (stripe_customer),
+  INDEX idx_usu_sub (stripe_sub),
+  creado DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS progreso (
+  usuario_id INT UNSIGNED NOT NULL,
+  semana TINYINT UNSIGNED NOT NULL,
+  datos MEDIUMTEXT NOT NULL,                       -- JSON con kg, reps y series hechas
+  actualizado DATETIME NOT NULL,
+  PRIMARY KEY (usuario_id, semana),
+  CONSTRAINT fk_prog_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Copia del registro antes de cada reinicio (nuevo bloque, otra rutina, importación)
+CREATE TABLE IF NOT EXISTS progreso_historial (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  gen INT UNSIGNED NOT NULL,
+  motivo VARCHAR(20) NOT NULL,
+  datos MEDIUMTEXT NOT NULL,
+  creado DATETIME NOT NULL,
+  INDEX idx_hist_usuario (usuario_id, id),
+  CONSTRAINT fk_hist_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rutinas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  origen VARCHAR(10) NOT NULL,                     -- 'reglas' o 'ia'
+  parametros TEXT NOT NULL,
+  datos MEDIUMTEXT NOT NULL,                       -- JSON de la rutina
+  creado DATETIME NOT NULL,
+  INDEX idx_rut_usuario (usuario_id, creado),
+  CONSTRAINT fk_rut_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reset_tokens (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expira DATETIME NOT NULL,
+  usado TINYINT(1) NOT NULL DEFAULT 0,
+  INDEX idx_reset_hash (token_hash),
+  CONSTRAINT fk_reset_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Límite de intentos (la clave es un hash: no guarda correos ni IP en claro)
+CREATE TABLE IF NOT EXISTS intentos (
+  clave CHAR(64) NOT NULL PRIMARY KEY,
+  n INT UNSIGNED NOT NULL,
+  expira INT UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Eventos de Stripe ya procesados (evita aplicarlos dos veces)
+CREATE TABLE IF NOT EXISTS stripe_eventos (
+  id VARCHAR(190) NOT NULL PRIMARY KEY,
+  tipo VARCHAR(60) NOT NULL,
+  creado INT UNSIGNED NOT NULL,
+  recibido DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

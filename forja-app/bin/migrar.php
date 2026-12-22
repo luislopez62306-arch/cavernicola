@@ -11,6 +11,10 @@ $hecho = [];
 foreach ([
     'stripe_customer' => 'VARCHAR(40) NULL', 'stripe_sub' => 'VARCHAR(40) NULL', 'stripe_estado' => 'VARCHAR(20) NULL',
     'stripe_ts' => 'INTEGER NOT NULL DEFAULT 0', 'gen' => 'INTEGER NOT NULL DEFAULT 0',
+    // fase 1B
+    'email_estado' => "VARCHAR(12) NOT NULL DEFAULT 'previo'", 'verificado_en' => 'DATETIME NULL',
+    'pro_bloqueo' => 'VARCHAR(12) NULL', 'pro_bloqueo_ts' => 'INTEGER NOT NULL DEFAULT 0', 'ultimo_pago_ts' => 'INTEGER NOT NULL DEFAULT 0',
+    'checkout_id' => 'VARCHAR(120) NULL', 'checkout_url' => 'TEXT NULL', 'checkout_expira' => 'INTEGER NOT NULL DEFAULT 0', 'checkout_n' => 'INTEGER NOT NULL DEFAULT 0',
 ] as $col => $tipo) {
     if (!$existe("SELECT $col FROM usuarios LIMIT 1")) { $pdo->exec("ALTER TABLE usuarios ADD COLUMN $col $tipo"); $hecho[] = "usuarios.$col"; }
 }
@@ -22,10 +26,22 @@ foreach ([
     'progreso_historial' => "id $id, usuario_id $int NOT NULL, gen $int NOT NULL, motivo VARCHAR(20) NOT NULL, datos $texto NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'intentos' => "clave CHAR(64) NOT NULL PRIMARY KEY, n $int NOT NULL, expira $int NOT NULL",
     'stripe_eventos' => "id VARCHAR(190) NOT NULL PRIMARY KEY, tipo VARCHAR(60) NOT NULL, creado $int NOT NULL, recibido DATETIME NOT NULL",
+    'consentimientos' => "id $id, usuario_id $int NOT NULL, tipo VARCHAR(20) NOT NULL, version VARCHAR(10) NOT NULL, otorgado $int NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'verif_tokens' => "id $id, usuario_id $int NOT NULL, token_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, usado $int NOT NULL DEFAULT 0, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'alertas' => "id $id, codigo VARCHAR(40) NOT NULL, clave VARCHAR(80) NOT NULL DEFAULT '', detalle VARCHAR(400) NOT NULL, veces $int NOT NULL DEFAULT 1, primera DATETIME NOT NULL, ultima DATETIME NOT NULL, avisada $int NOT NULL DEFAULT 0, resuelta DATETIME NULL, UNIQUE (codigo, clave)",
+    'sistema' => "clave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(190) NOT NULL, actualizado DATETIME NOT NULL",
+    'stripe_disputas' => "id VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(30) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'stripe_duplicadas' => "sub VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(12) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
 ] as $t => $cols) {
     if (!$existe("SELECT 1 FROM $t LIMIT 1")) { $pdo->exec("CREATE TABLE $t ($cols)$fin"); $hecho[] = $t; }
 }
-foreach (['idx_usu_customer' => 'usuarios (stripe_customer)', 'idx_usu_sub' => 'usuarios (stripe_sub)', 'idx_hist_usuario' => 'progreso_historial (usuario_id, id)'] as $nombre => $sobre) {
+// Un Pro que venga de Stripe no puede quedarse sin fecha de fin: 3 días de margen hasta que llegue el evento o la reconciliación.
+// Los Pro puestos a mano (sin suscripción) no se tocan.
+$s = $pdo->prepare("UPDATE usuarios SET pro_hasta = ? WHERE plan = 'pro' AND pro_hasta IS NULL AND stripe_sub IS NOT NULL AND stripe_sub <> ''");
+$s->execute([date('Y-m-d H:i:s', time() + 3 * 86400)]);
+if ($s->rowCount()) $hecho[] = 'fecha provisional a ' . $s->rowCount() . ' Pro';
+foreach (['idx_usu_customer' => 'usuarios (stripe_customer)', 'idx_usu_sub' => 'usuarios (stripe_sub)', 'idx_hist_usuario' => 'progreso_historial (usuario_id, id)',
+    'idx_cons_usuario' => 'consentimientos (usuario_id, tipo, id)', 'idx_verif_hash' => 'verif_tokens (token_hash)'] as $nombre => $sobre) {
     try { $pdo->exec("CREATE INDEX $nombre ON $sobre"); $hecho[] = $nombre; } catch (PDOException $e) { /* ya existe */ }
 }
 echo $hecho ? 'Migración aplicada: ' . implode(', ', $hecho) . "\n" : "La base ya estaba al día.\n";
