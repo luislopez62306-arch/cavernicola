@@ -354,6 +354,7 @@ section{scroll-margin-top:76px}
 .mtbl{width:100%;border-collapse:collapse;font-size:14px}
 .mtbl th{font:600 11px var(--mono);color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 .mtbl td{padding:8px 10px;border-bottom:1px solid var(--line-soft,var(--line))}
+.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .twrap{overflow-x:auto}
 .tnote{font-size:13px;color:var(--mut);max-width:70ch}
 @media (max-width:720px){.nav a[href="#metodo"],.nav a[href="#tips"]{display:none}.next h3{font-size:26px}}
@@ -2888,6 +2889,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     [[0,pts[0]],[pts.length-1,pts[pts.length-1]]].forEach(([i,x]) => { const tx = mk('text',{x:X(i), y:Y(x.kg)-10, 'text-anchor': i===0 ? 'start' : 'end', 'font-size':12, fill:'var(--fg)', 'font-family':'Geist, sans-serif'}); tx.textContent = x.kg+' kg'; svg.append(tx); });
     return svg;
   }
+  const MED_MAX = 3660, MED_PAG = 10; let medPag = 0;   // 0 = las más recientes
   function toolPeso(box){
     if (!SALUD) {
       const n = window.FORJA_MEDIDAS || 0, a = el('a','btn gold','Autorizar en mi cuenta'); a.href = 'cuenta.php#salud'; a.style.alignSelf = 'flex-start';
@@ -2904,7 +2906,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       if (!(kg >= 30 && kg <= 300)) { msg.textContent = 'Escribe tu peso entre 30 y 300 kg.'; return; }
       const row = { d: new Date().toISOString().slice(0,10), kg: r1(kg) };
       [['bc','c'],['bp','p'],['bb','b'],['bm','m']].forEach(([id,k]) => { const v = nm($('#'+id).value); if (v >= 10 && v <= 250) row[k] = r1(v); });
-      S.body = S.body.filter(x => x.d !== row.d).concat(row).slice(-150); persistPlan(); renderTools();
+      if (S.body.length >= MED_MAX && !S.body.some(x => x.d === row.d)) { msg.textContent = 'Llegaste a ' + MED_MAX + ' mediciones. Borra alguna antigua para añadir otra: no se borra ninguna sola.'; return; }
+      medPag = 0; S.body = S.body.filter(x => x.d !== row.d).concat(row); persistPlan(); renderTools();
     });
     box.append(f, go, msg);
     if (!S.body.length) { box.append(el('p','tnote','Aún no hay mediciones. Pésate en ayunas una vez por semana y mide siempre en el mismo punto: así los cambios son reales.')); return; }
@@ -2917,8 +2920,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     if (ago) { const rate = (last.kg - ago.kg)/((Date.parse(last.d) - Date.parse(ago.d))/86400000)*7, pct = rate/last.kg*100; box.append(el('p','tnote', pct > 0.6 ? 'Subes más de 0,5 % por semana: probablemente parte es grasa. Si buscas masa limpia, quita 150 kcal.' : pct > 0.2 ? 'Ritmo de volumen limpio (0,25–0,5 % por semana). Sigue así.' : pct > -0.2 ? 'Peso estable. Si quieres ganar masa, añade 150 kcal; si quieres definir, quita 200–300.' : pct > -1 ? 'Ritmo de definición sostenible. Vigila que tus cargas no bajen.' : 'Bajas más de 1 % por semana: arriesgas perder músculo. Sube 150–200 kcal.')); }
     if (S.body.length > 1) box.append(bodyChart(S.body));
     const w = el('div','twrap'), tb = el('table','mtbl'), hr = el('tr'); ['Fecha','Peso','Cintura','Pecho','Brazo','Muslo'].forEach(h => hr.append(el('th',null,h))); tb.append(hr);
-    S.body.slice(-8).reverse().forEach(x => { const tr = el('tr'); [x.d, x.kg, x.c, x.p, x.b, x.m].forEach(v => tr.append(el('td',null, v == null ? '—' : String(v)))); tb.append(tr); });
+    const paginas = Math.ceil(S.body.length / MED_PAG); medPag = Math.min(medPag, paginas - 1);
+    const fin = S.body.length - medPag * MED_PAG;
+    S.body.slice(Math.max(0, fin - MED_PAG), fin).reverse().forEach(x => { const tr = el('tr'); [x.d, x.kg, x.c, x.p, x.b, x.m].forEach(v => tr.append(el('td',null, v == null ? '—' : String(v)))); tb.append(tr); });
     w.append(tb); box.append(w);
+    if (paginas > 1) {
+      const nav = el('div','pager'), ir = (txt, paso, off) => { const b = el('button','btn',txt); b.type = 'button'; b.disabled = off; b.addEventListener('click', () => { medPag += paso; renderTools(); }); return b; };
+      nav.append(ir('Anteriores', 1, medPag >= paginas - 1), el('span','tnote', 'Página ' + (medPag + 1) + ' de ' + paginas), ir('Recientes', -1, medPag === 0));
+      box.append(nav);
+    }
     const del = el('button','link','Borrar la última medición'); del.type='button'; del.style.alignSelf='flex-start'; del.addEventListener('click', () => { S.body = S.body.slice(0,-1); persistPlan(); renderTools(); }); box.append(del);
   }
   function toolKcal(box){

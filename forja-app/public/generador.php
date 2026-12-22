@@ -62,6 +62,7 @@ page_start('Generador', $u);
 <main>
 <section class="first" style="padding-block:56px">
   <div class="wrap">
+    <?php coach_pestanas('rutina'); ?>
     <div class="sec-head">
       <div><div class="eyebrow">Generador</div><h2>Crea una rutina nueva</h2></div>
       <p class="mut">Cada ejercicio sale con músculo, series, RIR, tempo, descanso, técnica y alternativa.</p>

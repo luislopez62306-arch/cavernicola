@@ -11,6 +11,7 @@ $out = [
     'exportado' => now(),
     'cuenta' => ['nombre' => $u['nombre'], 'email' => $u['email'], 'plan' => $u['plan'] ?? 'free', 'pro_hasta' => $u['pro_hasta'] ?? null, 'creado' => $u['creado'] ?? null, 'correo_estado' => $u['email_estado'], 'correo_verificado_en' => $u['verificado_en']],
     'progreso' => $dec($q('SELECT semana, datos, actualizado FROM progreso WHERE usuario_id = ? ORDER BY semana')),
+    'mediciones' => (function (int $uid) { require_once __DIR__ . '/../src/mediciones.php'; mediciones_al_dia($uid); return mediciones_todas(db(), $uid); })((int)$u['id']),
     'copias_anteriores' => $dec($q('SELECT gen, motivo, datos, creado FROM progreso_historial WHERE usuario_id = ? ORDER BY id')),
     'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
     'historial_ejercicios' => ($marca = 'historial-' . bin2hex(random_bytes(12))),   // se escribe aparte, por tandas

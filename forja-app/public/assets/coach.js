@@ -30,7 +30,9 @@
   area.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) form.requestSubmit(); });
 
   const mem = el('details', 'coach-mem'), memCuerpo = el('div'); mem.append(el('summary', null, 'Lo que recuerda de ti'), memCuerpo);
-  wrap.append(cab, permiso, estado, log, aviso, form, mem);
+  const pestanas = el('nav', 'pestanas'); pestanas.setAttribute('aria-label', 'Secciones del coach');
+  [['app.php#coach', 'Conversar', true], ['generador.php', 'Crear rutina', false]].forEach(([h, t, act]) => { const a = el('a', null, t); a.href = h; if (act) a.setAttribute('aria-current', 'page'); pestanas.append(a); });
+  wrap.append(pestanas, cab, permiso, estado, log, aviso, form, mem);
   const antes = document.getElementById('herramientas');
   if (antes) antes.before(sec); else document.getElementById('main').append(sec);
 

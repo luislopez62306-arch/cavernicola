@@ -68,4 +68,8 @@ return [
     // Historial de entrenamientos por cuenta
     'entrenos_max'    => 50000,
     'entrenos_pagina' => 1000,
+
+    // Medidas corporales por cuenta: al llegar al tope se avisa y no se borra nada
+    'mediciones_max'    => 3660,
+    'mediciones_pagina' => 500,
 ];

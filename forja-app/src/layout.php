@@ -35,8 +35,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
         <li><a href="<?= e($href) ?>"><?= e($label) ?></a></li>
       <?php endforeach; ?>
       <?php if ($user): ?>
-        <?php if (!$links): ?><li><a href="app.php">Mi plan</a></li><?php endif; ?>
-        <li><a href="generador.php">Coach IA</a></li>
+        <?php if (!$links): ?><li><a href="app.php">Mi plan</a></li><li><a href="app.php#coach">Coach</a></li><?php endif; ?>
         <li><a href="cuenta.php">Cuenta</a></li>
         <li><a href="salir.php?c=<?= e(csrf_token()) ?>">Salir</a></li>
       <?php else: ?>
@@ -62,6 +61,11 @@ function page_end(): void {
 </html>
 <?php
 }
+
+/** Las dos caras del coach: conversar (en la app) y crear una rutina (generador.php). */
+function coach_pestanas(string $activa): void { ?>
+<nav class="pestanas" aria-label="Secciones del coach"><a href="app.php#coach"<?= $activa === 'chat' ? ' aria-current="page"' : '' ?>>Conversar</a><a href="generador.php"<?= $activa === 'rutina' ? ' aria-current="page"' : '' ?>>Crear rutina</a></nav>
+<?php }
 
 /** Pinta una rutina (de reglas o IA). Todo el texto pasa por e(). */
 function render_rutina(array $r): void {

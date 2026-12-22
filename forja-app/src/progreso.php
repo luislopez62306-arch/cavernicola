@@ -6,6 +6,10 @@ declare(strict_types=1);
 //  · una escritura con generación antigua se rechaza, para que un dispositivo desfasado no resucite datos
 
 require_once __DIR__ . '/historial.php';
+require_once __DIR__ . '/mediciones.php';
+
+/** Claves de «over» que se combinan campo a campo entre dispositivos: notas, ajustes de un ejercicio, perfil y decisiones. */
+const OVER_FUSIONABLE = '/^(nota\|.*|\d{1,2}\|\d{1,2}|motor|dec\|[a-z0-9-]+)$/';
 
 const HISTORIAL_MAX = 15;
 
@@ -40,13 +44,6 @@ function rutina_valida($c): bool {
         }
     }
     return true;
-}
-
-function medicion($m): ?array {
-    if (!is_array($m) || !isset($m['d'], $m['kg']) || !is_string($m['d']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $m['d']) || !is_numeric($m['kg'])) return null;
-    $row = ['d' => $m['d'], 'kg' => round((float)$m['kg'], 1)];
-    foreach (['c', 'p', 'b', 'm'] as $k) if (isset($m[$k]) && is_numeric($m[$k])) $row[$k] = round((float)$m[$k], 1);
-    return $row;
 }
 
 /**
@@ -88,18 +85,19 @@ function fusionar_plan(array $actual, array $cambios): ?array {
     foreach (array_merge((array)($actual['body'] ?? []), array_values((array)($cambios['body_set'] ?? $cambios['body'] ?? []))) as $m) if ($r = medicion($m)) $body[$r['d']] = $r;
     foreach ((array)($cambios['body_del'] ?? []) as $d) if (is_string($d)) unset($body[$d]);
     ksort($body);
-    $plan = ['custom' => $custom, 'over' => (object)$over, 'body' => array_slice(array_values($body), -150)];
+    $plan = ['custom' => $custom, 'over' => (object)$over, 'body' => array_values($body)];
     if (isset($actual['rid'])) $plan['rid'] = $actual['rid'];   // identifica el último reinicio aplicado
     return $plan;
 }
 
-/** Notas y mediciones: quita de $cambios lo que choca con la cuenta y devuelve qué hay ahora en cada una. */
+/** Notas, ajustes y mediciones: quita de $cambios lo que choca con la cuenta y devuelve qué hay ahora en cada una.
+ *  (La respuesta sigue llamándose notas_actuales para no romper la app en caché.) */
 function resolver_plan(array $guardado, array &$cambios): array {
     if (!isset($cambios['base_over']) && !isset($cambios['base_body'])) return [];
     $choques = []; $actuales = []; $chBody = []; $bodyActual = [];
     $over = (array)($guardado['over'] ?? []);
     foreach ((array)($cambios['base_over'] ?? []) as $k => $b) {
-        if (!str_starts_with((string)$k, 'nota|')) continue;
+        if (!preg_match(OVER_FUSIONABLE, (string)$k)) continue;
         $c = isset($over[$k]) ? (array)$over[$k] : null;
         $borra = in_array($k, (array)($cambios['over_del'] ?? []), true);
         $n = $borra ? [] : (array)($cambios['over_set'][$k] ?? []);
@@ -144,6 +142,10 @@ function copiar_a_historial(PDO $pdo, int $uid, int $gen, string $motivo): void 
     $s->execute([$uid]);
     $todo = [];
     foreach ($s as $f) $todo['w' . $f['semana']] = json_decode($f['datos']);
+    if ($medidas = mediciones_todas($pdo, $uid)) {
+        $todo['w0'] ??= (object)['custom' => null, 'over' => (object)[]];
+        $todo['w0']->body = $medidas;
+    }
     if (!$todo) return;
     $pdo->prepare('INSERT INTO progreso_historial (usuario_id, gen, motivo, datos, creado) VALUES (?, ?, ?, ?, ?)')
         ->execute([$uid, $gen, $motivo, json_encode($todo, JSON_UNESCAPED_UNICODE), now()]);
@@ -153,8 +155,11 @@ function copiar_a_historial(PDO $pdo, int $uid, int $gen, string $motivo): void 
 }
 
 /** Reemplaza todo el registro (dentro de una transacción). Devuelve la nueva generación. */
-function reemplazar_registro(PDO $pdo, int $uid, int $gen, array $semanas, array $plan, string $motivo): int {
+function reemplazar_registro(PDO $pdo, int $uid, int $gen, array $semanas, array $plan, string $motivo, ?array $medidas = null): int {
+    mediciones_desde_plan($pdo, $uid);
     copiar_a_historial($pdo, $uid, $gen, $motivo);
+    if ($medidas !== null) mediciones_reemplazar($pdo, $uid, $medidas);   // null = no se tocan
+    $plan['body'] = [];
     $pdo->prepare('DELETE FROM progreso WHERE usuario_id = ?')->execute([$uid]);
     foreach ($semanas as $w => $sets) if ($sets) escribir_semana($pdo, $uid, (int)$w, (object)$sets);
     escribir_semana($pdo, $uid, 0, $plan);
@@ -185,11 +190,13 @@ function guardar_progreso(int $uid, array $in): array {
         $salud = consentimiento_salud($uid);
         $recup = consentimiento_recup($uid);
         if (!empty($in['reset'])) {
-            // Medidas: solo manda el dispositivo que las veía (y con permiso). Si no, se conservan las guardadas.
-            $guardadas = array_values((array)(leer_semana($pdo, $uid, 0)['body'] ?? []));
+            // Medidas: solo se sustituyen si las manda un dispositivo que las veía y con permiso (importar un archivo).
+            // La app actual no las envía al reiniciar: viajan aparte y aquí no se tocan.
+            mediciones_desde_plan($pdo, $uid);
             $entrante = is_array($in['plan'] ?? null) ? $in['plan'] : [];
+            $traeMedidas = $salud && !empty($in['salud']) && array_key_exists('body', $entrante);
             if (!$salud) unset($entrante['body'], $entrante['body_set']);
-            $base = $salud && !empty($in['salud']) ? [] : ['body' => $guardadas];
+            $base = [];
             // Igual con las respuestas de recuperación: sin permiso no entran, y las que había se conservan
             if (!$recup) { unset($entrante['over_set']); if (isset($entrante['over'])) $entrante['over'] = sin_recuperacion((array)$entrante['over']); }
             // (lo marcado al llegar, ready|, es de las semanas que se reinician y no se arrastra al registro nuevo)
@@ -204,7 +211,7 @@ function guardar_progreso(int $uid, array $in): array {
             }
             if ($rid !== '') $plan['rid'] = $rid;
             archivar_registro($pdo, $uid);
-            return [200, ['ok' => true, 'gen' => reemplazar_registro($pdo, $uid, $gen, $semanas, $plan, 'reinicio')]];
+            return [200, ['ok' => true, 'gen' => reemplazar_registro($pdo, $uid, $gen, $semanas, $plan, 'reinicio', $traeMedidas ? $plan['body'] : null)]];
         }
 
         $semana = (int)($in['semana'] ?? -1);
@@ -219,11 +226,19 @@ function guardar_progreso(int $uid, array $in): array {
                 foreach (['over_set', 'over'] as $c) if (isset($cambios[$c]) && is_array($cambios[$c])) { $n = count($cambios[$c]); $cambios[$c] = sin_recuperacion($cambios[$c]); $sinRecup = $sinRecup || count($cambios[$c]) < $n; }
                 if (isset($cambios['over_del'])) $cambios['over_del'] = array_values(array_filter((array)$cambios['over_del'], fn($k) => !is_string($k) || !es_recuperacion($k)));
             }
+            mediciones_desde_plan($pdo, $uid);
             $guardado = leer_semana($pdo, $uid, 0);
+            if (isset($cambios['base_body'])) $guardado['body'] = array_values(mediciones_de($pdo, $uid, array_keys((array)$cambios['base_body'])));
             $extra = resolver_plan($guardado, $cambios);
+            $poner = array_values((array)($cambios['body_set'] ?? $cambios['body'] ?? [])); $quitar = array_values((array)($cambios['body_del'] ?? []));
+            unset($cambios['body_set'], $cambios['body'], $cambios['body_del'], $guardado['body']);
             $plan = fusionar_plan($guardado, $cambios);
             if ($plan === null) return [422, ['error' => 'Rutina inválida']];
             escribir_semana($pdo, $uid, 0, $plan);
+            if ($fuera = mediciones_guardar($pdo, $uid, $poner, $quitar)) {
+                $extra['mediciones_rechazadas'] = $fuera; $extra['mediciones_max'] = mediciones_max();
+                foreach ($fuera as $d) unset($extra['body_actual'][$d]);   // no están en la cuenta
+            }
             return [200, ['ok' => true, 'gen' => $gen] + $extra + ($sin ? ['sin_consentimiento' => true] : []) + ($sinRecup ? ['sin_permiso_recup' => true] : [])];
         } else {
             if (!is_array($in['sets'] ?? null)) return [422, ['error' => 'Datos inválidos']];

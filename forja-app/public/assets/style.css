@@ -433,6 +433,10 @@ section{scroll-margin-top:76px}
 .mtbl{width:100%;border-collapse:collapse;font-size:14px}
 .mtbl th{font:600 11px var(--mono);color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 .mtbl td{padding:8px 10px;border-bottom:1px solid var(--line-soft,var(--line))}
+.pestanas{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.pestanas a{display:flex;align-items:center;min-height:44px;padding:0 16px;color:var(--fg2);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.pestanas a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--gold);font-weight:600}
+.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .twrap{overflow-x:auto}
 .tnote{font-size:13px;color:var(--mut);max-width:70ch}
 @media (max-width:720px){.nav a[href="#metodo"],.nav a[href="#tips"]{display:none}.next h3{font-size:26px}}

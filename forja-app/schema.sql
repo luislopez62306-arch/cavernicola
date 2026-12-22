@@ -212,3 +212,13 @@ CREATE TABLE IF NOT EXISTS coach_perfil (
   datos TEXT NOT NULL,
   CONSTRAINT fk_cper_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Medidas corporales (fase 4): una fila por día
+CREATE TABLE IF NOT EXISTS mediciones (
+  usuario_id INT UNSIGNED NOT NULL,
+  fecha CHAR(10) NOT NULL,
+  datos VARCHAR(200) NOT NULL,
+  actualizado DATETIME NOT NULL,
+  PRIMARY KEY (usuario_id, fecha),
+  CONSTRAINT fk_med_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

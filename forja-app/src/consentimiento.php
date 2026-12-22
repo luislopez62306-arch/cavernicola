@@ -85,8 +85,9 @@ function borrar_datos_recup(int $uid): void {
 
 /** Cuántas mediciones hay guardadas (se muestre o no). */
 function mediciones_guardadas(int $uid): int {
-    $s = db()->prepare('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0'); $s->execute([$uid]);
-    return count((array)(json_decode((string)$s->fetchColumn(), true)['body'] ?? []));
+    require_once __DIR__ . '/mediciones.php';
+    mediciones_al_dia($uid);
+    return mediciones_total(db(), $uid);
 }
 
 // ---------- textos derivados de una molestia ----------
@@ -206,6 +207,7 @@ function borrar_datos_salud(int $uid): void {
                 if (plan_derivado_de_salud($c, $propias)) $plan->custom = plan_sin_salud($c, $propias);
             }
         });
+        $pdo->prepare('DELETE FROM mediciones WHERE usuario_id = ?')->execute([$uid]);
         quitar_marcas_cansancio($pdo, $uid);
         limpiar_rutinas($pdo, $uid);
         olvidar_respuestas_ia($pdo, $uid);

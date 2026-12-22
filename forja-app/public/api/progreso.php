@@ -15,6 +15,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         [$hist, $mas] = leer_entrenos($uid, substr((string)$_GET['hist_desde'], 0, 80));
         json_out(['hist' => $hist, 'hist_mas' => $mas]);
     }
+    if (isset($_GET['body_antes'])) {   // páginas anteriores de mediciones
+        [$body, $antes] = consentimiento_salud($uid) ? mediciones_pagina_de($uid, substr((string)$_GET['body_antes'], 0, 10)) : [[], null];
+        json_out(['body' => $body, 'body_antes' => $antes]);
+    }
+    mediciones_al_dia($uid);
     $st = db()->prepare('SELECT semana, datos FROM progreso WHERE usuario_id = ?');
     $st->execute([$uid]);
     $out = new stdClass();
@@ -32,7 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $custom = json_decode((string)json_encode($out->w0->custom), true);
         if (plan_derivado_de_salud($custom)) $out->w0->custom = plan_sin_salud($custom);
     }
-    if (!$salud && isset($out->w0->body)) { $resp['body_guardadas'] = count((array)$out->w0->body); $out->w0->body = []; }   // no se muestra sin permiso
+    if (!isset($out->w0)) $out->w0 = new stdClass();
+    $resp['body_total'] = mediciones_total(db(), $uid);
+    if ($salud) [$out->w0->body, $resp['body_antes']] = mediciones_pagina_de($uid);
+    else { $resp['body_guardadas'] = $resp['body_total']; $out->w0->body = []; }   // no se muestra sin permiso
     json_out($resp);
 }
 

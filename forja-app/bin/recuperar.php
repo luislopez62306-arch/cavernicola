@@ -29,7 +29,8 @@ $ok = db_tx(function (PDO $pdo) use ($uid, $argv): bool {
     for ($w = 1; $w <= 6; $w++) if (!empty($d["w$w"])) $semanas[$w] = $d["w$w"];
     $plan = $d['w0'] ?? ['custom' => null, 'over' => [], 'body' => []];
     $plan['over'] = (object)($plan['over'] ?? []);
-    reemplazar_registro($pdo, $uid, (int)$g->fetchColumn(), $semanas, $plan, 'antes_de_recuperar');
+    $medidas = !empty($plan['body']) ? array_values((array)$plan['body']) : null;   // una copia sin medidas no borra las actuales
+    reemplazar_registro($pdo, $uid, (int)$g->fetchColumn(), $semanas, $plan, 'antes_de_recuperar', $medidas);
     return true;
 });
 echo $ok ? "Registro restaurado. El usuario lo verá al recargar la app.\n" : "No existe esa copia para este usuario.\n";

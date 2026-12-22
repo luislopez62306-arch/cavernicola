@@ -33,6 +33,7 @@ foreach ([
     'stripe_disputas' => "id VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(30) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'entrenos' => "usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, datos TEXT NOT NULL, actualizado DATETIME NOT NULL, PRIMARY KEY (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'ia_consumo' => "id $id, usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, tipo VARCHAR(12) NOT NULL, huella CHAR(64) NOT NULL, estado VARCHAR(10) NOT NULL, modelo VARCHAR(60) NOT NULL DEFAULT '', tokens_entrada $int NOT NULL DEFAULT 0, tokens_salida $int NOT NULL DEFAULT 0, tokens_reservados $int NOT NULL DEFAULT 0, error VARCHAR(40) NOT NULL DEFAULT '', respuesta $texto NULL, creado $int NOT NULL, expira $int NOT NULL DEFAULT 0, certeza VARCHAR(12) NOT NULL DEFAULT '', coste BIGINT NULL, coste_reservado BIGINT NULL, UNIQUE (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'mediciones' => "usuario_id $int NOT NULL, fecha CHAR(10) NOT NULL, datos VARCHAR(200) NOT NULL, actualizado DATETIME NOT NULL, PRIMARY KEY (usuario_id, fecha), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_mensajes' => "id $id, usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, rol VARCHAR(8) NOT NULL, texto TEXT NOT NULL, fuente VARCHAR(6) NOT NULL DEFAULT '', datos $texto NULL, creado DATETIME NOT NULL, UNIQUE (usuario_id, clave, rol), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_memoria' => "id $id, usuario_id $int NOT NULL, texto VARCHAR(300) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_propuestas' => "id $id, usuario_id $int NOT NULL, mensaje_id $int NOT NULL, datos TEXT NOT NULL, estado VARCHAR(10) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
@@ -67,4 +68,21 @@ foreach ($pdo->query('SELECT id, origen, parametros, datos FROM rutinas')->fetch
     if ($d !== $antes) { $pdo->prepare('UPDATE rutinas SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $f['id']]); $limpias++; }
 }
 if ($limpias) $hecho[] = "indicaciones de molestia borradas en $limpias rutina(s)";
+// Fase 4: las medidas salen del plan a su tabla (la app también lo hace sola para quien no tiene SSH)
+require_once __DIR__ . '/../src/seguridad.php';
+require_once __DIR__ . '/../src/mediciones.php';
+$movidas = 0;
+foreach ($pdo->query('SELECT usuario_id, datos FROM progreso WHERE semana = 0')->fetchAll(PDO::FETCH_ASSOC) as $f) {
+    $plan = json_decode($f['datos']);
+    if (!is_object($plan) || empty($plan->body) || !is_array($plan->body)) continue;
+    foreach (json_decode((string)json_encode($plan->body), true) as $x) {
+        if (!($m = medicion($x))) continue;
+        $pdo->prepare('DELETE FROM mediciones WHERE usuario_id = ? AND fecha = ?')->execute([$f['usuario_id'], $m['d']]);
+        $pdo->prepare('INSERT INTO mediciones (usuario_id, fecha, datos, actualizado) VALUES (?, ?, ?, ?)')->execute([$f['usuario_id'], $m['d'], json_encode($m), date('Y-m-d H:i:s')]);
+        $movidas++;
+    }
+    $plan->body = [];
+    $pdo->prepare('UPDATE progreso SET datos = ? WHERE usuario_id = ? AND semana = 0')->execute([json_encode($plan, JSON_UNESCAPED_UNICODE), $f['usuario_id']]);
+}
+if ($movidas) $hecho[] = "$movidas medición(es) movidas a su tabla";
 echo $hecho ? 'Migración aplicada: ' . implode(', ', $hecho) . "\n" : "La base ya estaba al día.\n";
