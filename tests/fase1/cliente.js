@@ -12,6 +12,7 @@ function usuario() {
   return { email, pw, id: Number(sql('SELECT id FROM usuarios WHERE email = ?', [email])[0].id) };
 }
 const semana = (u, w) => JSON.parse((sql('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = ?', [u.id, w])[0] || { datos: '{}' }).datos);
+const medidas = u => sql('SELECT fecha FROM mediciones WHERE usuario_id = ?', [u.id]);   // fase 4: tabla propia
 const kgs = (u, w = 1) => Object.values(semana(u, w)).map(v => v.kg).filter(Boolean).sort();
 let browser; const violaciones = [];
 async function dispositivo(u) {
@@ -76,9 +77,9 @@ test('K6 empezar un bloque nuevo: guarda copia y el dispositivo atrasado no revi
 test('K7 mediciones corporales: se guardan y se pueden borrar', async () => {
   const u = usuario(); sql("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'salud', '1', 1, '2026-01-01 00:00:00')", [u.id]); const a = await dispositivo(u);
   await a.p.fill('#bw', '80'); await a.p.getByRole('button', { name: 'Guardar medición' }).click(); await espera(1500);
-  assert((semana(u, 0).body || []).length === 1, 'no se guardó: ' + JSON.stringify(semana(u, 0)));
+  assert(medidas(u).length === 1, 'no se guardó: ' + JSON.stringify(medidas(u)));
   await a.p.getByRole('button', { name: 'Borrar la última medición' }).click(); await espera(1500);
-  assert((semana(u, 0).body || []).length === 0, 'no se borró');
+  assert(medidas(u).length === 0, 'no se borró');
 });
 test('K8 ninguna página viola la política de seguridad de contenido ni da errores de JS', async () => {
   const u = usuario(); const a = await dispositivo(u);

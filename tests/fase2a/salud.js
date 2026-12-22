@@ -102,5 +102,5 @@ test('G10 un dispositivo con una medición sin enviar no la recupera después de
   const local = await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('rir-pend') || k.startsWith('rir-descartado')).map(k => localStorage.getItem(k)).join(''));
   assert(!/"kg":77|"d":"20\d\d-/.test(local), 'la medición sigue en el dispositivo: ' + local.slice(0, 200));
   assert(!(await p.locator('#recuperar').textContent().catch(() => '')).includes('Medición'), 'la ofrece recuperar');
-  assert(!sql('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0', [u.id]).some(f => (JSON.parse(f.datos).body || []).length), 'resucitó en el servidor'); await a.ctx.close();
+  assert(!sql('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0', [u.id]).some(f => (JSON.parse(f.datos).body || []).length) && !sql('SELECT 1 FROM mediciones WHERE usuario_id = ?', [u.id]).length, 'resucitó en el servidor'); await a.ctx.close();
 });

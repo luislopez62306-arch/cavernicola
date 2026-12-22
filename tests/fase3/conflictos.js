@@ -40,7 +40,7 @@ test('M4 notas y mediciones del mismo día también avisan en vez de pisarse', a
   await c.api({ semana: 0, gen: 0, plan: { over_set: { 'nota|1|1': { t: 'desde el móvil' } }, body_set: [{ d: '2026-03-01', kg: 80 }] } });
   const r = await c.api({ semana: 0, gen: 0, plan: { over_set: { 'nota|1|1': { t: 'desde el portátil' }, 'ajuste|x': 1 }, base_over: { 'nota|1|1': null }, body_set: [{ d: '2026-03-01', kg: 81 }], base_body: { '2026-03-01': null } } });
   assert(r.json.conflictos_plan && r.json.conflictos_plan['nota|1|1'].t === 'desde el móvil' && r.json.conflictos_body['2026-03-01'].kg === 80, JSON.stringify(r.json));
-  assert(plan(u).over['nota|1|1'].t === 'desde el móvil' && plan(u).body[0].kg === 80 && plan(u).over['ajuste|x'] === 1, JSON.stringify(plan(u)));
+  assert(plan(u).over['nota|1|1'].t === 'desde el móvil' && JSON.parse(sql('SELECT datos FROM mediciones WHERE usuario_id = ?', [u.id])[0].datos).kg === 80 && plan(u).over['ajuste|x'] === 1, JSON.stringify(plan(u)));
 });
 test('M5 en la app el conflicto se muestra y se elige la versión de este dispositivo', async () => {
   const { u, a, b } = await dos();

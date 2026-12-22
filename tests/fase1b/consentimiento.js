@@ -2,7 +2,8 @@
 const L = require('./lib'); const { test, assert, sql, nuevoUsuario, usuarioBD, Cliente, logueado, consentir, semanaBD, fecha, abrir, espera } = L;
 const med = (d, kg) => ({ d, kg });
 const guardarMedicionAntigua = u => sql('INSERT INTO progreso (usuario_id, semana, datos, actualizado) VALUES (?, 0, ?, ?)', [u.id, JSON.stringify({ custom: null, over: {}, body: [med('2026-01-01', 70)] }), fecha()]);
-const cuerpo = u => (semanaBD(u, 0).body || []).map(m => m.d).join();
+// fase 4: viven en su tabla; las antiguas que aún no se han movido siguen dentro del plan
+const cuerpo = u => [...new Set([...(semanaBD(u, 0).body || []).map(m => m.d), ...sql('SELECT fecha FROM mediciones WHERE usuario_id = ?', [u.id]).map(f => f.fecha)])].sort().join();
 const enCuenta = async (c, accion, extra = {}) => c.form('cuenta.php', { csrf: await c.csrf('cuenta.php'), accion, ...extra });
 const rutinas = u => sql('SELECT * FROM rutinas WHERE usuario_id = ?', [u.id]);
 const generar = async (c, extra) => c.form('generador.php', { csrf: await c.csrf('generador.php'), modo: 'reglas', dias: '3', ...extra });

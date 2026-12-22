@@ -19,7 +19,7 @@ const comprobar = dir => {
   assert(u.every(x => x.email_estado === 'previo' && !x.verificado_en), 'las cuentas antiguas deben quedar como "previo", sin marcarlas verificadas');
   assert(u[1].pro_hasta, 'Pro de Stripe quedó sin fecha de fin'); assert(!u[2].pro_hasta, 'se puso fecha a un Pro manual');
   for (const t of ['consentimientos', 'verif_tokens', 'alertas', 'sistema', 'stripe_disputas', 'stripe_duplicadas']) q(dir, `SELECT COUNT(*) AS n FROM ${t}`);
-  assert(q(dir, 'SELECT datos FROM progreso')[0].datos.includes('2026-01-01'), 'se perdieron datos');
+  assert(q(dir, 'SELECT datos FROM mediciones WHERE usuario_id = 1')[0].datos.includes('2026-01-01'), 'se perdieron datos');   // fase 4: pasan a su tabla
 };
 test('M1 migrar una base de la fase 1 conserva los datos, es repetible y no inventa verificaciones', async () => {
   const d = baseVieja('m1', ROOT + '/tests/fase1b/schema-fase1.sql'); sembrar(d);
