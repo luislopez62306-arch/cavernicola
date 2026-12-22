@@ -1,4 +1,4 @@
-== run-fase1.sh en MariaDB (código 1B)
+== run-fase1.sh en MariaDB, commit 98559b5
 ok   A1 cambiar contraseña cierra las demás sesiones
 ok   A2 restablecer contraseña cierra las sesiones abiertas y el enlace es de un solo uso
 ok   A3 la fuerza bruta se frena aunque se borren las cookies
@@ -52,7 +52,7 @@ ok   K10 si se pierde la respuesta al empezar un bloque, lo que se anota despué
 
 10/10 pruebas de navegador pasan
 exit 0
-== run-php.sh en MariaDB (código 1B)
+== run-php.sh en MariaDB
 ok   sin sesión → redirige a entrar
 ok   app muestra ejercicios
 ok   enlace de video de técnica

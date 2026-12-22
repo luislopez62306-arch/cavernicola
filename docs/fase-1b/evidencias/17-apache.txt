@@ -25,6 +25,7 @@ ok   403 /forja-app/bin/reconciliar.php
 ok   403 /forja-app/bin/vigilar.php
 ok   403 /forja-app/bin/alertas.php
 ok   403 /forja-app/bin/probar-servicios.php
+ok   403 /forja-app/bin/pro.php
 ok   403 /forja-app/var/claves/app_secret
 ok   403 /claves-rir/backup.key
 ok   403 /backups-rir/forja-2026-01-01.json.gz.enc
@@ -42,3 +43,4 @@ ok   cabecera Content-Security-Policy
 ok   cabecera Strict-Transport-Security
 ok   cabecera X-Frame-Options
 ok   cabecera secure; HttpOnly; SameSite=Lax
+exit 0

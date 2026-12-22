@@ -1,3 +1,4 @@
+npm test sobre el commit 98559b5 (SQLite)
 
 > test
 > node tests/e2e-static.js && node tests/fase1/pwa.js && bash tests/run-php.sh && bash tests/run-fase1.sh && bash tests/run-fase1b.sh
@@ -117,6 +118,7 @@ ok   H7 el generador no usa una lesión sin autorización, ni gasta cupo
 ok   H8 un reinicio desde un dispositivo que no veía las medidas no las borra
 ok   H9 la descarga de datos incluye las medidas guardadas y el historial de autorizaciones
 ok   H10 en el navegador: sin autorizar no hay formulario de medidas; al autorizar aparece
+ok   H11 retirar la autorización oculta la molestia en las rutinas guardadas, sin borrarla
 ok   M1 migrar una base de la fase 1 conserva los datos, es repetible y no inventa verificaciones
 ok   M2 migrar directamente desde la versión original (antes de la fase 1)
 skip M3 migracion-fase1b.sql hace lo mismo en MariaDB  ·  requiere MariaDB; NO verificada en esta ejecución
@@ -147,6 +149,7 @@ ok   S24 una suscripción que Stripe no conoce no se toca: se avisa (p. ej. clav
 ok   S25 un pago sin cuenta correspondiente genera una alerta
 ok   S26 un cliente que Stripe no conoce (otra cuenta o modo) no impide borrar la cuenta
 ok   S27 si Stripe no responde no se borra una cuenta cliente, y queda avisado
+ok   S28 quien administra puede ver una cuenta y levantar una suspensión a mano
 ok   U1 tras un reinicio en otro dispositivo, lo pendiente aparece en pantalla con sus nombres
 ok   U2 "Añadir a mi registro" lo guarda en la cuenta y el aviso desaparece
 ok   U3 añadir nunca pisa una serie que ya tiene datos
@@ -191,5 +194,5 @@ ok   V8 recuperar la contraseña por correo también confirma la cuenta
 ok   V9 el aviso sale solo en cuentas pendientes; las anteriores siguen igual
 ok   V10 con verificar_correo desactivado nada se restringe
 
-106/106 pruebas pasan
+108/108 pruebas pasan
 EXIT 0
