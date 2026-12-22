@@ -310,7 +310,8 @@ function stripe_fila(int $uid): array {
 function stripe_subs_de(array $u): array {
     $subs = [];
     if (!empty($u['stripe_customer'])) {
-        $l = stripe_api('GET', 'subscriptions?customer=' . rawurlencode($u['stripe_customer']) . '&status=all&limit=100');
+        // null = Stripe no conoce ese cliente (p. ej. se creó con las claves de otro modo): no tiene suscripciones aquí
+        $l = stripe_leer('subscriptions?customer=' . rawurlencode($u['stripe_customer']) . '&status=all&limit=100');
         foreach (($l['data'] ?? []) as $x) if (!empty($x['id'])) $subs[$x['id']] = $x;
     }
     if (!empty($u['stripe_sub']) && !isset($subs[$u['stripe_sub']]) && ($x = stripe_leer('subscriptions/' . rawurlencode($u['stripe_sub'])))) $subs[$u['stripe_sub']] = $x;
@@ -366,6 +367,7 @@ function stripe_cancelar_de(array $u): string {
         return '';
     } catch (Throwable $e) {
         log_evento('error', ['msg' => 'No se pudo cancelar la suscripción: ' . mb_substr($e->getMessage(), 0, 200), 'usuario' => (int)$u['id']]);
+        alerta('borrado_bloqueado', 'No se pudo borrar la cuenta ' . (int)$u['id'] . ' porque Stripe no respondió. Si se repite, revisa las claves.', (string)$u['id']);
         return $aviso;
     }
 }

@@ -144,3 +144,11 @@ t('S24 una suscripción que Stripe no conoce no se toca: se avisa (p. ej. claves
 t('S25 un pago sin cuenta correspondiente genera una alerta', async () => {
   await S.webhook('checkout.session.completed', checkout({ id: 999999 })); assert(alertas('pago_sin_cuenta').length === 1);
 });
+t('S26 un cliente que Stripe no conoce (otra cuenta o modo) no impide borrar la cuenta', async () => {
+  S.clienteDesconocido = 'cus_fantasma'; const { u, c } = await logueado({ stripe_customer: 'cus_fantasma' }); await borrar(c, u);
+  S.clienteDesconocido = null; assert(!usuarioBD(u.id), 'no se pudo borrar');
+});
+t('S27 si Stripe no responde no se borra una cuenta cliente, y queda avisado', async () => {
+  const { u, c } = await logueado({ stripe_customer: 'cus_s27' }); S.falla = true; await borrar(c, u); S.falla = false;
+  assert(usuarioBD(u.id) && alertas('borrado_bloqueado').length === 1);
+});

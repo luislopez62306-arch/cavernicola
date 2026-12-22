@@ -1,3 +1,6 @@
 node_modules/
 .claude/worktrees/
 forja-app/var/
+claves-rir/
+backups-rir/
+*.key

@@ -19,5 +19,5 @@ page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfi
 <?php readfile(__DIR__ . '/../src/app_body.html'); ?>
 <script id="plan-data" type="application/json"><?= json_encode($plan, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <script nonce="<?= csp_nonce() ?>">window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>; window.FORJA_UID = <?= (int)$u['id'] ?>; window.FORJA_SALUD = <?= consentimiento_salud((int)$u['id']) ? 'true' : 'false' ?>; window.FORJA_MEDIDAS = <?= mediciones_guardadas((int)$u['id']) ?>;</script>
-<script src="assets/app.js?v=17"></script>
+<script src="assets/app.js?v=18"></script>
 <?php page_end();

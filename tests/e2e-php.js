@@ -1,7 +1,9 @@
 const { chromium } = require('playwright'); const crypto = require('crypto'); const { execFileSync } = require('child_process'); const fs = require('fs');
 const B = process.env.BASE; let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+const stripe = require('./fase1b/stripe-falso');   // Stripe falso local: ninguna prueba sale a Internet
 (async () => {
+  await stripe.arrancar();
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const email = 'q' + Date.now() + '@x.com', pw = 'Abcdef1!xyz';
   await p.goto(B + 'app.php'); ok(p.url().includes('entrar.php'), 'sin sesión → redirige a entrar');
@@ -30,7 +32,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   await p.goto(B + 'cuenta.php'); ok(/Gratis\s*·\s*tu plan/.test(await p.textContent('main')), 'cuenta vuelve a Gratis al cancelar');
   // copia de seguridad
   const out = execFileSync('php', [process.env.ROOT + '/forja-app/bin/backup.php', process.env.BACKUP_DIR]).toString();
-  ok(/^OK /.test(out) && fs.readdirSync(process.env.BACKUP_DIR).filter(f => f.endsWith('.json.gz')).length === 1, 'backup.php genera .json.gz');
+  ok(/^OK /m.test(out) && fs.readdirSync(process.env.BACKUP_DIR).filter(f => f.endsWith('.json.gz.enc')).length === 1, 'backup.php genera .json.gz.enc (cifrada)');
   // borrar cuenta: contraseña incorrecta no borra; correcta sí
   await p.fill('#confirma', 'BORRAR'); await p.fill('#pw_borrar', 'mal'); await p.click('text=Borrar mi cuenta');
   ok((await p.textContent('main')).includes('Para borrar la cuenta'), 'borrado rechazado con contraseña errónea');
@@ -38,5 +40,5 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   await p.goto(B + 'entrar.php'); await p.fill('#email', email); await p.fill('#password', pw); await p.click('button[type=submit]'); await p.waitForTimeout(500);
   ok(p.url().includes('entrar.php'), 'la cuenta borrada ya no puede entrar');
   ok(errs.length === 0, 'sin errores de JS ' + JSON.stringify(errs));
-  await b.close(); process.exit(fails ? 1 : 0);
+  await b.close(); stripe.parar(); process.exit(fails ? 1 : 0);
 })();
