@@ -51,6 +51,8 @@ page_start('Cuenta', $u);
   <div class="wrap cuenta-grid">
     <div class="head"><div class="eyebrow">Cuenta</div><h2 style="margin-top:10px"><?= e($u['nombre']) ?></h2><p class="mut"><?= e($u['email']) ?></p></div>
     <?= aviso_verificacion($u) ?>
+    <?php if (!empty($u['pro_bloqueo'])): ?><div class="alert" role="alert">Tu acceso Pro está suspendido por <?= $u['pro_bloqueo'] === 'disputa' ? 'una disputa del pago' : 'un reembolso' ?>. Si crees que es un error, escríbenos.</div><?php endif; ?>
+    <?php if (($_GET['pago'] ?? '') === 'bloqueado'): ?><div class="alert" role="alert">No se puede iniciar otro pago mientras haya una disputa abierta o perdida.</div><?php endif; ?>
     <?php if (($_GET['pago'] ?? '') === 'verifica'): ?><div class="alert" role="alert">Antes de pagar, confirma tu correo.</div><?php endif; ?>
     <?php if (($_GET['pago'] ?? '') === 'ok'): ?><div class="alert ok" role="status">Pago recibido. Tu plan Pro se activa en unos segundos; recarga si aún no aparece.</div><?php endif; ?>
     <?php if (($_GET['pago'] ?? '') === 'error'): ?><div class="alert" role="alert">No se pudo iniciar el pago. Inténtalo de nuevo.</div><?php endif; ?>

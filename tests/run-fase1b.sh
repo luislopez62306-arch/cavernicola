@@ -4,7 +4,7 @@
 #      MYSQL_DSN=... MYSQL_USER=... MYSQL_PASS=... bash tests/run-fase1b.sh   (base recién creada con schema.sql)
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TMPD="$(mktemp -d)"; trap 'kill $PID 2>/dev/null || true; rm -rf "${TMPD:?}"' EXIT
+TMPD="$(mktemp -d)"; trap 'kill $PID 2>/dev/null || true; if [ -n "$GUARDAR" ]; then mkdir -p "$GUARDAR"; cp "$TMPD/php.log" "$GUARDAR/"; cp -r "$APP/var" "$GUARDAR/" 2>/dev/null || true; fi; rm -rf "${TMPD:?}"' EXIT
 APP="$TMPD/app"; cp -r "${APP_SRC:-$ROOT/forja-app}" "$APP"
 if [ -f "${APP:?}/config.php" ]; then rm -f "${APP:?}/config.php"; fi
 if [ -d "${APP:?}/var" ]; then rm -rf "${APP:?}/var"; fi

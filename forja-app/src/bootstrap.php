@@ -68,7 +68,9 @@ function require_login(): array {
     return $u;
 }
 function is_pro(array $u): bool {
-    return $u['plan'] === 'pro' && (!$u['pro_hasta'] || strtotime($u['pro_hasta']) > time());
+    if ($u['plan'] !== 'pro' || !empty($u['pro_bloqueo'])) return false;   // bloqueo: reembolso o disputa
+    if (!empty($u['pro_hasta'])) return strtotime($u['pro_hasta']) > time();
+    return empty($u['stripe_sub']);   // sin fecha de fin solo vale un Pro puesto a mano, nunca uno de Stripe
 }
 function login_user(int $id): void {
     // Mismo usuario (cambio de contraseña): se conserva el token para no dejar otras pestañas sin poder guardar

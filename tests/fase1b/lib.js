@@ -1,6 +1,6 @@
 // Utilidades de las pruebas de la fase 1B (las lanza tests/run-fase1b.sh). Datos 100 % ficticios.
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
-const { execFileSync, spawnSync } = require('child_process');
+const { execFileSync, spawn, spawnSync } = require('child_process');
 const E = process.env;
 const B = E.BASE, APP = E.APP, CFG = APP + '/config.php', TMP = E.TMPD, ROOT = E.ROOT;
 const tests = []; const test = (nombre, fn) => tests.push([nombre, fn]);
@@ -9,7 +9,11 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 
 const php = (args, env) => execFileSync('php', args, { stdio: ['pipe', 'pipe', 'pipe'], env: { ...E, ...env } }).toString();
 /** Ejecuta un script de consola sin lanzar excepción: {code, out} (salida y errores juntos). */
-const cli = (args, env) => { const r = spawnSync('php', args, { env: { ...E, ...env } }); return { code: r.status, out: String(r.stdout) + String(r.stderr) }; };
+// Asíncrono: el Stripe falso vive en este proceso y debe poder contestar mientras el script corre.
+const cli = (args, env) => new Promise(res => {
+  const h = spawn('php', ['-d', `sendmail_path=cat >> ${E.MAIL}`, ...args], { env: { ...E, ...env } }); let out = '';
+  h.stdout.on('data', d => out += d); h.stderr.on('data', d => out += d); h.on('close', code => res({ code, out }));
+});
 const sql = (q, p = [], cfg = CFG) => JSON.parse(php([ROOT + '/tests/fase1/sql.php', cfg, q, JSON.stringify(p)]));
 const hashPw = pw => JSON.parse(php([ROOT + '/tests/fase1/sql.php', CFG, 'hash', pw]));
 const fecha = (ms = 0) => { const d = new Date(Date.now() + ms), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };

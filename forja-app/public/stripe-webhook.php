@@ -2,7 +2,8 @@
 // Endpoint que Stripe llama al cobrar/cancelar. Configura en Stripe → Developers → Webhooks:
 //   https://TUDOMINIO/stripe-webhook.php
 //   eventos: checkout.session.completed, checkout.session.async_payment_succeeded,
-//            customer.subscription.created, customer.subscription.updated, customer.subscription.deleted
+//            customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
+//            invoice.paid, charge.refunded, charge.dispute.created, charge.dispute.closed
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/stripe.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
