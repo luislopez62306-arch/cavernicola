@@ -7,16 +7,59 @@ declare(strict_types=1);
 const SALUD_VERSION = '1';
 const SALUD_TEXTO = 'Autorizo que se guarden y usen mis medidas corporales (peso y contornos) y la molestia o lesión que indique, solo para mostrar mi progreso y adaptar mis rutinas. Si pido una rutina al coach IA, la molestia se envía a Anthropic, su proveedor. Puedo retirar esta autorización y borrar estos datos cuando quiera.';
 
-function consentimiento_salud(int $uid): bool {
-    $s = db()->prepare("SELECT otorgado, version FROM consentimientos WHERE usuario_id = ? AND tipo = 'salud' ORDER BY id DESC LIMIT 1");
-    $s->execute([$uid]);
+// Autorización aparte para sueño, agujetas, cansancio y molestias marcadas en un ejercicio (fase 2A)
+const RECUP_VERSION = '1';
+const RECUP_TEXTO = 'Autorizo que se guarden y usen mis respuestas sobre sueño, agujetas y cansancio, y las molestias que marque en un ejercicio, solo para mostrarme avisos y sugerencias de entrenamiento. No es un diagnóstico médico. Puedo retirar esta autorización y borrar estos datos cuando quiera.';
+
+function consentimiento(int $uid, string $tipo, string $version): bool {
+    $s = db()->prepare('SELECT otorgado, version FROM consentimientos WHERE usuario_id = ? AND tipo = ? ORDER BY id DESC LIMIT 1');
+    $s->execute([$uid, $tipo]);
     $f = $s->fetch();
-    return $f && (int)$f['otorgado'] === 1 && $f['version'] === SALUD_VERSION;
+    return $f && (int)$f['otorgado'] === 1 && $f['version'] === $version;
 }
-function consentimiento_registrar(int $uid, bool $otorgado): void {
-    db()->prepare("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'salud', ?, ?, ?)")
-        ->execute([$uid, SALUD_VERSION, $otorgado ? 1 : 0, now()]);
-    log_evento('consentimiento_salud', ['usuario' => $uid, 'otorgado' => $otorgado]);
+function consentimiento_salud(int $uid): bool { return consentimiento($uid, 'salud', SALUD_VERSION); }
+function consentimiento_recup(int $uid): bool { return consentimiento($uid, 'recuperacion', RECUP_VERSION); }
+function consentimiento_registrar(int $uid, bool $otorgado, string $tipo = 'salud'): void {
+    db()->prepare('INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$uid, $tipo, $tipo === 'salud' ? SALUD_VERSION : RECUP_VERSION, $otorgado ? 1 : 0, now()]);
+    log_evento('consentimiento_' . $tipo, ['usuario' => $uid, 'otorgado' => $otorgado]);
+}
+
+/** Claves del plan que guardan respuestas de recuperación o molestias. */
+function es_recuperacion($k): bool { return is_string($k) && preg_match('/^(rec|dolor)\|/', $k) === 1; }
+function sin_recuperacion(array $over): array { return array_filter($over, fn($k) => !es_recuperacion($k), ARRAY_FILTER_USE_KEY); }
+
+/** Aplica $cambio a cada plan guardado (el actual y los de las copias anteriores). Dentro de una transacción. */
+function cambiar_planes(PDO $pdo, int $uid, callable $cambio): void {
+    $limpiar = function (string $json) use ($cambio): string {
+        $d = json_decode($json);
+        foreach ([$d, $d->w0 ?? null] as $plan) if (is_object($plan)) $cambio($plan);
+        return json_encode($d, JSON_UNESCAPED_UNICODE);
+    };
+    $s = $pdo->prepare('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0'); $s->execute([$uid]);
+    if (($j = $s->fetchColumn()) !== false) $pdo->prepare('UPDATE progreso SET datos = ? WHERE usuario_id = ? AND semana = 0')->execute([$limpiar($j), $uid]);
+    $s = $pdo->prepare('SELECT id, datos FROM progreso_historial WHERE usuario_id = ?'); $s->execute([$uid]);
+    foreach ($s->fetchAll() as $f) $pdo->prepare('UPDATE progreso_historial SET datos = ? WHERE id = ?')->execute([$limpiar($f['datos']), $f['id']]);
+}
+function quitar_recuperacion(object $plan): void {
+    if (isset($plan->over) && is_object($plan->over)) foreach (array_keys(get_object_vars($plan->over)) as $k) if (es_recuperacion($k)) unset($plan->over->$k);
+}
+/** Marca para que los demás dispositivos borren lo pendiente, y obliga a recargar antes de volver a escribir. */
+function marcar_borrado(PDO $pdo, int $uid, array $marcas): void {
+    foreach ($marcas as $tipo) $pdo->prepare('INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, ?, ?, 0, ?)')->execute([$uid, $tipo, '1', now()]);
+    $pdo->prepare('UPDATE usuarios SET gen = gen + 1 WHERE id = ?')->execute([$uid]);
+}
+function marca_de(int $uid, string $tipo): int {
+    $s = db()->prepare('SELECT MAX(id) FROM consentimientos WHERE usuario_id = ? AND tipo = ?'); $s->execute([$uid, $tipo]);
+    return (int)$s->fetchColumn();
+}
+function borrar_datos_recup(int $uid): void {
+    db_tx(function (PDO $pdo) use ($uid): void {
+        $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $s->execute([$uid]);
+        cambiar_planes($pdo, $uid, 'quitar_recuperacion');
+        marcar_borrado($pdo, $uid, ['recup_borrado']);
+    });
+    log_evento('datos_recuperacion_borrados', ['usuario' => $uid]);
 }
 
 /** Cuántas mediciones hay guardadas (se muestre o no). */
@@ -119,28 +162,17 @@ function borrar_datos_salud(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $s->execute([$uid]);
         $propias = indicaciones_propias($pdo, $uid);   // antes de limpiar las rutinas
-        // Quita medidas y las indicaciones de la molestia de un plan {custom, over, body} o de una copia {w0, w1…}
-        $limpiar = function (string $json) use ($propias): string {
-            $d = json_decode($json);
-            foreach ([$d, $d->w0 ?? null] as $plan) {
-                if (!is_object($plan)) continue;
-                if (isset($plan->body)) $plan->body = [];
-                if (isset($plan->custom)) {
-                    $c = json_decode((string)json_encode($plan->custom), true);
-                    if (plan_derivado_de_salud($c, $propias)) $plan->custom = plan_sin_salud($c, $propias);
-                }
+        // Quita medidas, respuestas de recuperación y las indicaciones de la molestia
+        cambiar_planes($pdo, $uid, function (object $plan) use ($propias): void {
+            if (isset($plan->body)) $plan->body = [];
+            quitar_recuperacion($plan);
+            if (isset($plan->custom)) {
+                $c = json_decode((string)json_encode($plan->custom), true);
+                if (plan_derivado_de_salud($c, $propias)) $plan->custom = plan_sin_salud($c, $propias);
             }
-            return json_encode($d, JSON_UNESCAPED_UNICODE);
-        };
-        $s = $pdo->prepare('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0'); $s->execute([$uid]);
-        if (($j = $s->fetchColumn()) !== false) $pdo->prepare('UPDATE progreso SET datos = ? WHERE usuario_id = ? AND semana = 0')->execute([$limpiar($j), $uid]);
-        $s = $pdo->prepare('SELECT id, datos FROM progreso_historial WHERE usuario_id = ?'); $s->execute([$uid]);
-        foreach ($s->fetchAll() as $f) $pdo->prepare('UPDATE progreso_historial SET datos = ? WHERE id = ?')->execute([$limpiar($f['datos']), $f['id']]);
+        });
         limpiar_rutinas($pdo, $uid);
-        // Marca para que los demás dispositivos borren lo que tengan pendiente de enviar o recuperar
-        $pdo->prepare("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'salud_borrado', ?, 0, ?)")->execute([$uid, SALUD_VERSION, now()]);
-        // Los dispositivos con la versión anterior deben recargar antes de volver a escribir
-        $pdo->prepare('UPDATE usuarios SET gen = gen + 1 WHERE id = ?')->execute([$uid]);
+        marcar_borrado($pdo, $uid, ['salud_borrado', 'recup_borrado']);
     });
     log_evento('datos_salud_borrados', ['usuario' => $uid]);
 }

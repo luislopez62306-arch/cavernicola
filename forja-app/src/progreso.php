@@ -5,6 +5,8 @@ declare(strict_types=1);
 //  · reiniciar (otro bloque, otra rutina, importar) es explícito, guarda copia y sube la "generación"
 //  · una escritura con generación antigua se rechaza, para que un dispositivo desfasado no resucite datos
 
+require_once __DIR__ . '/historial.php';
+
 const HISTORIAL_MAX = 15;
 
 function limpiar_series($sets): array {
@@ -17,6 +19,10 @@ function limpiar_series($sets): array {
             'r' => mb_substr(preg_replace('/[^0-9]/', '', $txt($v['r'] ?? '')), 0, 3),
             'ok' => !empty($v['ok']),
         ];
+        // Opcionales (fase 2A): repeticiones en reserva, día en que se marcó e identificador del ejercicio
+        if (preg_match('/^(10|\d)$/', $txt($v['rir'] ?? ''))) $clean[$k]['rir'] = $txt($v['rir']);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $txt($v['f'] ?? ''))) $clean[$k]['f'] = $txt($v['f']);
+        if (preg_match('/^[a-z0-9-]{2,32}$/', $txt($v['ej'] ?? ''))) $clean[$k]['ej'] = $txt($v['ej']);
     }
     return $clean;
 }
@@ -113,18 +119,28 @@ function guardar_progreso(int $uid, array $in): array {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update());   // ordena las escrituras de este usuario
         $s->execute([$uid]);
         $gen = (int)$s->fetchColumn();
+        // Historial: unión de registros, no depende de la generación
+        if (array_key_exists('hist', $in)) {
+            if (!is_array($in['hist'])) return [422, ['error' => 'Datos inválidos']];
+            guardar_entrenos($pdo, $uid, $in['hist']);
+            return [200, ['ok' => true, 'gen' => $gen]];
+        }
         // Reinicio repetido porque se perdió la respuesta: ya está aplicado
         $rid = is_string($in['rid'] ?? null) && preg_match('/^[a-z0-9]{8,40}$/', $in['rid']) ? $in['rid'] : '';
         if (!empty($in['reset']) && $rid !== '' && (leer_semana($pdo, $uid, 0)['rid'] ?? '') === $rid) return [200, ['ok' => true, 'gen' => $gen, 'ya' => true]];
         if ((int)($in['gen'] ?? 0) !== $gen) return [409, ['error' => 'Tu registro se reinició en otro dispositivo.', 'stale' => true, 'gen' => $gen]];
 
         $salud = consentimiento_salud($uid);
+        $recup = consentimiento_recup($uid);
         if (!empty($in['reset'])) {
             // Medidas: solo manda el dispositivo que las veía (y con permiso). Si no, se conservan las guardadas.
             $guardadas = array_values((array)(leer_semana($pdo, $uid, 0)['body'] ?? []));
             $entrante = is_array($in['plan'] ?? null) ? $in['plan'] : [];
             if (!$salud) unset($entrante['body'], $entrante['body_set']);
             $base = $salud && !empty($in['salud']) ? [] : ['body' => $guardadas];
+            // Igual con las respuestas de recuperación: sin permiso no entran, y las que había se conservan
+            if (!$recup) { unset($entrante['over_set']); if (isset($entrante['over'])) $entrante['over'] = sin_recuperacion((array)$entrante['over']); }
+            if (!$recup || empty($in['recup'])) $base['over'] = array_filter((array)(leer_semana($pdo, $uid, 0)['over'] ?? []), 'es_recuperacion', ARRAY_FILTER_USE_KEY);
             if (!$salud && plan_derivado_de_salud($entrante['custom'] ?? null)) $entrante['custom'] = plan_sin_salud($entrante['custom']);
             $plan = fusionar_plan($base, $entrante);
             if ($plan === null || !is_array($in['semanas'] ?? [])) return [422, ['error' => 'Rutina inválida']];
@@ -134,6 +150,7 @@ function guardar_progreso(int $uid, array $in): array {
                 if ($w >= 1 && $w <= 6) $semanas[$w] = limpiar_series($sets);
             }
             if ($rid !== '') $plan['rid'] = $rid;
+            archivar_registro($pdo, $uid);
             return [200, ['ok' => true, 'gen' => reemplazar_registro($pdo, $uid, $gen, $semanas, $plan, 'reinicio')]];
         }
 
@@ -144,10 +161,15 @@ function guardar_progreso(int $uid, array $in): array {
             $cambios = $in['plan']; $sin = false;
             if (!$salud && (!empty($cambios['body_set']) || !empty($cambios['body']))) { unset($cambios['body_set'], $cambios['body']); $sin = true; }
             if (!$salud && plan_derivado_de_salud($cambios['custom'] ?? null)) { $cambios['custom'] = plan_sin_salud($cambios['custom']); $sin = true; }
+            $sinRecup = false;
+            if (!$recup) {
+                foreach (['over_set', 'over'] as $c) if (isset($cambios[$c]) && is_array($cambios[$c])) { $n = count($cambios[$c]); $cambios[$c] = sin_recuperacion($cambios[$c]); $sinRecup = $sinRecup || count($cambios[$c]) < $n; }
+                if (isset($cambios['over_del'])) $cambios['over_del'] = array_values(array_filter((array)$cambios['over_del'], fn($k) => !is_string($k) || !es_recuperacion($k)));
+            }
             $plan = fusionar_plan(leer_semana($pdo, $uid, 0), $cambios);
             if ($plan === null) return [422, ['error' => 'Rutina inválida']];
             escribir_semana($pdo, $uid, 0, $plan);
-            if ($sin) return [200, ['ok' => true, 'gen' => $gen, 'sin_consentimiento' => true]];
+            if ($sin || $sinRecup) return [200, ['ok' => true, 'gen' => $gen] + ($sin ? ['sin_consentimiento' => true] : []) + ($sinRecup ? ['sin_permiso_recup' => true] : [])];
         } else {
             if (!is_array($in['sets'] ?? null)) return [422, ['error' => 'Datos inválidos']];
             $nuevas = limpiar_series($in['sets']);

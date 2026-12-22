@@ -18,8 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $g = db()->prepare('SELECT gen FROM usuarios WHERE id = ?'); $g->execute([$uid]);
     $salud = consentimiento_salud($uid);
     $resp = ['progreso' => $out, 'gen' => (int)$g->fetchColumn(), 'salud' => $salud];
-    $m = db()->prepare("SELECT MAX(id) FROM consentimientos WHERE usuario_id = ? AND tipo = 'salud_borrado'"); $m->execute([$uid]);
-    $resp['salud_borrada'] = (int)$m->fetchColumn();
+    $resp['salud_borrada'] = marca_de($uid, 'salud_borrado');
+    $resp['recup'] = consentimiento_recup($uid);
+    $resp['recup_borrada'] = marca_de($uid, 'recup_borrado');
+    if (!$resp['recup'] && isset($out->w0->over)) quitar_recuperacion($out->w0);   // no se muestran sin permiso
+    $resp['hist'] = leer_entrenos($uid);
     if (!$salud && isset($out->w0->custom)) {   // plan adoptado: se sirve sin la indicación de la molestia (lo guardado no cambia)
         $custom = json_decode((string)json_encode($out->w0->custom), true);
         if (plan_derivado_de_salud($custom)) $out->w0->custom = plan_sin_salud($custom);

@@ -140,3 +140,13 @@ CREATE TABLE IF NOT EXISTS stripe_duplicadas (
   creado DATETIME NOT NULL,
   CONSTRAINT fk_dup_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Historial por ejercicio: sobrevive a reinicios, bloques nuevos y cambios de rutina
+CREATE TABLE IF NOT EXISTS entrenos (
+  usuario_id INT UNSIGNED NOT NULL,
+  clave VARCHAR(80) NOT NULL,
+  datos TEXT NOT NULL,
+  actualizado DATETIME NOT NULL,
+  PRIMARY KEY (usuario_id, clave),
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

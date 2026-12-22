@@ -31,6 +31,7 @@ foreach ([
     'alertas' => "id $id, codigo VARCHAR(40) NOT NULL, clave VARCHAR(80) NOT NULL DEFAULT '', detalle VARCHAR(400) NOT NULL, veces $int NOT NULL DEFAULT 1, primera DATETIME NOT NULL, ultima DATETIME NOT NULL, avisada $int NOT NULL DEFAULT 0, resuelta DATETIME NULL, UNIQUE (codigo, clave)",
     'sistema' => "clave VARCHAR(40) NOT NULL PRIMARY KEY, valor VARCHAR(190) NOT NULL, actualizado DATETIME NOT NULL",
     'stripe_disputas' => "id VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(30) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'entrenos' => "usuario_id $int NOT NULL, clave VARCHAR(80) NOT NULL, datos TEXT NOT NULL, actualizado DATETIME NOT NULL, PRIMARY KEY (usuario_id, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'stripe_duplicadas' => "sub VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(12) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
 ] as $t => $cols) {
     if (!$existe("SELECT 1 FROM $t LIMIT 1")) { $pdo->exec("CREATE TABLE $t ($cols)$fin"); $hecho[] = $t; }

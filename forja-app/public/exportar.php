@@ -13,6 +13,7 @@ $out = [
     'progreso' => $dec($q('SELECT semana, datos, actualizado FROM progreso WHERE usuario_id = ? ORDER BY semana')),
     'copias_anteriores' => $dec($q('SELECT gen, motivo, datos, creado FROM progreso_historial WHERE usuario_id = ? ORDER BY id')),
     'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
+    'historial_ejercicios' => $dec($q('SELECT clave, datos, actualizado FROM entrenos WHERE usuario_id = ? ORDER BY clave')),
     'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),
 ];
 header('Content-Type: application/json; charset=utf-8');

@@ -1,0 +1,30 @@
+FAIL M1 todos los ejercicios del plan y del generador tienen identificador de catálogo, único y corto  ·  Cannot find module '/home/user/cavernicola/tools/mo
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M2 los nombres antiguos o equivalentes comparten identificador y los desconocidos tienen uno estable  ·  Cannot find module '/home/user/cavernicola/tools/
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M3 series directas e indirectas por músculo  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M4 descarta cargas, repeticiones y RIR imposibles sin romperse  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M5 sin historial no inventa una carga; con datos de otro bloque la estima y lo dice  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M6 tope del rango en todas las series: subir un paso, con explicación  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M7 dentro del rango: mantener el peso y sumar una repetición  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M8 muy por debajo del rango, o dos sesiones seguidas por debajo: bajar, sin pasarse del 10 %  ·  Cannot find module '/home/user/cavernicola/tools/motor.js
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M9 series sin completar o al fallo cuando pedía margen: no subir  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
+FAIL M10 principiante frente a avanzado  ·  Cannot find module '/home/user/cavernicola/tools/motor.js'
+Require stack:
+- /home/user/cavernicola/tests/fase2a/motor.js
