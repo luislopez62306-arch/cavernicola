@@ -82,7 +82,6 @@ M	tools/forja.tpl.html
 M	tools/php-sync.js
 M	vercel-site/index.html
 M	vercel-site/sw.js
-A	docs/fase-1b/ARCHIVOS-MODIFICADOS.md
 ```
 
 Además, las evidencias en `docs/fase-1b/evidencias/`.
