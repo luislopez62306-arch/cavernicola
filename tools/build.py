@@ -40,7 +40,7 @@ assert tpl.count('/*__MOTOR__*/') == 1 and '</' not in motor + catalogo
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1
 tpl = tpl.replace('  /*__MOTOR_UI__*/', ui)
-app = open(os.path.join(T, 'app-ui.js'), encoding='utf-8').read().rstrip('\n')
+app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('app-ui.js', 'retencion-ui.js'))
 assert tpl.count('  /*__APP_UI__*/') == 1 and '</script' not in app
 tpl = tpl.replace('  /*__APP_UI__*/', app)
 tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + catalogo + ');')

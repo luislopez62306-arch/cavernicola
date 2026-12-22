@@ -286,6 +286,67 @@ function crearMotor(CATALOGO) {
     return { semanas, racha, porcentaje, dias: o.dias || 0 };
   }
 
+  // ---------- constancia, logros y recordatorios ----------
+  // Se cuentan semanas y sesiones, nunca volumen: nada de esto premia entrenar de más.
+  const diaIso = n => new Date(n * 86400000).toISOString().slice(0, 10);
+  const fechasHechas = (historial, hoy) => [...new Set(Object.values(historial || {}).filter(e => e && seriesDe(e).length).map(e => e.f).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && (!hoy || f <= hoy)))].sort();
+  const metaDias = (v, porDefecto) => { const n = Math.round(Number(v)), d = n >= 1 ? n : Math.round(Number(porDefecto)) || 3; return Math.max(1, Math.min(6, d)); };
+  /** Las últimas n semanas naturales (lunes a domingo), de la más antigua a la actual. */
+  function semanasNaturales(historial, o) {
+    const ahora = lunes(dias(o.hoy)), out = [];
+    for (let i = (o.n || 8) - 1; i >= 0; i--) {
+      const desde = ahora - 7 * i, hasta = desde + 6, ent = Object.values(historial || {}).filter(e => e && e.f && dias(e.f) >= desde && dias(e.f) <= hasta && seriesDe(e).length);
+      out.push({ desde: diaIso(desde), dias: new Set(ent.map(e => e.f)).size, series: ent.reduce((a, e) => a + seriesDe(e).length, 0), kilos: Math.round(ent.reduce((a, e) => a + seriesDe(e).reduce((b, x) => b + x[0] * x[1], 0), 0)) });
+    }
+    return out;
+  }
+  /** Semanas en las que se llegó a la meta. Una semana incompleta o una sola semana sin entrenar no cortan la racha; dos seguidas, sí. */
+  function racha(historial, o) {
+    const fechas = fechasHechas(historial, o.hoy), por = {}, meta = metaDias(o.meta);
+    fechas.forEach(f => { const s = lunes(dias(f)); por[s] = (por[s] || 0) + 1; });
+    const ahora = lunes(dias(o.hoy)); let actual = 0, mejor = 0, vacias = 0;
+    for (let s = fechas.length ? lunes(dias(fechas[0])) : ahora; s <= ahora; s += 7) {
+      const n = por[s] || 0;
+      if (n >= meta) { actual++; vacias = 0; mejor = Math.max(mejor, actual); } else if (n) vacias = 0; else if (s < ahora && ++vacias >= 2) actual = 0;
+    }
+    return { actual, mejor, estaSemana: por[ahora] || 0, meta };
+  }
+  /** Días naturales seguidos con entrenamiento hasta hoy (o hasta ayer si hoy aún no se entrenó). */
+  function diasSeguidos(historial, hoy) {
+    const con = new Set(fechasHechas(historial, hoy)); let n = dias(hoy), total = 0;
+    if (!con.has(hoy)) n--;
+    while (con.has(diaIso(n))) { total++; n--; }
+    return total;
+  }
+  /** Récords que superan a uno anterior (la primera marca de cada ejercicio no cuenta). */
+  const recordsNuevos = historial => Object.values(porEjercicio(historial)).flatMap(v => records(v).filter(r => !r.inicial));
+  function nuevoRecord(previas, ej, nombre, kg, r) {
+    const antes = validas(previas, x => !x.dl); if (!antes.length) return false;
+    const u = records(antes.concat({ ej, n: nombre, f: '9999-12-31', b: 99, w: 9, d: 9, s: [[kg, r]] })).pop();
+    return !!u && u.f === '9999-12-31';
+  }
+  function logros(historial, o) {
+    const sesiones = fechasHechas(historial, o.hoy).length, semanas = racha(historial, o).mejor, marcas = recordsNuevos(historial).length;
+    const descargas = Object.values(historial || {}).some(e => e && e.dl && seriesDe(e).length) ? 1 : 0;
+    const uno = (id, titulo, texto, tengo, meta) => ({ id, titulo, texto, hecho: tengo >= meta, avance: [Math.min(tengo, meta), meta] });
+    return [uno('s1', 'Primera sesión', 'Registraste tu primer entrenamiento.', sesiones, 1),
+      ...[10, 25, 50, 100].map(n => uno('s' + n, n + ' sesiones', 'Sesiones registradas, al ritmo que sea.', sesiones, n)),
+      ...[4, 8, 12].map(n => uno('r' + n, n + ' semanas de constancia', 'Semanas en las que llegaste a tu meta.', semanas, n)),
+      uno('pr1', 'Primer récord', 'Superaste una marca anterior.', marcas, 1), uno('pr10', '10 récords', 'Diez marcas superadas.', marcas, 10),
+      uno('desc', 'Descarga hecha', 'Registraste una semana de descarga: bajar la carga también es entrenar bien.', descargas, 1)];
+  }
+  /** Recordatorio semanal como archivo de calendario: lo gestiona el teléfono, sin servidor ni servicios externos. dias: 1 = lunes. */
+  function calendarioIcs(o) {
+    const DIA = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'], elegidos = [...new Set((o.dias || []).filter(d => Number.isInteger(d) && d >= 1 && d <= 7))].sort();
+    const h = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(o.hora || '');
+    if (!elegidos.length || !h || !/^\d{4}-\d{2}-\d{2}$/.test(o.hoy || '')) return '';
+    let n = dias(o.hoy); while (!elegidos.includes((n + 3) % 7 + 1)) n++;
+    const f = x => x.replace(/-/g, '');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FORJA//Entrenamiento//ES', 'BEGIN:VEVENT', 'UID:forja-entreno@local', 'DTSTAMP:' + f(o.hoy) + 'T000000Z',
+      'DTSTART:' + f(diaIso(n)) + 'T' + h[1] + h[2] + '00', 'DURATION:PT1H30M', 'RRULE:FREQ=WEEKLY;BYDAY=' + elegidos.map(d => DIA[d - 1]).join(','), 'SUMMARY:Entrenar (FORJA)',
+      'DESCRIPTION:Si necesitas descansar\\, no pasa nada.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Entrenar (FORJA)', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  }
+
   // ---------- informe para un coach (futuro) ----------
   /** Resumen sin datos personales. Lo relativo a salud solo entra con autorización. */
   function informe(d) {
@@ -299,7 +360,8 @@ function crearMotor(CATALOGO) {
   }
 
   return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, rango,
-    entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe };
+    entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe,
+    metaDias, semanasNaturales, racha, diasSeguidos, nuevoRecord, recordsNuevos, logros, calendarioIcs };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor;
   const MOTOR = crearMotor([{"id":"press-banca-inclinado","nombre":"Press inclinado con barra a 30°","musculo":"Pecho superior","equipo":"barra","tipo":"c","indirectos":["hombro","triceps"]},{"id":"press-inclinado-smith","nombre":"Smith inclinado","musculo":"Pecho superior","equipo":"smith","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-inclinado-mancuernas","nombre":"Press inclinado con mancuernas a 30°","musculo":"Pecho superior","equipo":"mancuernas","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-inclinado-neutro","nombre":"Press inclinado con mancuernas, agarre neutro","musculo":"Pecho superior","equipo":"mancuernas","tipo":"c","indirectos":["hombro","triceps"],"sustituye":false},{"id":"press-inclinado-maquina","nombre":"Press inclinado en máquina","musculo":"Pecho superior","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-plano-mancuernas","nombre":"Press plano con mancuernas","musculo":"Pecho medio","equipo":"mancuernas","tipo":"c","indirectos":["hombro","triceps"]},{"id":"press-plano-maquina","nombre":"Press plano en máquina","musculo":"Pecho medio","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-convergente","nombre":"Máquina de press convergente","musculo":"Pecho completo","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-hammer","nombre":"Press en Hammer Strength","musculo":"Pecho completo","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-declinado-maquina","nombre":"Press declinado en máquina","musculo":"Pecho inferior","equipo":"maquina","tipo":"a","indirectos":["triceps","hombro"]},{"id":"fondos-inclinados","nombre":"Fondos con torso inclinado","musculo":"Pecho inferior","equipo":"corporal","tipo":"a","indirectos":["triceps","hombro"],"carga":"corporal"},{"id":"fondos-lastre","nombre":"Fondos con lastre, torso inclinado","musculo":"Pecho inferior · tríceps","equipo":"corporal","tipo":"a","indirectos":["hombro"],"carga":"corporal"},{"id":"cruces-polea-baja","nombre":"Cruces en polea de abajo hacia arriba","musculo":"Pecho superior","equipo":"polea","tipo":"i","indirectos":["hombro"]},{"id":"cruces-polea-alta","nombre":"Cruces en polea alta","musculo":"Pecho","equipo":"polea","tipo":"i","indirectos":["hombro"]},{"id":"aperturas-peck-deck","nombre":"Aperturas en peck deck","musculo":"Pecho","equipo":"maquina","tipo":"i","indirectos":["hombro"]},{"id":"aperturas-inclinadas","nombre":"Aperturas inclinadas con mancuerna","musculo":"Pecho superior","equipo":"mancuernas","tipo":"i","indirectos":["hombro"]},{"id":"dominadas-lastradas","nombre":"Dominadas lastradas","musculo":"Dorsal ancho","equipo":"corporal","tipo":"c","indirectos":["biceps","trapecio"],"carga":"corporal"},{"id":"dominadas-neutras","nombre":"Dominadas agarre neutro","musculo":"Dorsal ancho","equipo":"corporal","tipo":"c","indirectos":["biceps","trapecio"],"carga":"corporal"},{"id":"dominadas-asistidas","nombre":"Dominadas neutras asistidas","musculo":"Dorsal ancho","equipo":"maquina","tipo":"a","indirectos":["biceps"],"carga":"asistida"},{"id":"jalon-pesado","nombre":"Jalón al pecho pesado","musculo":"Dorsal ancho","equipo":"polea","tipo":"c","indirectos":["biceps"]},{"id":"jalon-neutro","nombre":"Jalón al pecho, agarre neutro","musculo":"Dorsal ancho","equipo":"polea","tipo":"a","alias":["Jalón al pecho con agarre neutro","Jalón con agarre neutro"],"indirectos":["biceps"]},{"id":"jalon-unilateral","nombre":"Jalón unilateral en polea","musculo":"Dorsal ancho","equipo":"polea","tipo":"i","indirectos":["biceps"]},{"id":"remo-barra","nombre":"Remo con barra","musculo":"Espalda media · dorsal","equipo":"barra","tipo":"c","indirectos":["biceps","hombro"]},{"id":"remo-pendlay","nombre":"Remo Pendlay","musculo":"Espalda media · dorsal","equipo":"barra","tipo":"c","indirectos":["biceps","hombro"]},{"id":"remo-apoyo-pecho","nombre":"Remo con apoyo en el pecho","musculo":"Dorsal · romboides","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-maquina-apoyo","nombre":"Remo en máquina con apoyo en el pecho","musculo":"Dorsal · romboides","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-polea","nombre":"Remo sentado en polea","musculo":"Dorsal · romboides","equipo":"polea","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-mancuerna","nombre":"Remo con mancuerna a una mano","musculo":"Dorsal · espalda baja","equipo":"mancuernas","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-unilateral-maquina","nombre":"Remo unilateral en máquina","musculo":"Dorsal · espalda baja","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-t","nombre":"Remo en T","musculo":"Espalda media · trapecio","equipo":"barra","tipo":"c","indirectos":["biceps","hombro"]},{"id":"remo-t-apoyo","nombre":"Remo en T con apoyo","musculo":"Espalda media","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"pullover-polea","nombre":"Pullover en polea","musculo":"Dorsal (aislado)","equipo":"polea","tipo":"i","indirectos":["triceps"]},{"id":"pullover-mancuerna","nombre":"Pullover con mancuerna","musculo":"Dorsal (aislado)","equipo":"mancuernas","tipo":"i","indirectos":["pecho","triceps"]},{"id":"press-militar-sentado","nombre":"Press militar sentado con mancuernas","musculo":"Deltoides anterior y lateral","equipo":"mancuernas","tipo":"c","indirectos":["triceps"]},{"id":"press-hombro-maquina","nombre":"Press de hombro en máquina","musculo":"Deltoides anterior y lateral","equipo":"maquina","tipo":"a","indirectos":["triceps"]},{"id":"press-militar-maquina","nombre":"Press militar en máquina","musculo":"Deltoides anterior","equipo":"maquina","tipo":"c","indirectos":["triceps"]},{"id":"press-militar-mancuernas","nombre":"Press militar con mancuernas","musculo":"Deltoides anterior","equipo":"mancuernas","tipo":"c","indirectos":["triceps"]},{"id":"press-maquina-neutro","nombre":"Press en máquina con agarre neutro","musculo":"Deltoides anterior","equipo":"maquina","tipo":"c","indirectos":["triceps"]},{"id":"elevacion-frontal-disco","nombre":"Elevación frontal con disco ligera","musculo":"Deltoides anterior","equipo":"mancuernas","tipo":"i","sustituye":false},{"id":"laterales-polea","nombre":"Elevaciones laterales en polea","musculo":"Deltoides lateral","equipo":"polea","tipo":"i","alias":["Laterales en polea","Laterales en polea a una mano","Elevación lateral en polea a una mano"]},{"id":"laterales-mancuernas","nombre":"Elevaciones laterales con mancuernas","musculo":"Deltoides lateral","equipo":"mancuernas","tipo":"i","alias":["Laterales con mancuerna"]},{"id":"laterales-maquina","nombre":"Elevaciones laterales en máquina","musculo":"Deltoides lateral","equipo":"maquina","tipo":"i","alias":["Laterales en máquina"]},{"id":"face-pull","nombre":"Face pull","musculo":"Deltoides posterior","equipo":"polea","tipo":"i","indirectos":["trapecio"]},{"id":"pajaros-maquina","nombre":"Pájaros en máquina","musculo":"Deltoides posterior","equipo":"maquina","tipo":"i","alias":["Pájaros en máquina (reverse peck deck)"],"indirectos":["trapecio"]},{"id":"pajaros-mancuernas","nombre":"Pájaros con mancuernas","musculo":"Deltoides posterior","equipo":"mancuernas","tipo":"i","indirectos":["trapecio"]},{"id":"pajaros-polea","nombre":"Pájaros en polea cruzada","musculo":"Deltoides posterior","equipo":"polea","tipo":"i","indirectos":["trapecio"]},{"id":"sentadilla-libre-profunda","nombre":"Sentadilla libre profunda","musculo":"Cuádriceps · glúteo","equipo":"barra","tipo":"c","alias":["Sentadilla libre o hack"],"indirectos":["femoral","abs"]},{"id":"sentadilla-hack","nombre":"Sentadilla hack","musculo":"Cuádriceps · glúteo","equipo":"maquina","tipo":"c","alias":["Hack en máquina"]},{"id":"sentadilla-hack-pendulo","nombre":"Sentadilla hack o péndulo","musculo":"Cuádriceps (vasto lateral)","equipo":"maquina","tipo":"a","indirectos":["gluteo"]},{"id":"sentadilla-perfecta-inversa","nombre":"Sentadilla perfecta inversa","musculo":"Cuádriceps (vasto lateral)","equipo":"maquina","tipo":"a","alias":["Sentadilla perfecta inversa (o hack inversa)"],"indirectos":["gluteo"]},{"id":"sentadilla-smith-talones","nombre":"Sentadilla en Smith con talones elevados","musculo":"Cuádriceps (vasto medial)","equipo":"smith","tipo":"a","indirectos":["gluteo"]},{"id":"prensa-45","nombre":"Prensa de piernas a 45°","musculo":"Cuádriceps","equipo":"maquina","tipo":"c","alias":["Prensa de piernas, pies bajos"],"indirectos":["gluteo","femoral"]},{"id":"prensa-horizontal","nombre":"Prensa horizontal","musculo":"Cuádriceps","equipo":"maquina","tipo":"c","indirectos":["gluteo"]},{"id":"prensa-rango-limitado","nombre":"Prensa 45° con rango limitado (hasta 90°)","musculo":"Cuádriceps","equipo":"maquina","tipo":"c","indirectos":["gluteo"],"sustituye":false},{"id":"isometrico-prensa","nombre":"Isométrico en prensa 3×30 s","musculo":"Cuádriceps","equipo":"maquina","tipo":"i","carga":"combinada","sustituye":false},{"id":"bulgara","nombre":"Sentadilla búlgara","musculo":"Cuádriceps · glúteo","equipo":"mancuernas","tipo":"a","indirectos":["femoral"]},{"id":"bulgara-inclinada","nombre":"Sentadilla búlgara con torso inclinado","musculo":"Glúteo · femoral","equipo":"mancuernas","tipo":"a","indirectos":["cuadriceps"]},{"id":"zancadas-caminando","nombre":"Zancadas caminando","musculo":"Cuádriceps · glúteo","equipo":"mancuernas","tipo":"a","indirectos":["femoral"]},{"id":"zancada-atras-smith","nombre":"Zancada atrás en Smith","musculo":"Glúteo · femoral","equipo":"smith","tipo":"a","indirectos":["cuadriceps"]},{"id":"extension-cuadriceps","nombre":"Extensión de cuádriceps","musculo":"Cuádriceps","equipo":"maquina","tipo":"i"},{"id":"extension-rango-corto","nombre":"Extensión de cuádriceps en rango corto","musculo":"Cuádriceps","equipo":"maquina","tipo":"i","sustituye":false},{"id":"sissy-squat","nombre":"Sissy squat asistida","musculo":"Cuádriceps","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"biserie-ext-curl-sentado","nombre":"Biserie: extensión de cuádriceps + curl femoral sentado","musculo":"Cuádriceps · femoral","equipo":"maquina","tipo":"i","carga":"combinada"},{"id":"ext-curl-acostado","nombre":"Extensión + curl femoral acostado","musculo":"Cuádriceps · femoral","equipo":"maquina","tipo":"i","carga":"combinada"},{"id":"curl-femoral-sentado","nombre":"Curl femoral sentado","musculo":"Femoral","equipo":"maquina","tipo":"i"},{"id":"curl-femoral-acostado","nombre":"Curl femoral acostado","musculo":"Femoral","equipo":"maquina","tipo":"i"},{"id":"curl-nordico","nombre":"Curl femoral nórdico asistido","musculo":"Femoral","equipo":"corporal","tipo":"c","indirectos":["gluteo"],"carga":"corporal"},{"id":"peso-muerto-rumano","nombre":"Peso muerto rumano","musculo":"Femoral · glúteo","equipo":"barra","tipo":"c","indirectos":["dorsal","trapecio"]},{"id":"rumano-mancuernas","nombre":"Rumano con mancuernas","musculo":"Femoral · glúteo","equipo":"mancuernas","tipo":"c","indirectos":["dorsal","trapecio"]},{"id":"hip-thrust","nombre":"Hip thrust","musculo":"Glúteo mayor","equipo":"barra","tipo":"a","indirectos":["femoral"]},{"id":"hip-thrust-maquina","nombre":"Hip thrust en máquina","musculo":"Glúteo mayor","equipo":"maquina","tipo":"a","indirectos":["femoral"]},{"id":"hip-thrust-ligero","nombre":"Hip thrust ligero","musculo":"Glúteo","equipo":"barra","tipo":"a","indirectos":["femoral"],"sustituye":false},{"id":"puente-una-pierna","nombre":"Puente de glúteo a una pierna","musculo":"Glúteo","equipo":"corporal","tipo":"a","indirectos":["femoral"],"carga":"corporal"},{"id":"pantorrilla-pie","nombre":"Pantorrilla de pie","musculo":"Gastrocnemio","equipo":"maquina","tipo":"i"},{"id":"pantorrilla-prensa","nombre":"Pantorrilla en prensa","musculo":"Gastrocnemio","equipo":"maquina","tipo":"i"},{"id":"pantorrilla-sentado","nombre":"Pantorrilla sentado","musculo":"Sóleo","equipo":"maquina","tipo":"i"},{"id":"curl-inclinado","nombre":"Curl inclinado con mancuernas","musculo":"Bíceps (cabeza larga)","equipo":"mancuernas","tipo":"i"},{"id":"curl-bayesiano","nombre":"Curl bayesiano en polea","musculo":"Bíceps (cabeza larga)","equipo":"polea","tipo":"i"},{"id":"curl-barra","nombre":"Curl con barra","musculo":"Bíceps","equipo":"barra","tipo":"i"},{"id":"curl-barra-z","nombre":"Curl con barra Z","musculo":"Bíceps","equipo":"barra","tipo":"i"},{"id":"curl-predicador-maquina","nombre":"Curl en máquina predicador","musculo":"Bíceps","equipo":"maquina","tipo":"i"},{"id":"curl-martillo","nombre":"Curl martillo","musculo":"Braquial · antebrazo","equipo":"mancuernas","tipo":"i"},{"id":"curl-martillo-polea","nombre":"Curl martillo en polea","musculo":"Braquial · antebrazo","equipo":"polea","tipo":"i","alias":["Curl martillo en polea con cuerda"]},{"id":"frances-barra-z","nombre":"Press francés con barra Z","musculo":"Tríceps (cabeza larga)","equipo":"barra","tipo":"i"},{"id":"frances-polea","nombre":"Press francés en polea","musculo":"Tríceps (cabeza larga)","equipo":"polea","tipo":"i"},{"id":"extension-cabeza-polea","nombre":"Extensión de tríceps sobre la cabeza en polea","musculo":"Tríceps (cabeza larga)","equipo":"polea","tipo":"i","alias":["Extensión sobre la cabeza en polea"]},{"id":"extension-mancuerna","nombre":"Extensión con mancuerna a dos manos","musculo":"Tríceps (cabeza larga)","equipo":"mancuernas","tipo":"i","alias":["Extensión con mancuerna"]},{"id":"pushdown-cuerda","nombre":"Pushdown de tríceps con cuerda","musculo":"Tríceps (cabeza lateral)","equipo":"polea","tipo":"i","alias":["Pushdown con cuerda"]},{"id":"pushdown-barra-v","nombre":"Pushdown con barra V","musculo":"Tríceps (cabeza lateral)","equipo":"polea","tipo":"i"},{"id":"fondos-maquina","nombre":"Fondos en máquina","musculo":"Tríceps","equipo":"maquina","tipo":"a","indirectos":["pecho","hombro"]},{"id":"press-cerrado-smith","nombre":"Press cerrado en Smith","musculo":"Tríceps","equipo":"smith","tipo":"a","indirectos":["pecho","hombro"]},{"id":"superserie-curl-extension","nombre":"Superserie: curl en polea + extensión de tríceps en polea","musculo":"Bíceps · tríceps","equipo":"polea","tipo":"i","carga":"combinada"},{"id":"curl-extension-mancuernas","nombre":"Curl y extensión con mancuernas","musculo":"Bíceps · tríceps","equipo":"mancuernas","tipo":"i","carga":"combinada"},{"id":"piernas-colgado","nombre":"Elevación de piernas colgado","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"rodillas-banco","nombre":"Elevación de rodillas en banco","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"crunch-polea","nombre":"Crunch en polea alta","musculo":"Abdomen","equipo":"polea","tipo":"i"},{"id":"crunch-maquina","nombre":"Crunch en máquina","musculo":"Abdomen","equipo":"maquina","tipo":"i"},{"id":"rueda-abdominal","nombre":"Rueda abdominal","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"plancha-larga","nombre":"Plancha larga","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"combinada","sustituye":false}]);
@@ -448,7 +510,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       if (cambio) { HC = null; persist(w); }
     }
   }
-  const conservar = over => Object.keys(over).filter(k => k === 'motor' || /^(rec|dolor)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
+  const conservar = over => Object.keys(over).filter(k => k === 'motor' || k === 'meta' || k === 'aviso' || /^(rec|dolor|metaf)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
 
   function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? SEGURIDAD.todo(CUSTOM.dias) : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
   // ---------- guardado en el servidor (solo app PHP; build.py lo inserta en app.js) ----------
@@ -458,7 +520,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {}, base: {}, llenoBody: {}, maxBody: 0 });
   // Claves de «over» que el servidor combina entre dispositivos (la misma lista que src/progreso.php)
-  const fusionable = k => /^(nota\|.*|\d{1,2}\|\d{1,2}|motor|dec\|[a-z0-9-]+)$/.test(k);
+  const fusionable = k => /^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/.test(k);
   const bodyEnviables = () => Object.keys(pend.body).filter(d => !pend.llenoBody[d]);
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
@@ -687,7 +749,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   function tituloChoque(c){
     if (c.tipo === 'm') return 'Medición del ' + c.d;
     if (c.tipo === 'n') return 'Nota de la semana ' + c.k.split('|')[1] + ', día ' + c.k.split('|')[2];
-    if (c.tipo === 'a') return c.k === 'motor' ? 'Tu perfil de entrenamiento' : c.k.startsWith('dec|') ? 'Tu decisión sobre una sugerencia' : 'Ajuste de rutina: Día ' + c.k.split('|')[0] + ' · ' + (c.nombre || 'ejercicio');
+    if (c.tipo === 'a') return c.k === 'motor' ? 'Tu perfil de entrenamiento' : c.k === 'meta' ? 'Tu meta semanal' : c.k === 'aviso' ? 'Tus recordatorios' : c.k.startsWith('metaf|') ? 'Una meta de peso' : c.k.startsWith('dec|') ? 'Tu decisión sobre una sugerencia' : 'Ajuste de rutina: Día ' + c.k.split('|')[0] + ' · ' + (c.nombre || 'ejercicio');
     const [d, , j] = c.k.split('|'); return 'Semana ' + c.w + ' · Día ' + d + ' · ' + (c.nombre || 'ejercicio') + ' · S' + (+j + 1);
   }
   // Choques sin resolver: quedan en el dispositivo hasta que se elija
@@ -1187,7 +1249,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
         kg.addEventListener('input', () => upd({kg: kg.value.trim()}));
         rp.addEventListener('input', () => upd({r: rp.value.trim()}));
         ri.addEventListener('input', () => { const t = ri.value.trim(); upd({rir: /^(10|\d)$/.test(t) ? t : ''}); });
-        tk.addEventListener('click', () => { const ok = !dato(w, d.n, X, j).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) startRest(parseRest(rest), name, j+1, n); });
+        tk.addEventListener('click', () => { const ok = !dato(w, d.n, X, j).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) celebrar(w, X, dato(w, d.n, X, j)); if (ok) startRest(parseRest(rest), name, j+1, n); });
         row.append(lb, kg, rp, ri, tk); sets.append(row);
         // Con dos versiones sin resolver la serie se bloquea: escribir encima confundiría cuál se queda
         if (typeof serieEnChoque === 'function' && serieEnChoque(w, key(d.n, i, j))) {
@@ -1576,7 +1638,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   const seriesTxt = e => e.s.map(x => fmtKg(x[0]) + ' × ' + x[1] + (x[2] != null ? ' (RIR ' + x[2] + ')' : '')).join(' · ');
 
   // ----- vistas -----
-  const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','calendario','recomendaciones'], coach:['coach','generador'], biblioteca:['biblioteca'],
+  const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], biblioteca:['biblioteca'],
     herramientas:['herramientas'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
   // En la barra inferior, lo que no tiene botón propio cuelga de «Más»
   const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach' };
@@ -1891,7 +1953,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'),
+    ul.append(item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -1902,7 +1964,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
 
   function renderApp(){
     if (vista === 'plan' && !unaPagina()) ponPref('ui-plan', '1');
-    renderCalendario(); renderRecomendaciones(); renderHoy(); renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca();
+    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca();
     pintarEnfoque();
   }
   function iniciarApp(){
@@ -1913,6 +1975,108 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   }
   // Con los scripts ya ejecutados (coach.js añade su sección después de app.js)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarApp); else setTimeout(iniciarApp, 0);
+  // ---------- constancia y metas (tools/retencion-ui.js). Las reglas viven en tools/motor.js ----------
+  const METAS_FZ = 5;
+  const metaSemanal = () => MOTOR.metaDias((S.over['meta'] || {}).d, prefs().dias || PLAN.length);
+  const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  const hoyIso = () => (new Date(hoyISO() + 'T12:00:00').getDay() + 6) % 7 + 1;
+  function guardarAjuste(k, v){ if (v == null) delete S.over[k]; else S.over[k] = v; persistPlan(); }
+
+  function tarjetaSemana(){
+    const h = histTodo(), hoy = hoyISO(), meta = metaSemanal();
+    const [antes, esta] = MOTOR.semanasNaturales(h, { hoy, n: 2 }), r = MOTOR.racha(h, { hoy, meta }), seguidos = MOTOR.diasSeguidos(h, hoy);
+    const card = el('article', 'tarjeta semana');
+    const puntos = el('div', 'puntos'); puntos.setAttribute('aria-hidden', 'true'); for (let i = 0; i < meta; i++) puntos.append(el('i', i < esta.dias ? 'hecho' : ''));
+    card.append(el('h3', null, 'Tu semana'), el('p', 'cifra-semana', esta.dias + ' de ' + meta + ' entrenamientos'), puntos);
+    if (esta.series) card.append(el('p', 'tnote', plural(esta.series, 'serie', 'series') + ' · ' + fmt(esta.kilos) + ' kg movidos'));
+    card.append(el('p', 'tnote', 'Racha: ' + plural(r.actual, 'semana cumplida', 'semanas cumplidas') + (antes.dias ? ' · La semana pasada: ' + plural(antes.dias, 'entrenamiento', 'entrenamientos') : '')));
+    const marcas = MOTOR.recordsNuevos(h).filter(x => x.f && x.f >= esta.desde).length;
+    if (marcas) card.append(el('p', 'semana-pr', plural(marcas, 'récord', 'récords') + ' esta semana'));
+    if (seguidos >= 6) card.append(el('p', 'semana-descanso', 'Llevas ' + seguidos + ' días seguidos. Un descanso ayuda a recuperar y no corta tu racha.'));
+    else if (esta.dias >= meta) card.append(el('p', 'tnote', 'Meta de la semana cumplida. Descansar también cuenta.'));
+    card.append(enlace('Metas y logros', '#metas', 'link'));
+    return card;
+  }
+  function tarjetaAviso(){
+    const a = S.over['aviso'], hoy = hoyISO();
+    if (!a || !(a.d || []).includes(hoyIso()) || Object.values(histTodo()).some(e => e.f === hoy)) return null;
+    return nodo('article', 'tarjeta aviso-hoy', el('p', null, 'Hoy te propusiste entrenar (' + a.h + '). Si tu cuerpo pide descanso, no pasa nada.'));
+  }
+  BLOQUES_HOY.push(tarjetaAviso, tarjetaSemana);
+
+  // ----- aviso de récord: discreto, una vez por ejercicio y día -----
+  const celebrados = new Set();
+  function celebrar(w, X, serie){
+    const kg = kgNum(serie.kg), r = parseInt(serie.r, 10), hoy = hoyISO();
+    if (!(kg >= 0) || !(r > 0) || isDeload(w) || celebrados.has(hoy + '|' + X.id)) return;
+    if (!MOTOR.nuevoRecord(porEj(X.id).filter(e => e.f !== hoy), X.id, X.name, kg, r)) return;
+    celebrados.add(hoy + '|' + X.id);
+    let box = $('#recordAviso');
+    if (!box) { box = el('div'); box.id = 'recordAviso'; box.setAttribute('role', 'status'); document.body.append(box); }
+    const cerrar = boton('✕', 'btn', () => { box.hidden = true; }); cerrar.setAttribute('aria-label', 'Cerrar aviso');
+    box.replaceChildren(nodo('p', null, el('b', null, 'Nuevo récord'), el('span', null, X.name + ': ' + fmtKg(kg) + ' kg × ' + r)), cerrar); box.hidden = false;
+    clearTimeout(box._t); box._t = setTimeout(() => { box.hidden = true; }, 8000);
+  }
+
+  // ----- metas y logros -----
+  function renderMetas(){
+    const box = $('#metasBody'); if (!box || box.contains(document.activeElement) && document.activeElement.matches('input')) return;
+    box.replaceChildren();
+    const h = histTodo(), hoy = hoyISO(), meta = metaSemanal();
+    const campo = (texto, control) => nodo('label', 'campo', el('span', null, texto), control);
+
+    const sel = el('select'); for (let i = 1; i <= 6; i++) { const o = el('option', null, plural(i, 'día', 'días')); o.value = i; o.selected = i === meta; sel.append(o); }
+    sel.addEventListener('change', () => { guardarAjuste('meta', { d: +sel.value }); renderApp(); });
+    const semanas = MOTOR.semanasNaturales(h, { hoy, n: 8 }), tope = Math.max(meta, ...semanas.map(s => s.dias), 1);
+    const barras = el('ul', 'adh'); barras.style.setProperty('--meta', (meta / tope * 100) + '%');
+    semanas.forEach(s => { const li = el('li'), i = el('i'); i.style.height = (s.dias / tope * 100) + '%';
+      li.append(el('b', null, String(s.dias)), nodo('span', 'adh-col', i), el('small', null, fechaCorta(s.desde)));
+      li.setAttribute('aria-label', 'Semana del ' + fechaLarga(s.desde) + ': ' + plural(s.dias, 'entrenamiento', 'entrenamientos')); barras.append(li); });
+    box.append(nodo('article', 'tarjeta', el('h3', null, 'Meta semanal'), campo('Entrenamientos por semana', sel),
+      el('p', 'tnote', 'Elige lo que puedas sostener y deja al menos un día libre. La línea marca tu meta.'), barras));
+
+    const fuerza = el('article', 'tarjeta'); fuerza.append(el('h3', null, 'Metas de peso'));
+    const metas = Object.keys(S.over).filter(k => k.startsWith('metaf|')).sort();
+    const nombreDe = id => (porEj(id).map(e => e.n).filter(Boolean).pop()) || (MOTOR.porId(id) || {}).nombre || 'Ejercicio';
+    metas.forEach(k => {
+      const id = k.slice(6), objetivo = +S.over[k].kg, mejor = Math.max(0, ...porEj(id).filter(e => !e.dl).flatMap(e => (e.s || []).map(x => x[0])));
+      const pct = Math.min(100, Math.round(mejor / objetivo * 100)), barra = el('div', 'barra'), i = el('i'); i.style.width = pct + '%'; barra.append(i);
+      barra.setAttribute('role', 'progressbar'); barra.setAttribute('aria-valuemin', '0'); barra.setAttribute('aria-valuemax', '100'); barra.setAttribute('aria-valuenow', String(pct)); barra.setAttribute('aria-label', 'Avance en ' + nombreDe(id));
+      const q = boton('Quitar', 'link', () => { guardarAjuste(k, null); renderApp(); }); q.setAttribute('aria-label', 'Quitar la meta de ' + nombreDe(id));
+      fuerza.append(nodo('div', 'meta-item', el('b', null, nombreDe(id)), el('span', 'tnote', fmtKg(mejor) + ' de ' + fmtKg(objetivo) + ' kg' + (mejor >= objetivo ? ' · conseguida' : '')), barra, q));
+    });
+    if (metas.length < METAS_FZ) {
+      const ids = [...new Set(PLAN.flatMap(d => exFor(S.week, d).map(x => x.id)).concat(Object.values(h).map(e => e.ej)))].filter(id => (MOTOR.porId(id) || {}).carga !== 'asistida' && !S.over['metaf|' + id] && id.length <= 32);
+      const ej = el('select'); ids.map(id => [id, nombreDe(id)]).sort((a, b) => a[1].localeCompare(b[1], 'es')).forEach(([id, n]) => { const o = el('option', null, n); o.value = id; ej.append(o); });
+      const kg = el('input'); kg.inputMode = 'decimal'; kg.autocomplete = 'off';
+      const msg = el('p', 'tnote'); msg.setAttribute('role', 'status');
+      const add = boton('Añadir meta', 'btn', () => { const v = kgNum(kg.value); if (!(v >= 1 && v <= 500)) { msg.textContent = 'Escribe un peso entre 1 y 500 kg.'; return; } kg.blur(); guardarAjuste('metaf|' + ej.value, { kg: v }); renderApp(); });
+      fuerza.append(nodo('div', 'meta-nueva', campo('Ejercicio de la meta', ej), campo('Peso objetivo (kg)', kg), add), msg,
+        el('p', 'tnote', 'Sube solo cuando completes las repeticiones con el RIR indicado. No hace falta probar tu máximo.'));
+    }
+    box.append(fuerza);
+
+    const lista = el('ul', 'logros'); MOTOR.logros(h, { hoy, meta }).forEach(l => {
+      lista.append(nodo('li', l.hecho ? 'hecho' : '', el('b', null, l.titulo), el('span', null, l.texto), el('small', null, l.hecho ? 'Conseguido' : l.avance[0] + ' de ' + l.avance[1]))); });
+    box.append(nodo('article', 'tarjeta', el('h3', null, 'Logros'), lista));
+
+    const a = S.over['aviso'] || { d: [], h: '18:00' };
+    const hora = el('input'); hora.type = 'time'; hora.value = a.h || '18:00';
+    const dias = el('div', 'aviso-dias'); dias.setAttribute('role', 'group'); dias.setAttribute('aria-label', 'Días del recordatorio');
+    const checks = DIAS_SEM.map((n, i) => { const c = el('input'); c.type = 'checkbox'; c.value = i + 1; c.checked = (a.d || []).includes(i + 1); c.setAttribute('aria-label', n); dias.append(nodo('label', null, c, el('span', null, n.slice(0, 3)))); return c; });
+    const elegidos = () => checks.filter(c => c.checked).map(c => +c.value);
+    const msg = el('p', 'tnote'); msg.setAttribute('role', 'status');
+    const guardar = () => { const d = elegidos(); guardarAjuste('aviso', d.length && /^\d{2}:\d{2}$/.test(hora.value) ? { d, h: hora.value } : null); renderHoy(); };
+    checks.forEach(c => c.addEventListener('change', guardar)); hora.addEventListener('change', guardar);
+    const bajar = boton('Añadir a mi calendario', 'btn', () => {
+      const ics = MOTOR.calendarioIcs({ dias: elegidos(), hora: hora.value, hoy: hoyISO() });
+      if (!ics) { msg.textContent = 'Elige al menos un día y una hora.'; return; }
+      const link = el('a'); link.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); link.download = 'forja-entrenamiento.ics'; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+      msg.textContent = 'Abre el archivo descargado para añadirlo al calendario de tu teléfono.';
+    });
+    box.append(nodo('article', 'tarjeta', el('h3', null, 'Recordatorios (opcionales)'), dias, campo('Hora', hora), bajar, msg,
+      el('p', 'tnote', 'La app muestra un aviso esos días. Para que suene aunque esté cerrada, añade el archivo a tu calendario; no usamos servicios externos.')));
+  }
 
   // ---------- render: progress ----------
   function renderProgress(){

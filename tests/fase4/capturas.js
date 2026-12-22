@@ -5,7 +5,7 @@ require('../fase3/ia_falsa').iniciar(Number(process.env.IA_PORT));
 const DEST = process.env.DESTINO || 'docs/fase-4-5/capturas';
 const hace = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const guardar = (u, f, s, extra) => sql('INSERT INTO entrenos (usuario_id, clave, datos, actualizado) VALUES (?, ?, ?, ?)', [u.id, clave(f), JSON.stringify(entrada(f, Object.assign({ s }, extra))), '2026-01-01 00:00:00']);
-const VISTAS = ['hoy', 'plan', 'progreso', 'biblioteca', 'calendario', 'recomendaciones', 'coach', 'mas'];
+const VISTAS = ['hoy', 'plan', 'progreso', 'metas', 'biblioteca', 'calendario', 'recomendaciones', 'coach', 'mas'];
 const ANCHOS = (process.env.ANCHOS || '320,375,390,430,1280').split(',').map(Number);
 const TEMAS = (process.env.TEMAS || 'dark,light').split(',');
 test('capturas', async () => {

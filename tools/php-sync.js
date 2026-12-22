@@ -5,7 +5,7 @@
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {}, base: {}, llenoBody: {}, maxBody: 0 });
   // Claves de «over» que el servidor combina entre dispositivos (la misma lista que src/progreso.php)
-  const fusionable = k => /^(nota\|.*|\d{1,2}\|\d{1,2}|motor|dec\|[a-z0-9-]+)$/.test(k);
+  const fusionable = k => /^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/.test(k);
   const bodyEnviables = () => Object.keys(pend.body).filter(d => !pend.llenoBody[d]);
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
@@ -234,7 +234,7 @@
   function tituloChoque(c){
     if (c.tipo === 'm') return 'Medición del ' + c.d;
     if (c.tipo === 'n') return 'Nota de la semana ' + c.k.split('|')[1] + ', día ' + c.k.split('|')[2];
-    if (c.tipo === 'a') return c.k === 'motor' ? 'Tu perfil de entrenamiento' : c.k.startsWith('dec|') ? 'Tu decisión sobre una sugerencia' : 'Ajuste de rutina: Día ' + c.k.split('|')[0] + ' · ' + (c.nombre || 'ejercicio');
+    if (c.tipo === 'a') return c.k === 'motor' ? 'Tu perfil de entrenamiento' : c.k === 'meta' ? 'Tu meta semanal' : c.k === 'aviso' ? 'Tus recordatorios' : c.k.startsWith('metaf|') ? 'Una meta de peso' : c.k.startsWith('dec|') ? 'Tu decisión sobre una sugerencia' : 'Ajuste de rutina: Día ' + c.k.split('|')[0] + ' · ' + (c.nombre || 'ejercicio');
     const [d, , j] = c.k.split('|'); return 'Semana ' + c.w + ' · Día ' + d + ' · ' + (c.nombre || 'ejercicio') + ' · S' + (+j + 1);
   }
   // Choques sin resolver: quedan en el dispositivo hasta que se elija

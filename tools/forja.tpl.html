@@ -1133,6 +1133,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   </div>
 </section>
 
+<section id="metas">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Metas y logros</h2></div>
+      <p class="mut">Constancia a tu ritmo: descansar no rompe nada.</p>
+    </div>
+    <div class="metas" id="metasBody"></div>
+  </div>
+</section>
+
 <section id="calendario">
   <div class="wrap">
     <div class="sec-head">
@@ -1435,7 +1445,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       if (cambio) { HC = null; persist(w); }
     }
   }
-  const conservar = over => Object.keys(over).filter(k => k === 'motor' || /^(rec|dolor)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
+  const conservar = over => Object.keys(over).filter(k => k === 'motor' || k === 'meta' || k === 'aviso' || /^(rec|dolor|metaf)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
 
   function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? SEGURIDAD.todo(CUSTOM.dias) : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
   function loadLocal(){ try { const v = JSON.parse(localStorage.getItem('forja-v1') || 'null'); if (v) { S.hist = v.hist || {}; S.prog = v.prog || {}; S.week = v.week || 1; S.day = v.day || 1; S.over = v.over || {}; S.body = Array.isArray(v.body) ? v.body : []; setPlan(v.custom); } } catch(e){} }
@@ -1749,7 +1759,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
         kg.addEventListener('input', () => upd({kg: kg.value.trim()}));
         rp.addEventListener('input', () => upd({r: rp.value.trim()}));
         ri.addEventListener('input', () => { const t = ri.value.trim(); upd({rir: /^(10|\d)$/.test(t) ? t : ''}); });
-        tk.addEventListener('click', () => { const ok = !dato(w, d.n, X, j).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) startRest(parseRest(rest), name, j+1, n); });
+        tk.addEventListener('click', () => { const ok = !dato(w, d.n, X, j).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) celebrar(w, X, dato(w, d.n, X, j)); if (ok) startRest(parseRest(rest), name, j+1, n); });
         row.append(lb, kg, rp, ri, tk); sets.append(row);
         // Con dos versiones sin resolver la serie se bloquea: escribir encima confundiría cuál se queda
         if (typeof serieEnChoque === 'function' && serieEnChoque(w, key(d.n, i, j))) {

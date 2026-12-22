@@ -256,6 +256,67 @@ function crearMotor(CATALOGO) {
     return { semanas, racha, porcentaje, dias: o.dias || 0 };
   }
 
+  // ---------- constancia, logros y recordatorios ----------
+  // Se cuentan semanas y sesiones, nunca volumen: nada de esto premia entrenar de más.
+  const diaIso = n => new Date(n * 86400000).toISOString().slice(0, 10);
+  const fechasHechas = (historial, hoy) => [...new Set(Object.values(historial || {}).filter(e => e && seriesDe(e).length).map(e => e.f).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && (!hoy || f <= hoy)))].sort();
+  const metaDias = (v, porDefecto) => { const n = Math.round(Number(v)), d = n >= 1 ? n : Math.round(Number(porDefecto)) || 3; return Math.max(1, Math.min(6, d)); };
+  /** Las últimas n semanas naturales (lunes a domingo), de la más antigua a la actual. */
+  function semanasNaturales(historial, o) {
+    const ahora = lunes(dias(o.hoy)), out = [];
+    for (let i = (o.n || 8) - 1; i >= 0; i--) {
+      const desde = ahora - 7 * i, hasta = desde + 6, ent = Object.values(historial || {}).filter(e => e && e.f && dias(e.f) >= desde && dias(e.f) <= hasta && seriesDe(e).length);
+      out.push({ desde: diaIso(desde), dias: new Set(ent.map(e => e.f)).size, series: ent.reduce((a, e) => a + seriesDe(e).length, 0), kilos: Math.round(ent.reduce((a, e) => a + seriesDe(e).reduce((b, x) => b + x[0] * x[1], 0), 0)) });
+    }
+    return out;
+  }
+  /** Semanas en las que se llegó a la meta. Una semana incompleta o una sola semana sin entrenar no cortan la racha; dos seguidas, sí. */
+  function racha(historial, o) {
+    const fechas = fechasHechas(historial, o.hoy), por = {}, meta = metaDias(o.meta);
+    fechas.forEach(f => { const s = lunes(dias(f)); por[s] = (por[s] || 0) + 1; });
+    const ahora = lunes(dias(o.hoy)); let actual = 0, mejor = 0, vacias = 0;
+    for (let s = fechas.length ? lunes(dias(fechas[0])) : ahora; s <= ahora; s += 7) {
+      const n = por[s] || 0;
+      if (n >= meta) { actual++; vacias = 0; mejor = Math.max(mejor, actual); } else if (n) vacias = 0; else if (s < ahora && ++vacias >= 2) actual = 0;
+    }
+    return { actual, mejor, estaSemana: por[ahora] || 0, meta };
+  }
+  /** Días naturales seguidos con entrenamiento hasta hoy (o hasta ayer si hoy aún no se entrenó). */
+  function diasSeguidos(historial, hoy) {
+    const con = new Set(fechasHechas(historial, hoy)); let n = dias(hoy), total = 0;
+    if (!con.has(hoy)) n--;
+    while (con.has(diaIso(n))) { total++; n--; }
+    return total;
+  }
+  /** Récords que superan a uno anterior (la primera marca de cada ejercicio no cuenta). */
+  const recordsNuevos = historial => Object.values(porEjercicio(historial)).flatMap(v => records(v).filter(r => !r.inicial));
+  function nuevoRecord(previas, ej, nombre, kg, r) {
+    const antes = validas(previas, x => !x.dl); if (!antes.length) return false;
+    const u = records(antes.concat({ ej, n: nombre, f: '9999-12-31', b: 99, w: 9, d: 9, s: [[kg, r]] })).pop();
+    return !!u && u.f === '9999-12-31';
+  }
+  function logros(historial, o) {
+    const sesiones = fechasHechas(historial, o.hoy).length, semanas = racha(historial, o).mejor, marcas = recordsNuevos(historial).length;
+    const descargas = Object.values(historial || {}).some(e => e && e.dl && seriesDe(e).length) ? 1 : 0;
+    const uno = (id, titulo, texto, tengo, meta) => ({ id, titulo, texto, hecho: tengo >= meta, avance: [Math.min(tengo, meta), meta] });
+    return [uno('s1', 'Primera sesión', 'Registraste tu primer entrenamiento.', sesiones, 1),
+      ...[10, 25, 50, 100].map(n => uno('s' + n, n + ' sesiones', 'Sesiones registradas, al ritmo que sea.', sesiones, n)),
+      ...[4, 8, 12].map(n => uno('r' + n, n + ' semanas de constancia', 'Semanas en las que llegaste a tu meta.', semanas, n)),
+      uno('pr1', 'Primer récord', 'Superaste una marca anterior.', marcas, 1), uno('pr10', '10 récords', 'Diez marcas superadas.', marcas, 10),
+      uno('desc', 'Descarga hecha', 'Registraste una semana de descarga: bajar la carga también es entrenar bien.', descargas, 1)];
+  }
+  /** Recordatorio semanal como archivo de calendario: lo gestiona el teléfono, sin servidor ni servicios externos. dias: 1 = lunes. */
+  function calendarioIcs(o) {
+    const DIA = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'], elegidos = [...new Set((o.dias || []).filter(d => Number.isInteger(d) && d >= 1 && d <= 7))].sort();
+    const h = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(o.hora || '');
+    if (!elegidos.length || !h || !/^\d{4}-\d{2}-\d{2}$/.test(o.hoy || '')) return '';
+    let n = dias(o.hoy); while (!elegidos.includes((n + 3) % 7 + 1)) n++;
+    const f = x => x.replace(/-/g, '');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FORJA//Entrenamiento//ES', 'BEGIN:VEVENT', 'UID:forja-entreno@local', 'DTSTAMP:' + f(o.hoy) + 'T000000Z',
+      'DTSTART:' + f(diaIso(n)) + 'T' + h[1] + h[2] + '00', 'DURATION:PT1H30M', 'RRULE:FREQ=WEEKLY;BYDAY=' + elegidos.map(d => DIA[d - 1]).join(','), 'SUMMARY:Entrenar (FORJA)',
+      'DESCRIPTION:Si necesitas descansar\\, no pasa nada.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Entrenar (FORJA)', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  }
+
   // ---------- informe para un coach (futuro) ----------
   /** Resumen sin datos personales. Lo relativo a salud solo entra con autorización. */
   function informe(d) {
@@ -269,6 +330,7 @@ function crearMotor(CATALOGO) {
   }
 
   return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, rango,
-    entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe };
+    entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe,
+    metaDias, semanasNaturales, racha, diasSeguidos, nuevoRecord, recordsNuevos, logros, calendarioIcs };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor;
