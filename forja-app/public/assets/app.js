@@ -5,6 +5,8 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
   // ---------- state ----------
+  // app con cuentas: sin autorización no se piden ni muestran medidas (en las demás versiones se quedan en el dispositivo)
+  let SALUD = window.FORJA_SALUD !== false;
   const S = { week: 1, day: 1, prog: {}, over: {}, body: [] }; // prog["w1"]["d1|i|j"] = {kg, r, ok}
 
   const isDeload = w => /descarga/i.test(SEM[w-1][1]);
@@ -128,7 +130,7 @@
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    pend = vacio(); pend.gen = gen; pend.reset = { rid, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend = vacio(); pend.gen = gen; pend.reset = { rid, salud: SALUD, semanas: copy(S.prog), plan: copy(planActual()) };
     savePend(); setSave('Guardando…', false); programar(0);
   }
   function persistAll(){ persistAllClear(); }
@@ -154,7 +156,7 @@
     try {
       if (pend.reset) {
         const sent = copy(pend.reset);
-        const res = await enviar({ reset:true, rid: sent.rid, gen, semanas: sent.semanas, plan: sent.plan });
+        const res = await enviar({ reset:true, rid: sent.rid, salud: !!sent.salud, gen, semanas: sent.semanas, plan: sent.plan });
         gen = res.gen; pend.gen = gen;
         const ahora = pend.reset; pend.reset = null;
         // "ya": el servidor aplicó un envío anterior (se perdió la respuesta), quizá sin lo último:
@@ -178,7 +180,8 @@
         for (const k in sent.over) if (sent.over[k] === null) plan.over_del.push(k); else plan.over_set[k] = sent.over[k];
         for (const d in sent.body) if (sent.body[d] === null) plan.body_del.push(d); else plan.body_set.push(sent.body[d]);
         if ('custom' in sent) plan.custom = sent.custom;
-        await enviar({ semana: 0, gen, plan });
+        const res0 = await enviar({ semana: 0, gen, plan });
+        if (res0.sin_consentimiento) { SALUD = false; S.body = []; synced.body = {}; pend.body = {}; renderAll(); }
         for (const k in sent.over) { if (sent.over[k] === null) delete synced.over[k]; else synced.over[k] = sent.over[k]; if (igual(pend.over[k], sent.over[k])) delete pend.over[k]; }
         for (const d in sent.body) { if (sent.body[d] === null) delete synced.body[d]; else synced.body[d] = sent.body[d]; if (igual(pend.body[d], sent.body[d])) delete pend.body[d]; }
         if ('custom' in sent) { synced.custom = sent.custom; if (igual(pend.custom, sent.custom)) delete pend.custom; }
@@ -222,7 +225,7 @@
       if (!r.ok) throw new Error(r.status);
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
-      gen = d.gen || 0;
+      gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
       if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }
@@ -509,7 +512,7 @@
     side.append(el('div','eyebrow','Claves de la sesión'), ks, el('p','quote','“'+d.fr+'”'));
     // nota de la sesión (se guarda con tus ajustes del plan)
     const nk = 'nota|'+w+'|'+d.n, nw = el('div','sess-note'), lab = el('label',null,'Notas de esta sesión'); lab.htmlFor = 'sessNote';
-    const ta = el('textarea'); ta.id = 'sessNote'; ta.rows = 4; ta.maxLength = 500; ta.placeholder = 'Cómo dormiste, molestias, qué peso probar la próxima vez…'; ta.value = (S.over[nk] || {}).t || '';
+    const ta = el('textarea'); ta.id = 'sessNote'; ta.rows = 4; ta.maxLength = 500; ta.placeholder = 'Cómo te fue y qué peso probar la próxima vez…'; ta.value = (S.over[nk] || {}).t || '';
     const nst = el('span','sn-state'); nst.setAttribute('aria-live','polite'); let nT = null;
     ta.addEventListener('input', () => { clearTimeout(nT); nT = setTimeout(() => { const v = ta.value.trim().slice(0, 500); if (v) S.over[nk] = { t: v }; else delete S.over[nk]; persistPlan(); nst.textContent = v ? 'Nota guardada' : ''; }, 500); });
     nw.append(lab, ta, nst);
@@ -759,7 +762,7 @@
     const ov = {}; for (const k in S.over) { if (/^\d+\|\d+$/.test(k)) { if (map[k]) ov[map[k]] = S.over[k]; } else ov[k] = S.over[k]; } S.over = ov;
     persistAll();
   }
-  function renderAll(){ migratePlan(); const tk = S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || '') + (toolTab === 'rm' ? '|' + bestSets().length : ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
+  function renderAll(){ migratePlan(); const tk = SALUD + '|' + S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || '') + (toolTab === 'rm' ? '|' + bestSets().length : ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
 
   // ---------- generator ----------
   const POOL = {
@@ -1155,6 +1158,12 @@
     return svg;
   }
   function toolPeso(box){
+    if (!SALUD) {
+      const n = window.FORJA_MEDIDAS || 0, a = el('a','btn gold','Autorizar en mi cuenta'); a.href = 'cuenta.php#salud'; a.style.alignSelf = 'flex-start';
+      box.append(el('p','tnote','Para guardar tu peso y medidas necesitamos tu autorización: son datos de salud.'));
+      if (n) box.append(el('p','tnote','Tienes '+n+(n === 1 ? ' medición guardada' : ' mediciones guardadas')+'. No se muestran hasta que autorices; también puedes borrarlas desde tu cuenta.'));
+      box.append(a); return;
+    }
     const f = el('div','tform');
     f.append(tfield('Peso (kg)','bw','78,5'), tfield('Cintura (cm)','bc','82'), tfield('Pecho (cm)','bp','104'), tfield('Brazo (cm)','bb','38'), tfield('Muslo (cm)','bm','60'));
     const go = el('button','btn gold','Guardar medición'); go.type='button'; go.style.alignSelf = 'flex-start';
@@ -1417,8 +1426,9 @@
       if (!confirm('Esto reemplaza el progreso guardado aquí por el del archivo. ¿Continuar?')) return;
       S.prog = d.prog || {}; S.over = d.over || {}; S.body = Array.isArray(d.body) ? d.body : []; setPlan(d.custom);
       for (let w = 1; w <= 6; w++) S.prog['w'+w] = S.prog['w'+w] || {};
+      const sinMedidas = !SALUD && S.body.length; if (!SALUD) S.body = [];
       persistAll(); renderAll();
-      $('#importMsg').textContent = 'Datos importados.';
+      $('#importMsg').textContent = sinMedidas ? 'Datos importados, salvo las mediciones: falta tu autorización en Cuenta.' : 'Datos importados.';
     } catch(err) { $('#importMsg').textContent = 'Ese archivo no es una copia de RIR. Elige el .json que descargaste con "Descargar mis datos".'; }
   });
   initStore();

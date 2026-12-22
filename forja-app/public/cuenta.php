@@ -5,12 +5,19 @@ require __DIR__ . '/../src/stripe.php';
 $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
-$msg = ''; $err = '';
+$msg = ''; $err = ''; $msgSalud = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
     $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$u['id']]);
     $h = (string)$st->fetchColumn();
-    if (limite_sumar('cuenta', (string)$u['id'], 900) > 10) {
+    if (in_array(post_str('accion'), ['salud_si', 'salud_no', 'salud_borrar'], true)) {
+        $accion = post_str('accion'); $uid = (int)$u['id'];
+        if (limite_sumar('salud', (string)$uid, 900) > 30) { http_response_code(429); $msgSalud = 'Demasiados cambios seguidos. Espera unos minutos.'; }
+        elseif ($accion === 'salud_no') { consentimiento_registrar($uid, false); $msgSalud = 'Autorización retirada. Tus datos quedan guardados, pero ya no se muestran ni se usan.'; }
+        elseif (post_str('acepto') !== '1') $msgSalud = 'Marca la casilla para continuar.';
+        elseif ($accion === 'salud_si') { consentimiento_registrar($uid, true); $msgSalud = 'Autorización registrada.'; }
+        else { borrar_datos_salud($uid); $msgSalud = 'Se borraron tus medidas y molestias. Tu entrenamiento sigue igual.'; }
+    } elseif (limite_sumar('cuenta', (string)$u['id'], 900) > 10) {
         http_response_code(429); $err = 'Demasiados intentos. Espera 15 minutos.';
     } elseif (post_str('accion') === 'borrar') {
         if (!password_verify(post_str('pw_borrar'), $h) || strtoupper(trim(post_str('confirma'))) !== 'BORRAR') {
@@ -57,6 +64,23 @@ page_start('Cuenta', $u);
       <div class="field"><label for="nueva2">Repite la nueva</label><input class="input" id="nueva2" name="nueva2" type="password" autocomplete="new-password" required></div>
       <button class="btn gold" type="submit">Guardar contraseña</button>
     </form>
+    <?php $salud = consentimiento_salud((int)$u['id']); $nMed = mediciones_guardadas((int)$u['id']); ?>
+    <div class="panel" id="salud" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
+      <div class="eyebrow">Privacidad</div><h3>Datos de salud</h3>
+      <?php if ($msgSalud): ?><div class="alert ok" role="status"><?= e($msgSalud) ?></div><?php endif; ?>
+      <p class="mut small">Estado: <b><?= $salud ? 'autorizado' : 'sin autorizar' ?></b>. Mediciones guardadas: <?= (int)$nMed ?>.</p>
+      <?php if (!$salud): ?>
+        <form method="post" style="display:flex;flex-direction:column;gap:12px"><?= csrf_field() ?><input type="hidden" name="accion" value="salud_si">
+          <label class="small" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="acepto" value="1" required style="margin-top:4px"><span><?= e(SALUD_TEXTO) ?></span></label>
+          <button class="btn gold" type="submit">Autorizar</button></form>
+      <?php else: ?>
+        <p class="mut small"><?= e(SALUD_TEXTO) ?></p>
+        <form method="post"><?= csrf_field() ?><input type="hidden" name="accion" value="salud_no"><button class="btn" type="submit">Retirar autorización</button></form>
+      <?php endif; ?>
+      <form method="post" style="display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px"><?= csrf_field() ?><input type="hidden" name="accion" value="salud_borrar">
+        <label class="small" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="acepto" value="1" required style="margin-top:4px"><span>Entiendo que se borran mis medidas y molestias y no se puede deshacer.</span></label>
+        <button class="btn" type="submit">Borrar mis datos de salud</button></form>
+    </div>
     <div class="panel" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
       <div class="eyebrow">Tus datos</div><h3>Descargar o borrar</h3>
       <form method="post" action="exportar.php"><?= csrf_field() ?><button class="btn" type="submit">Descargar mis datos (JSON)</button></form>

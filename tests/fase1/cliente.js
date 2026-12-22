@@ -74,7 +74,7 @@ test('K6 empezar un bloque nuevo: guarda copia y el dispositivo atrasado no revi
   assert(/otro dispositivo|Guardado en tu cuenta/.test(await b.p.textContent('#saveState')), await b.p.textContent('#saveState'));
 });
 test('K7 mediciones corporales: se guardan y se pueden borrar', async () => {
-  const u = usuario(); const a = await dispositivo(u);
+  const u = usuario(); sql("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'salud', '1', 1, '2026-01-01 00:00:00')", [u.id]); const a = await dispositivo(u);
   await a.p.fill('#bw', '80'); await a.p.getByRole('button', { name: 'Guardar medición' }).click(); await espera(1500);
   assert((semana(u, 0).body || []).length === 1, 'no se guardó: ' + JSON.stringify(semana(u, 0)));
   await a.p.getByRole('button', { name: 'Borrar la última medición' }).click(); await espera(1500);

@@ -16,7 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $out = new stdClass();
     foreach ($st as $row) $out->{'w' . $row['semana']} = json_decode($row['datos']) ?: new stdClass();
     $g = db()->prepare('SELECT gen FROM usuarios WHERE id = ?'); $g->execute([$uid]);
-    json_out(['progreso' => $out, 'gen' => (int)$g->fetchColumn()]);
+    $salud = consentimiento_salud($uid);
+    $resp = ['progreso' => $out, 'gen' => (int)$g->fetchColumn(), 'salud' => $salud];
+    if (!$salud && isset($out->w0->body)) { $resp['body_guardadas'] = count((array)$out->w0->body); $out->w0->body = []; }   // no se muestra sin permiso
+    json_out($resp);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['error' => 'Método no permitido'], 405);

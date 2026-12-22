@@ -37,7 +37,7 @@
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    pend = vacio(); pend.gen = gen; pend.reset = { rid, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend = vacio(); pend.gen = gen; pend.reset = { rid, salud: SALUD, semanas: copy(S.prog), plan: copy(planActual()) };
     savePend(); setSave('Guardando…', false); programar(0);
   }
   function persistAll(){ persistAllClear(); }
@@ -63,7 +63,7 @@
     try {
       if (pend.reset) {
         const sent = copy(pend.reset);
-        const res = await enviar({ reset:true, rid: sent.rid, gen, semanas: sent.semanas, plan: sent.plan });
+        const res = await enviar({ reset:true, rid: sent.rid, salud: !!sent.salud, gen, semanas: sent.semanas, plan: sent.plan });
         gen = res.gen; pend.gen = gen;
         const ahora = pend.reset; pend.reset = null;
         // "ya": el servidor aplicó un envío anterior (se perdió la respuesta), quizá sin lo último:
@@ -87,7 +87,8 @@
         for (const k in sent.over) if (sent.over[k] === null) plan.over_del.push(k); else plan.over_set[k] = sent.over[k];
         for (const d in sent.body) if (sent.body[d] === null) plan.body_del.push(d); else plan.body_set.push(sent.body[d]);
         if ('custom' in sent) plan.custom = sent.custom;
-        await enviar({ semana: 0, gen, plan });
+        const res0 = await enviar({ semana: 0, gen, plan });
+        if (res0.sin_consentimiento) { SALUD = false; S.body = []; synced.body = {}; pend.body = {}; renderAll(); }
         for (const k in sent.over) { if (sent.over[k] === null) delete synced.over[k]; else synced.over[k] = sent.over[k]; if (igual(pend.over[k], sent.over[k])) delete pend.over[k]; }
         for (const d in sent.body) { if (sent.body[d] === null) delete synced.body[d]; else synced.body[d] = sent.body[d]; if (igual(pend.body[d], sent.body[d])) delete pend.body[d]; }
         if ('custom' in sent) { synced.custom = sent.custom; if (igual(pend.custom, sent.custom)) delete pend.custom; }
@@ -131,7 +132,7 @@
       if (!r.ok) throw new Error(r.status);
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
-      gen = d.gen || 0;
+      gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
       if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }

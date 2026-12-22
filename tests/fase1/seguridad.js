@@ -40,6 +40,8 @@ class Cliente {
   async leer() { const r = await this.req('api/progreso.php'); return JSON.parse(r.text); }
 }
 const logueado = async (extra) => { const u = nuevoUsuario(extra); const c = new Cliente(); const r = await c.entrar(u.email, u.pw); assert(r.status === 302, 'login falló: ' + r.status); return { u, c }; };
+// fase 1B: las medidas corporales exigen autorización previa
+const consentir = u => sql("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'salud', '1', 1, ?)", [u.id, '2026-01-01 00:00:00']);
 const limpiarLimites = () => { try { sql('DELETE FROM intentos'); } catch (e) {} };
 
 // ---------- Stripe falso ----------
@@ -148,7 +150,7 @@ test('B3 reiniciar el bloque guarda copia anterior y rechaza escrituras antiguas
   const h = sql('SELECT datos FROM progreso_historial WHERE usuario_id = ?', [u.id]); assert(h.some(x => x.datos.includes('100')), 'no hay copia del bloque anterior');
 });
 test('B4 mediciones y notas de dos dispositivos se combinan', async () => {
-  const { u, c } = await logueado(); const d2 = new Cliente(); await d2.entrar(u.email, u.pw);
+  const { u, c } = await logueado(); consentir(u); const d2 = new Cliente(); await d2.entrar(u.email, u.pw);
   await c.api({ semana: 0, plan: { body_set: [{ d: '2026-01-01', kg: 70 }], over_set: { 'nota|1|1': { t: 'a' } } } });
   await d2.api({ semana: 0, plan: { body_set: [{ d: '2026-01-08', kg: 71 }], over_set: { 'nota|1|2': { t: 'b' } } } });
   const w0 = (await c.leer()).progreso.w0; assert(w0.body.length === 2 && w0.over['nota|1|1'] && w0.over['nota|1|2'], JSON.stringify(w0));

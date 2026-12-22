@@ -118,8 +118,14 @@ function guardar_progreso(int $uid, array $in): array {
         if (!empty($in['reset']) && $rid !== '' && (leer_semana($pdo, $uid, 0)['rid'] ?? '') === $rid) return [200, ['ok' => true, 'gen' => $gen, 'ya' => true]];
         if ((int)($in['gen'] ?? 0) !== $gen) return [409, ['error' => 'Tu registro se reinició en otro dispositivo.', 'stale' => true, 'gen' => $gen]];
 
+        $salud = consentimiento_salud($uid);
         if (!empty($in['reset'])) {
-            $plan = fusionar_plan([], is_array($in['plan'] ?? null) ? $in['plan'] : []);
+            // Medidas: solo manda el dispositivo que las veía (y con permiso). Si no, se conservan las guardadas.
+            $guardadas = array_values((array)(leer_semana($pdo, $uid, 0)['body'] ?? []));
+            $entrante = is_array($in['plan'] ?? null) ? $in['plan'] : [];
+            if (!$salud) unset($entrante['body'], $entrante['body_set']);
+            $base = $salud && !empty($in['salud']) ? [] : ['body' => $guardadas];
+            $plan = fusionar_plan($base, $entrante);
             if ($plan === null || !is_array($in['semanas'] ?? [])) return [422, ['error' => 'Rutina inválida']];
             $semanas = [];
             foreach (($in['semanas'] ?? []) as $k => $sets) {
@@ -134,9 +140,12 @@ function guardar_progreso(int $uid, array $in): array {
         if ($semana < 0 || $semana > 6) return [422, ['error' => 'Datos inválidos']];
         if ($semana === 0) {
             if (!is_array($in['plan'] ?? null)) return [422, ['error' => 'Datos inválidos']];
-            $plan = fusionar_plan(leer_semana($pdo, $uid, 0), $in['plan']);
+            $cambios = $in['plan']; $sin = false;
+            if (!$salud && (!empty($cambios['body_set']) || !empty($cambios['body']))) { unset($cambios['body_set'], $cambios['body']); $sin = true; }
+            $plan = fusionar_plan(leer_semana($pdo, $uid, 0), $cambios);
             if ($plan === null) return [422, ['error' => 'Rutina inválida']];
             escribir_semana($pdo, $uid, 0, $plan);
+            if ($sin) return [200, ['ok' => true, 'gen' => $gen, 'sin_consentimiento' => true]];
         } else {
             if (!is_array($in['sets'] ?? null)) return [422, ['error' => 'Datos inválidos']];
             $nuevas = limpiar_series($in['sets']);

@@ -12,6 +12,7 @@ $out = [
     'cuenta' => ['nombre' => $u['nombre'], 'email' => $u['email'], 'plan' => $u['plan'] ?? 'free', 'pro_hasta' => $u['pro_hasta'] ?? null, 'creado' => $u['creado'] ?? null, 'correo_estado' => $u['email_estado'], 'correo_verificado_en' => $u['verificado_en']],
     'progreso' => $dec($q('SELECT semana, datos, actualizado FROM progreso WHERE usuario_id = ? ORDER BY semana')),
     'copias_anteriores' => $dec($q('SELECT gen, motivo, datos, creado FROM progreso_historial WHERE usuario_id = ? ORDER BY id')),
+    'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
     'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),
 ];
 header('Content-Type: application/json; charset=utf-8');

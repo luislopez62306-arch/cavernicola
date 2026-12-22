@@ -14,6 +14,7 @@ require __DIR__ . '/log.php';
 require __DIR__ . '/seguridad.php';
 require __DIR__ . '/alertas.php';
 require __DIR__ . '/verificacion.php';
+require __DIR__ . '/consentimiento.php';
 instalar_manejador_errores();
 cabeceras_seguridad();
 iniciar_sesion();

@@ -13,8 +13,15 @@ $iaOk = ia_available($u);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
-    $reserva = reservar_rutina($u);
-    if ($reserva === null) {
+    $faltaPermiso = false;
+    if ($params['les'] !== 'ninguna' && !consentimiento_salud($uid)) {
+        if (post_str('consiente_salud') === '1') consentimiento_registrar($uid, true);
+        else $faltaPermiso = true;   // nunca se ignora la lesión en silencio: no se genera
+    }
+    $reserva = $faltaPermiso ? null : reservar_rutina($u);
+    if ($faltaPermiso) {
+        $error = 'Para adaptar la rutina a tu molestia necesitamos que autorices el uso de ese dato (casilla bajo el campo).';
+    } elseif ($reserva === null) {
         $error = 'Ya usaste tus ' . (int)cfg('free_monthly_routines', 3) . ' rutinas de este mes del plan gratis. Con Pro no tienes límite.';
     } else {
         $origen = 'reglas';
@@ -69,6 +76,7 @@ page_start('Generador', $u);
           <select id="prio" name="prio"><?php foreach (PRIO_LABEL as $k => $l) echo $opt('prio', $k, ucfirst($l)); ?></select></div>
         <div class="field"><label for="les">Lesión o molestia</label>
           <select id="les" name="les"><?= $opt('les', 'ninguna', 'Ninguna') . $opt('les', 'rodilla', 'Rodilla') . $opt('les', 'hombro', 'Hombro') . $opt('les', 'lumbar', 'Zona lumbar') ?></select></div>
+        <?php if (!consentimiento_salud($uid)): ?><label class="small mut" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="consiente_salud" value="1" style="margin-top:4px"><span>Solo si indicas una molestia: <?= e(SALUD_TEXTO) ?></span></label><?php endif; ?>
         <button class="btn gold" type="submit" name="modo" value="reglas">Generar rutina</button>
         <?php if ($iaOk): ?><button class="btn" type="submit" name="modo" value="ia">Pedir al coach IA (tarda hasta 1 min)</button><?php endif; ?>
         <p class="quota"><?= is_pro($u) || $lim === 0 ? 'Rutinas sin límite.' : 'Este mes: ' . $usadas . ' de ' . $lim . ' rutinas.' ?></p>

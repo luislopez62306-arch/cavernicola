@@ -1,0 +1,12 @@
+FAIL H1 sin autorización no se guardan medidas, y lo demás sí  ·  {"ok":true,"gen":0}
+FAIL H2 lo que ya estaba guardado no se muestra sin autorización, pero tampoco se pierde  ·  {"progreso":{"w0":{"custom":null,"over":{},"body":[{"d":"2026-01-01","kg":70}]}},"gen":0}
+FAIL H3 al autorizar en Cuenta se ven y se pueden añadir  ·  {"progreso":{"w0":{"custom":null,"over":{},"body":[{"d":"2026-01-01","kg":70}]}},"gen":0}
+ok   H4 autorizar exige marcar la casilla y el token del formulario
+FAIL H5 retirar la autorización oculta sin borrar y deja constancia  ·  condición falsa
+FAIL H6 borrar mis datos de salud los quita también de las copias y rutinas, sin tocar el entrenamiento ni a otros  ·  quedan medidas
+FAIL H7 el generador no usa una lesión sin autorización, ni gasta cupo  ·  generó sin permiso
+FAIL H8 un reinicio desde un dispositivo que no veía las medidas no las borra  ·  borradas
+FAIL H9 la descarga de datos incluye las medidas guardadas y el historial de autorizaciones  ·  Cannot read properties of undefined (reading 'length')
+FAIL H10 en el navegador: sin autorizar no hay formulario de medidas; al autorizar aparece  ·  hay formulario sin autorización
+
+1/10 pruebas pasan

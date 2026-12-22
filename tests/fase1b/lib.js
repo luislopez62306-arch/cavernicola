@@ -59,3 +59,20 @@ async function correr() {
   return fallos;
 }
 module.exports = { fs, path, crypto, execFileSync, spawnSync, E, B, APP, CFG, TMP, ROOT, test, correr, assert, espera, php, cli, sql, hashPw, fecha, nuevoUsuario, usuarioBD, Cliente, logueado, limpiarLimites, correos, vaciarCorreo, consentir };
+
+// ---------- navegador ----------
+async function abrir(u) {
+  const { chromium } = require('playwright');
+  global.navegador = global.navegador || await chromium.launch();
+  const ctx = await global.navegador.newContext(); const p = await ctx.newPage(); const errores = [];
+  p.on('pageerror', e => errores.push('JS: ' + e.message)); p.on('console', m => { if (/Content Security Policy/i.test(m.text())) errores.push(m.text().slice(0, 200)); });
+  await entrarEn(p, u);
+  return { ctx, p, errores };
+}
+async function entrarEn(p, u) {
+  await p.goto(B + 'entrar.php'); await p.fill('#email', u.email); await p.fill('#password', u.pw);
+  await p.click('button[type=submit]'); await p.waitForURL('**/app.php'); await listo(p);
+}
+const listo = p => p.waitForFunction(() => /Guardado en tu cuenta/.test(document.querySelector('#saveState').textContent), null, { timeout: 10000 });
+const semanaBD = (u, w) => JSON.parse((sql('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = ?', [u.id, w])[0] || { datos: '{}' }).datos);
+Object.assign(module.exports, { abrir, entrarEn, listo, semanaBD });
