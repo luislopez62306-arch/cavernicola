@@ -3,20 +3,37 @@
   const UID = window.FORJA_UID || 'x', PKEY = 'rir-pend-' + UID;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {} });
+  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, nom: {}, bloque: null });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0;
   try { const v = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (v && typeof v === 'object') pend = Object.assign(vacio(), v); } catch(e){}
 
-  function setSave(txt, ok){ const n = $('#saveState'); n.classList.toggle('ok', !!ok); n.querySelector('span').textContent = txt; }
+  function setSave(txt, ok){
+    const n = $('#saveState'); n.classList.toggle('ok', !!ok); n.querySelector('span').textContent = txt;
+    let b = $('#reintentar');
+    if (!b) {
+      b = el('button','btn','Reintentar ahora'); b.id = 'reintentar'; b.type = 'button'; b.style.minHeight = '36px';
+      b.addEventListener('click', () => { fallos = 0; setSave('Guardando…', false); flush(); }); n.append(b);
+    }
+    b.style.display = !!ok || txt === 'Guardando…' || !hayPendiente() ? 'none' : '';   // .btn anula [hidden]
+  }
   function hayPendiente(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
   function savePend(){ try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
   function programar(ms){ clearTimeout(timer); timer = setTimeout(flush, ms); }
   function marcar(){ if (pend.gen === null) pend.gen = gen; savePend(); setSave('Guardando…', false); programar(600); }
   function planActual(){ return { custom: CUSTOM, over: S.over, body: S.body }; }
 
+  // Nombre del ejercicio de un hueco: se anota junto al cambio para poder recuperarlo sin mezclar ejercicios
+  function nombreDe(w, k){
+    const [d, i] = k.split('|').map(Number);
+    if (i === 90) return 'Extra de la sesión';
+    const dia = PLAN.find(x => x.n === d), x = dia && exFor(w, dia).find(y => y.i === i);
+    return x ? x.name : '';
+  }
   function persist(w){
     const actual = wk(w), base = synced.prog['w'+w] || {};
+    if (pend.bloque === null) pend.bloque = blockNum();
+    for (const k in actual) if (!igual(actual[k], base[k])) pend.nom[w+'|'+k] = nombreDe(w, k);
     if (pend.reset) pend.reset.semanas['w'+w] = copy(actual);
     else for (const k in actual) { if (!igual(actual[k], base[k])) (pend.w[w] = pend.w[w] || {})[k] = copy(actual[k]); else if (pend.w[w]) delete pend.w[w][k]; }
     marcar();
@@ -38,6 +55,8 @@
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     pend = vacio(); pend.gen = gen; pend.reset = { rid, salud: SALUD, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend.bloque = blockNum();
+    for (const sem in S.prog) for (const k in S.prog[sem]) { const w = +sem.slice(1); pend.nom[w+'|'+k] = nombreDe(w, k); }
     savePend(); setSave('Guardando…', false); programar(0);
   }
   function persistAll(){ persistAllClear(); }
@@ -47,8 +66,93 @@
     return fetch('api/progreso.php', Object.assign({ method:'POST', headers:{'Content-Type':'application/json','X-CSRF':window.FORJA_CSRF}, body: JSON.stringify(body) }, extra || {}));
   }
   function descartar(motivo){
-    try { localStorage.setItem('rir-descartado-' + UID, JSON.stringify(pend)); } catch(e){}
-    pend = vacio(); savePend(); setSave(motivo, false);
+    const e = entradaDe(pend, motivo);
+    if (e) guardarRec([e].concat(leerRec()).slice(0, 10));
+    pend = vacio(); savePend(); setSave(motivo, false); pintarRec();
+  }
+
+  // ---------- recuperar lo que no llegó a la cuenta ----------
+  const DKEY = 'rir-descartado-' + UID;
+  const conDatos = v => !!v && !!(v.kg || v.r || v.ok);
+  function entradaDe(p, motivo){
+    const series = {}, r = p.reset || {}, rp = r.plan || {};
+    for (const sem in (r.semanas || {})) for (const k in r.semanas[sem]) series[+sem.slice(1)+'|'+k] = { w: +sem.slice(1), k, v: r.semanas[sem][k] };
+    for (const w in (p.w || {})) for (const k in p.w[w]) series[w+'|'+k] = { w: +w, k, v: p.w[w][k] };
+    const over = Object.assign({}, rp.over, p.over), body = Object.assign(porFecha(rp.body), p.body);
+    const e = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fecha: motivo === null ? '' : new Date().toISOString(), motivo: motivo || '', bloque: p.bloque || null,
+      series: Object.keys(series).filter(x => conDatos(series[x].v)).map(x => Object.assign(series[x], { nombre: (p.nom || {})[x] || '' })),
+      notas: Object.keys(over).filter(k => k.startsWith('nota|') && over[k] && over[k].t).map(k => ({ k, v: over[k] })),
+      medidas: Object.values(body).filter(Boolean)
+    };
+    return e.series.length || e.notas.length || e.medidas.length ? e : null;
+  }
+  function leerRec(){
+    try {
+      const v = JSON.parse(localStorage.getItem(DKEY) || 'null');
+      if (!v) return [];
+      if (Array.isArray(v)) return v;
+      const antiguo = entradaDe(v, null); return antiguo ? [antiguo] : [];   // formato anterior: un solo objeto
+    } catch(e){ return []; }
+  }
+  function guardarRec(l){ try { if (l.length) localStorage.setItem(DKEY, JSON.stringify(l)); else localStorage.removeItem(DKEY); } catch(e){} }
+  const otroBloque = e => e.bloque !== null && e.bloque !== blockNum();
+  const sePuedeAnadir = e => loaded && !otroBloque(e) && (e.series.some(x => x.nombre) || e.notas.length || (SALUD && e.medidas.length));
+
+  function anadirRec(id){
+    const l = leerRec(), e = l.find(x => x.id === id); if (!e || !sePuedeAnadir(e)) return;
+    const semanas = new Set(); let hechas = 0, plan = false;
+    e.series = e.series.filter(x => {
+      if (!x.nombre || x.nombre !== nombreDe(x.w, x.k) || conDatos(wk(x.w)[x.k])) return true;   // nunca se pisa ni se cambia de ejercicio
+      wk(x.w)[x.k] = copy(x.v); semanas.add(x.w); hechas++; return false;
+    });
+    e.notas = e.notas.filter(x => { if (S.over[x.k] && S.over[x.k].t) return true; S.over[x.k] = copy(x.v); plan = true; hechas++; return false; });
+    if (SALUD) {
+      const hoy = porFecha(S.body);
+      e.medidas = e.medidas.filter(m => { if (hoy[m.d]) return true; hoy[m.d] = m; plan = true; hechas++; return false; });
+      S.body = Object.keys(hoy).sort().map(d => hoy[d]);
+    }
+    const quedan = e.series.length + e.notas.length + e.medidas.length;
+    guardarRec(quedan ? l : l.filter(x => x.id !== id));
+    semanas.forEach(persist); if (plan) persistPlan();
+    renderAll(); pintarRec({ id, texto: 'Añadidos: ' + hechas + '. Lo que queda no se pudo añadir porque ese hueco ya tiene datos o ahora es otro ejercicio.' });
+  }
+
+  function lineas(e){
+    const out = e.series.slice().sort((a, b) => a.w - b.w || a.k.localeCompare(b.k)).map(x => {
+      const [d, , j] = x.k.split('|');
+      return 'Semana ' + x.w + ' · Día ' + d + ' · ' + (x.nombre || 'ejercicio sin nombre') + ' · S' + (+j + 1) + ': ' + (x.v.kg || '—') + ' kg × ' + (x.v.r || '—') + (x.v.ok ? ' ✓' : '');
+    });
+    e.notas.forEach(x => out.push('Nota de la semana ' + x.k.split('|')[1] + ', día ' + x.k.split('|')[2] + ': ' + x.v.t));
+    e.medidas.forEach(m => out.push('Medición del ' + m.d));
+    return out;
+  }
+  function pintarRec(aviso){
+    let box = $('#recuperar');
+    if (!box) { box = el('section','wrap'); box.id = 'recuperar'; box.setAttribute('aria-label','Cambios sin sincronizar'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    const l = leerRec(); box.hidden = !l.length; box.replaceChildren();
+    l.forEach(e => {
+      const c = el('div','panel'); c.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:12px';
+      c.append(el('b',null,'Cambios que no llegaron a tu cuenta'), el('p','tnote', (e.fecha ? new Date(e.fecha).toLocaleString('es') + '. ' : '') + 'Se anotaron en este dispositivo y siguen guardados aquí.'));
+      const ul = el('ul','tnote'), t = lineas(e); ul.style.cssText = 'margin:0;padding-left:18px;max-height:180px;overflow:auto';
+      t.forEach(x => ul.append(el('li',null,x))); c.append(ul);
+      if (otroBloque(e)) c.append(el('p','tnote','Son del bloque ' + e.bloque + ' y ahora estás en el ' + blockNum() + ': no se mezclan. Descárgalos si quieres conservarlos.'));
+      if (aviso && aviso.id === e.id) { const p = el('p','tnote', aviso.texto); p.setAttribute('role','status'); c.append(p); }
+      const fila = el('div'); fila.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+      const boton = (txt, cls, fn) => { const b = el('button', cls, txt); b.type = 'button'; b.addEventListener('click', () => fn(b)); fila.append(b); };
+      if (sePuedeAnadir(e)) boton('Añadir a mi registro', 'btn gold', () => anadirRec(e.id));
+      boton('Descargar', 'btn', () => {
+        const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(e, null, 2)], { type: 'application/json' }));
+        a.download = 'rir-sin-sincronizar-' + (e.fecha || '').slice(0, 10) + '.json'; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      });
+      boton('Descartar', 'btn', b => {
+        if (b.dataset.seguro) { guardarRec(leerRec().filter(x => x.id !== e.id)); pintarRec(); return; }
+        b.dataset.seguro = '1'; b.textContent = 'Toca otra vez para borrar';
+        setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Descartar'; }, 4000);
+      });
+      c.append(fila); box.append(c);
+    });
   }
   async function enviar(body){
     const r = await post(body);
@@ -140,7 +244,7 @@
       loaded = true; fallos = 0;
       if (hayPendiente() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
       else { if (hayPendiente()) { pend.gen = gen; aplicarPendiente(); } setSave('Guardado en tu cuenta', true); }
-      renderAll();
+      renderAll(); pintarRec();
       if (hayPendiente()) programar(0);
     } catch(e) {
       fallos++; setSave('Sin conexión: lo que anotes se guarda en este dispositivo y se enviará solo.', false);
@@ -150,7 +254,7 @@
   async function initStore(){
     try { const v = JSON.parse(localStorage.getItem('forja-pos') || 'null'); if (v) { S.week = v.week || 1; S.day = v.day || 1; } } catch(e){}
     if (hayPendiente()) aplicarPendiente();
-    renderAll();
+    renderAll(); pintarRec();
     window.addEventListener('online', () => programar(0));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
