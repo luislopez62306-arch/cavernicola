@@ -5,7 +5,7 @@ const srv = http.createServer((q, r) => { let f = path.join(root, q.url.split('?
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   await new Promise(r => srv.listen(8112, r)); const B = 'http://127.0.0.1:8112/';
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1100, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1100, height: 900 } }); await p.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(B); await p.waitForTimeout(1200);
   // plan
   const plan = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'plan-data.json'), 'utf8'));

@@ -155,7 +155,7 @@
   }
   function pintarRec(aviso){
     let box = $('#recuperar');
-    if (!box) { box = el('section','wrap'); box.id = 'recuperar'; box.setAttribute('aria-label','Cambios sin sincronizar'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    if (!box) { box = el('section','wrap'); box.id = 'recuperar'; box.setAttribute('aria-label','Cambios sin sincronizar'); const antes = $('#hoy'); if (!antes) return; antes.before(box); }
     const l = leerRec(); box.hidden = !l.length; box.replaceChildren();
     l.forEach(e => {
       const c = el('div','panel'); c.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:12px';
@@ -267,7 +267,7 @@
   }
   function pintarChoques(){
     let box = $('#conflictos');
-    if (!box) { box = el('section','wrap'); box.id = 'conflictos'; box.setAttribute('aria-label','Versiones distintas en dos dispositivos'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    if (!box) { box = el('section','wrap'); box.id = 'conflictos'; box.setAttribute('aria-label','Versiones distintas en dos dispositivos'); const antes = $('#hoy'); if (!antes) return; antes.before(box); }
     const l = leerChoques(); box.hidden = !l.length; box.replaceChildren();
     l.forEach(c => {
       const card = el('div','panel'); card.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:10px';
@@ -285,7 +285,7 @@
   let cupo = null;   // {total, max}
   function pintarCupo(){
     let box = $('#histLleno');
-    if (!box) { box = el('section','wrap'); box.id = 'histLleno'; box.setAttribute('aria-label','Espacio del historial'); box.setAttribute('role','status'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    if (!box) { box = el('section','wrap'); box.id = 'histLleno'; box.setAttribute('aria-label','Espacio del historial'); box.setAttribute('role','status'); const antes = $('#hoy'); if (!antes) return; antes.before(box); }
     const fuera = sinSitio(), cerca = cupo && cupo.total >= cupo.max * 0.9;
     box.hidden = !fuera.length && !cerca; box.replaceChildren(); if (box.hidden) return;
     const c = el('div','panel'); c.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:12px';
@@ -303,7 +303,7 @@
   }
   function pintarMedidasFuera(){
     let box = $('#medLleno');
-    if (!box) { box = el('section','wrap'); box.id = 'medLleno'; box.setAttribute('aria-label','Espacio de mediciones'); box.setAttribute('role','status'); const antes = $('.rirg'); if (!antes) return; antes.before(box); }
+    if (!box) { box = el('section','wrap'); box.id = 'medLleno'; box.setAttribute('aria-label','Espacio de mediciones'); box.setAttribute('role','status'); const antes = $('#hoy'); if (!antes) return; antes.before(box); }
     const n = Object.keys(pend.llenoBody).length; box.hidden = !n; box.replaceChildren(); if (!n) return;
     const c = el('div','panel'); c.style.cssText = 'padding:20px;margin-top:16px;display:flex;flex-direction:column;gap:8px';
     c.append(el('b',null,'Tus mediciones llegaron al tope de la cuenta'), el('p','tnote', n + (n === 1 ? ' medición no cabe' : ' mediciones no caben') + (pend.maxBody ? ' (tope de ' + pend.maxBody + ')' : '') + '. No se ha borrado nada: sigue en este dispositivo. Borra alguna antigua en Herramientas y se enviará sola.'));

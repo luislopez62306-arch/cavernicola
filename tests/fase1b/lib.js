@@ -68,7 +68,7 @@ module.exports = { fs, path, crypto, execFileSync, spawnSync, E, B, APP, CFG, TM
 async function abrir(u) {
   const { chromium } = require('playwright');
   global.navegador = global.navegador || await chromium.launch();
-  const ctx = await global.navegador.newContext(); const p = await ctx.newPage(); const errores = [];
+  const ctx = await global.navegador.newContext(); if (!(u && u.vistas)) await ctx.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const p = await ctx.newPage(); const errores = [];
   p.on('pageerror', e => errores.push('JS: ' + e.message)); p.on('console', m => { if (/Content Security Policy/i.test(m.text())) errores.push(m.text().slice(0, 200)); });
   await entrarEn(p, u);
   return { ctx, p, errores };

@@ -5,7 +5,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split(
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   await new Promise(r => srv.listen(Number(process.env.PORT_ESTATICO || 8173), r));
-  const b = await chromium.launch(); const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 800 } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch(); const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 800 } }); await ctx.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const URL0 = 'http://127.0.0.1:' + srv.address().port + '/';
   const leer = () => p.evaluate(() => JSON.parse(localStorage.getItem('forja-v1') || '{}'));
   await p.goto(URL0); await p.waitForTimeout(800);

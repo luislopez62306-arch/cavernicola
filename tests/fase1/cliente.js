@@ -16,7 +16,7 @@ const medidas = u => sql('SELECT fecha FROM mediciones WHERE usuario_id = ?', [u
 const kgs = (u, w = 1) => Object.values(semana(u, w)).map(v => v.kg).filter(Boolean).sort();
 let browser; const violaciones = [];
 async function dispositivo(u) {
-  const ctx = await browser.newContext(); const p = await ctx.newPage(); vigilar(p);
+  const ctx = await browser.newContext(); await ctx.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const p = await ctx.newPage(); vigilar(p);
   await p.goto(B + 'entrar.php'); await p.fill('#email', u.email); await p.fill('#password', u.pw);
   await p.click('button[type=submit]'); await p.waitForURL('**/app.php'); await listo(p);
   return { ctx, p };

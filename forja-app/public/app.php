@@ -12,7 +12,7 @@ $plan = [
     ], $p['dias']),
     'sem' => array_map(fn($w) => [$w['semana'], $w['fase'], $w['detalle'], $w['intensidad']], $p['progresion']),
 ];
-page_start('Mi plan', $u, ['#plan' => 'Plan', '#coach' => 'Coach', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#herramientas' => 'Herramientas', '#tecnicas' => 'Técnicas']);
+page_start('Mi plan', $u, ['#hoy' => 'Hoy', '#plan' => 'Entrenar', '#progreso' => 'Progreso', '#coach' => 'Coach', '#biblioteca' => 'Ejercicios', '#mas' => 'Más']);
 ?>
 <main id="main">
 <?php if ($av = aviso_verificacion($u)): ?><div class="wrap" style="padding-top:20px"><?= $av ?></div><?php endif; ?>

@@ -61,7 +61,7 @@ test('H8 exportar entrega todas las sesiones aunque haya muchas páginas', async
 });
 test('H9 en el artefacto el historial se reparte en varios documentos: nada se cae por antiguo', async () => {
   const { chromium } = require('playwright'); global.navegador = global.navegador || await chromium.launch();
-  const ctx = await global.navegador.newContext(), p = await ctx.newPage(), errores = []; p.on('pageerror', e => errores.push(e.message));
+  const ctx = await global.navegador.newContext(); await ctx.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const p = await ctx.newPage(), errores = []; p.on('pageerror', e => errores.push(e.message));
   // Doble de window.claude: los documentos viven en localStorage
   await p.addInitScript(() => {
     const leer = k => localStorage.getItem('doc:' + k);

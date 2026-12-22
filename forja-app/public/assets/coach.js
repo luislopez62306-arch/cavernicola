@@ -138,6 +138,7 @@
 
   window.forjaCoach = {
     explicar(dia, indice, R) {
+      if (window.forjaIrA) window.forjaIrA('coach');
       sec.scrollIntoView();
       turno({ accion: 'explicar', dia, indice, sugerencia: { accion: R.accion, kg: R.kg, motivo: R.motivo } });
     },

@@ -12,7 +12,7 @@ const srv = http.createServer((q, r) => {
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   await new Promise(r => srv.listen(8172, r)); const B = 'http://127.0.0.1:8172/';
-  const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();
+  const b = await chromium.launch(); const ctx = await b.newContext(); await ctx.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const p = await ctx.newPage();
   await p.goto(B); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(800);
   // caché ajena del mismo origen: activar el service worker no debe borrarla
   await p.evaluate(async () => { await caches.open('otra-app-v1'); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); });

@@ -4,7 +4,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
 const stripe = require('./fase1b/stripe-falso');   // Stripe falso local: ninguna prueba sale a Internet
 (async () => {
   await stripe.arrancar();
-  const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch(); const p = await b.newPage(); await p.addInitScript(() => { try { localStorage.setItem('ui-vista-completa', '1'); } catch (e) {} }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const email = 'q' + Date.now() + '@x.com', pw = 'Abcdef1!xyz';
   await p.goto(B + 'app.php'); ok(p.url().includes('entrar.php'), 'sin sesión → redirige a entrar');
   await p.goto(B + 'registro.php');

@@ -1,5 +1,15 @@
 <!-- Generado por tools/build.py desde tools/forja.tpl.html. No editar a mano. -->
 
+<section id="hoy">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Hoy</h2></div>
+      <p class="mut" id="hoyFecha"></p>
+    </div>
+    <div class="hoy" id="hoyBody"></div>
+  </div>
+</section>
+
 <div class="hero-bg"><div class="wrap hero" id="inicio">
   <div>
     <h1>Entrena cerca del fallo.<span>Anota cada serie.</span></h1>
@@ -100,7 +110,28 @@
       </div>
     </div>
     <div class="panel prs" id="prList"></div>
+    <div id="fuerza"></div>
     <div class="motor" id="motorPanel"></div>
+  </div>
+</section>
+
+<section id="calendario">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Calendario</h2></div>
+      <p class="mut">Los días que entrenaste. Descansar también es parte del plan.</p>
+    </div>
+    <div id="calBody"></div>
+  </div>
+</section>
+
+<section id="recomendaciones">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Recomendaciones</h2></div>
+      <p class="mut">Qué cargar la próxima vez, con el porqué de cada sugerencia.</p>
+    </div>
+    <div class="rec-lista" id="recBody"></div>
   </div>
 </section>
 
@@ -137,6 +168,16 @@
       </form>
       <div class="gen-out" id="genOut"></div>
     </div>
+  </div>
+</section>
+
+<section id="biblioteca">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Ejercicios</h2></div>
+      <p class="mut">Busca cualquier ejercicio, lee sus claves y revisa tu historial.</p>
+    </div>
+    <div id="bibBody"></div>
   </div>
 </section>
 
@@ -193,5 +234,16 @@
     </div>
   </div>
 </section>
+
+<section id="mas">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Más</h2></div>
+      <p class="mut">El resto de herramientas y tus preferencias.</p>
+    </div>
+    <div id="masBody"></div>
+  </div>
+</section>
+
 </main>
 <div class="rest" id="restBar" hidden role="timer"><span>Descanso</span><b id="restT">0:00</b><button type="button" class="link" id="restAdd">+30 s</button><button type="button" class="link" id="restSkip">Saltar</button></div>
