@@ -19,4 +19,8 @@ cat > "$APP/config.php" <<PHP
 PHP
 (cd "$APP/public" && PHP_CLI_SERVER_WORKERS=6 exec php -d sendmail_path="cat >> $TMPD/correo.txt" -S 127.0.0.1:$PORT >"$TMPD/php.log" 2>&1) & PID=$!
 sleep 1
-BASE="http://127.0.0.1:$PORT/" PORT="$PORT" STRIPE_PORT="$STRIPE_PORT" APP="$APP" TMPD="$TMPD" ROOT="$ROOT" MAIL="$TMPD/correo.txt" timeout 400 node "$ROOT/tests/fase1/seguridad.js"
+export BASE="http://127.0.0.1:$PORT/" PORT STRIPE_PORT APP TMPD ROOT MAIL="$TMPD/correo.txt"
+rc=0
+case "${SOLO:-}" in K*) ;; *) timeout 400 node "$ROOT/tests/fase1/seguridad.js" || rc=1 ;; esac
+case "${SOLO:-K}" in K*) timeout 400 node "$ROOT/tests/fase1/cliente.js" || rc=1 ;; esac
+exit $rc

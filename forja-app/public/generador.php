@@ -13,25 +13,36 @@ $iaOk = ia_available($u);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
-    if (!can_generate($u)) {
+    $reserva = reservar_rutina($u);
+    if ($reserva === null) {
         $error = 'Ya usaste tus ' . (int)cfg('free_monthly_routines', 3) . ' rutinas de este mes del plan gratis. Con Pro no tienes límite.';
     } else {
         $origen = 'reglas';
-        if (($_POST['modo'] ?? '') === 'ia' && $iaOk) {
-            require __DIR__ . '/../src/ia.php';
-            @set_time_limit(180);
-            $rutina = generar_rutina_ia($params);
-            if ($rutina) $origen = 'ia';
-            else $aviso = 'El coach IA no pudo responder esta vez, así que generé tu rutina con las reglas del método.';
+        try {
+            if (post_str('modo') === 'ia' && $iaOk) {
+                if (limite_sumar('ia-dia', (string)$uid, 86400) > (int)cfg('ia_max_por_dia', 10)) {
+                    $aviso = 'Llegaste al máximo diario del coach IA; generé tu rutina con las reglas del método.';
+                } else {
+                    require __DIR__ . '/../src/ia.php';
+                    @set_time_limit(180);
+                    session_write_close();   // la llamada tarda: no bloquear los guardados de la app mientras tanto
+                    $rutina = generar_rutina_ia($params);
+                    if ($rutina) $origen = 'ia';
+                    else $aviso = 'El coach IA no pudo responder esta vez, así que generé tu rutina con las reglas del método.';
+                }
+            }
+            $rutina ??= generar_rutina_reglas($params);
+            db()->prepare('UPDATE rutinas SET origen = ?, parametros = ?, datos = ?, creado = ? WHERE id = ?')
+                ->execute([$origen, json_encode($params), json_encode($rutina, JSON_UNESCAPED_UNICODE), now(), $reserva]);
+            $rutinaId = $reserva;
+        } catch (Throwable $e) {
+            db()->prepare('DELETE FROM rutinas WHERE id = ?')->execute([$reserva]);   // no gastar cupo si falló
+            throw $e;
         }
-        $rutina ??= generar_rutina_reglas($params);
-        db()->prepare('INSERT INTO rutinas (usuario_id, origen, parametros, datos, creado) VALUES (?, ?, ?, ?, ?)')
-            ->execute([$uid, $origen, json_encode($params), json_encode($rutina, JSON_UNESCAPED_UNICODE), now()]);
-        $rutinaId = (int)db()->lastInsertId();
     }
 }
 
-$hist = db()->prepare('SELECT id, origen, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado DESC, id DESC LIMIT 10');
+$hist = db()->prepare("SELECT id, origen, datos, creado FROM rutinas WHERE usuario_id = ? AND origen <> 'reserva' ORDER BY creado DESC, id DESC LIMIT 10");
 $hist->execute([$uid]);
 $historial = $hist->fetchAll();
 $lim = (int)cfg('free_monthly_routines', 3);

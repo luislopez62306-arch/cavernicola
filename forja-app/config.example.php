@@ -30,6 +30,8 @@ return [
     // Crea la clave en https://platform.claude.com → API Keys.
     'anthropic_api_key' => '',
     'anthropic_model'   => 'claude-opus-5-5',
-    // true = solo usuarios Pro pueden usar el coach IA
-    'ia_solo_pro' => false,
+    // true = solo usuarios Pro pueden usar el coach IA (recomendado: cada rutina tiene un coste)
+    'ia_solo_pro' => true,
+    // Máximo de rutinas con IA por usuario y día
+    'ia_max_por_dia' => 10,
 ];

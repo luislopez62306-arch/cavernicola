@@ -46,52 +46,7 @@ js_start = find('(function(){', find('<script>'))
 js_end = max(i for i, l in enumerate(L) if l.strip() == '})();')
 js = L[js_start:js_end + 1]; base = js_start
 def idx(prefix, after=0): return find(prefix, after) - base
-NEW = r'''
-  // ---------- guardado en el servidor ----------
-  let loaded = false; const timers = {}; let planTimer = null;
-  function setSave(txt, ok){ const n = $('#saveState'); n.classList.toggle('ok', !!ok); n.querySelector('span').textContent = txt; }
-  async function post(body){
-    const r = await fetch('api/progreso.php', { method:'POST', headers:{'Content-Type':'application/json','X-CSRF':window.FORJA_CSRF}, body: JSON.stringify(body) });
-    if (r.status === 401) { setSave('Tu sesión venció. Vuelve a entrar para guardar.', false); throw new Error('401'); }
-    if (!r.ok) throw new Error(r.status);
-  }
-  function persist(w){
-    if (!loaded) return;
-    setSave('Guardando…', false); clearTimeout(timers[w]);
-    timers[w] = setTimeout(async () => {
-      try { await post({ semana: w, sets: wk(w) }); setSave('Guardado en tu cuenta', true); }
-      catch(e) { setSave('No se pudo guardar. Revisa tu conexión; se reintentará con tu próximo cambio.', false); }
-    }, 600);
-  }
-  function persistPlan(){
-    if (!loaded) return;
-    setSave('Guardando…', false); clearTimeout(planTimer);
-    planTimer = setTimeout(async () => {
-      try { await post({ semana: 0, plan: { custom: CUSTOM, over: S.over, body: S.body } }); setSave('Guardado en tu cuenta', true); }
-      catch(e) { setSave('No se pudo guardar tu rutina. Revisa tu conexión.', false); }
-    }, 600);
-  }
-  async function persistAllClear(){
-    if (!loaded) return;
-    try { for (let w = 1; w <= 6; w++) await post({ semana: w, sets: {} }); await post({ semana: 0, plan: { custom: CUSTOM, over: S.over, body: S.body } }); setSave('Guardado en tu cuenta', true); }
-    catch(e) { setSave('No se pudo guardar el cambio de rutina. Revisa tu conexión.', false); }
-  }
-  function persistState(){ try { localStorage.setItem('forja-pos', JSON.stringify({week:S.week, day:S.day})); } catch(e){} }
-  async function initStore(){
-    try { const v = JSON.parse(localStorage.getItem('forja-pos') || 'null'); if (v) { S.week = v.week || 1; S.day = v.day || 1; } } catch(e){}
-    renderAll();
-    try {
-      const r = await fetch('api/progreso.php', { headers:{'Accept':'application/json'} });
-      if (r.status === 401) { location.href = 'entrar.php'; return; }
-      const d = await r.json(); const prog = d.progreso || {};
-      const p0 = prog.w0; delete prog.w0;
-      S.prog = prog;
-      if (p0 && typeof p0 === 'object') { S.over = p0.over || {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom); }
-      if (S.day > PLAN.length) S.day = 1;
-      loaded = true; setSave('Guardado en tu cuenta', true); renderAll();
-    } catch(e) { setSave('No se pudo cargar tu progreso. Recarga la página.', false); }
-  }
-'''.split('\n')
+NEW = open(os.path.join(T, 'php-sync.js'), encoding='utf-8').read().rstrip('\n').split('\n')
 a = idx('let sampleFn'); b = idx('// ---------- cuestionario'); js[a:b] = ['']
 a = idx('function persistAllClear'); b = idx('function persistState') + 1; js[a:b] = ['']
 a = idx('function loadLocal'); b = idx('// ---------- metrics'); js[a:b] = NEW

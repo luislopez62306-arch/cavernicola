@@ -101,8 +101,17 @@ function can_generate(array $u): bool {
     $lim = (int)cfg('free_monthly_routines', 3);
     return is_pro($u) || $lim === 0 || routines_this_month((int)$u['id']) < $lim;
 }
+/** Aparta un hueco del límite mensual antes de generar (atómico). Devuelve el id de la fila, o null si no queda cupo. */
+function reservar_rutina(array $u): ?int {
+    return db_tx(function (PDO $pdo) use ($u): ?int {
+        $s = $pdo->prepare('SELECT id FROM usuarios WHERE id = ?' . for_update()); $s->execute([$u['id']]);
+        if (!can_generate($u)) return null;
+        $pdo->prepare("INSERT INTO rutinas (usuario_id, origen, parametros, datos, creado) VALUES (?, 'reserva', '{}', '{}', ?)")->execute([$u['id'], now()]);
+        return (int)$pdo->lastInsertId();
+    });
+}
 function ia_available(?array $u = null): bool {
     if (!cfg('anthropic_api_key') || !is_file(__DIR__ . '/../vendor/autoload.php')) return false;
-    if ($u && cfg('ia_solo_pro') && !is_pro($u)) return false;
+    if ($u && cfg('ia_solo_pro', true) && !is_pro($u)) return false;   // Pro salvo que se abra a propósito
     return true;
 }

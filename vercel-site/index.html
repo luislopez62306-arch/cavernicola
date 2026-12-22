@@ -1295,12 +1295,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 
   function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? CUSTOM.dias : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
   function loadLocal(){ try { const v = JSON.parse(localStorage.getItem('forja-v1') || 'null'); if (v) { S.prog = v.prog || {}; S.week = v.week || 1; S.day = v.day || 1; S.over = v.over || {}; S.body = Array.isArray(v.body) ? v.body : []; setPlan(v.custom); } } catch(e){} }
-  function saveLocal(){ try { localStorage.setItem('forja-v1', JSON.stringify({prog:S.prog, week:S.week, day:S.day, over:S.over, custom:CUSTOM, body:S.body})); } catch(e){} }
+  function saveLocal(){ try { localStorage.setItem('forja-v1', JSON.stringify({prog:S.prog, week:S.week, day:S.day, over:S.over, custom:CUSTOM, body:S.body})); return true; } catch(e){ return false; } }
 
   const timers = {};
+  function guardadoLocal(ok){
+    if (store.kind !== 'local') { setSave('Sin guardado disponible', false); return; }
+    setSave(ok ? 'Guardado en este navegador' : 'No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado', ok);
+  }
   function persist(w){
-    saveLocal();
-    if (store.kind !== 'db') { setSave(store.kind === 'local' ? 'Guardado en este navegador' : 'Sin guardado disponible', store.kind === 'local'); return; }
+    const enNavegador = saveLocal();
+    if (store.kind !== 'db') { guardadoLocal(enNavegador); return; }
     setSave('Guardando…', false);
     clearTimeout(timers[w]);
     timers[w] = setTimeout(async () => {
@@ -1312,8 +1316,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   }
   let planTimer = null;
   function persistPlan(){
-    saveLocal();
-    if (store.kind !== 'db') { setSave(store.kind === 'local' ? 'Guardado en este navegador' : 'Sin guardado disponible', store.kind === 'local'); return; }
+    const enNavegador = saveLocal();
+    if (store.kind !== 'db') { guardadoLocal(enNavegador); return; }
     setSave('Guardando…', false); clearTimeout(planTimer);
     planTimer = setTimeout(async () => {
       try { await store.db.doc(store.base + '/plan').set({ json: JSON.stringify({ custom: CUSTOM, over: S.over, body: S.body }), updatedAt: Date.now() }); setSave('Guardado en tu cuenta', true); }
@@ -1324,11 +1328,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 
   async function initStore(){
     loadLocal(); renderAll();
-    if (!window.claude || !claude.use) { store = {kind:'local'}; setSave('Guardado en este navegador', true); return; }
+    // otra pestaña abierta guardó algo: recargar para no pisarlo con datos antiguos
+    window.addEventListener('storage', e => { if (e.key === 'forja-v1' && store.kind === 'local') { loadLocal(); renderAll(); } });
+    const soloLocal = () => { store = {kind:'local'}; origenLocal = true; setSave('Guardado en este navegador', true); renderAll(); };
+    if (!window.claude || !claude.use) { soloLocal(); return; }
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
       const uid = user ? await user.id() : null;
-      if (!db || !uid) { store = {kind:'local'}; setSave('Guardado en este navegador', true); return; }
+      if (!db || !uid) { soloLocal(); return; }
       store = { kind:'db', db, base: 'data/users/' + uid };
       const snaps = await Promise.all([1,2,3,4,5,6].map(w => db.doc(store.base + '/semana-' + w).get()));
       let any = false;
@@ -1451,6 +1458,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     if (isDeload(S.week)) { const q = el('p','mut','Las series ya están reducidas a la mitad en esta semana.'); q.style.fontSize='13px'; ph.append(q); }
   }
   function persistAllClear(){ saveLocal(); if (store.kind==='db') { for (let w=1; w<=6; w++) store.db.doc(store.base+'/semana-'+w).set({ json:'{}', updatedAt: Date.now() }).catch(()=>{}); } persistPlan(); }
+  function persistAll(){ for (let w = 1; w <= 6; w++) if (S.prog['w'+w]) persist(w); persistPlan(); }
   function persistState(){ saveLocal(); if (store.kind==='db') store.db.doc(store.base+'/estado').set({week:S.week, day:S.day}).catch(()=>{}); }
 
   function renderDays(){
@@ -1839,15 +1847,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   // Migra registros guardados con la rutina v1 (claves por posición) a la v2, emparejando por nombre.
   const PLAN_V1 = [["Press inclinado con barra a 30°", "Press plano con mancuernas", "Máquina de press convergente", "Elevaciones laterales en polea", "Press francés con barra Z", "Extensión de tríceps sobre la cabeza en polea"], ["Extensión de cuádriceps (pre-activación)", "Sentadilla libre o hack", "Prensa de piernas, pies bajos", "Sentadilla búlgara", "Curl femoral sentado", "Pantorrilla de pie"], ["Dominadas lastradas", "Remo con barra", "Remo en máquina con apoyo en el pecho", "Pullover en polea", "Face pull", "Curl inclinado con mancuernas", "Curl martillo"], ["Press inclinado con mancuernas a 30°", "Fondos con lastre, torso inclinado", "Cruces en polea de abajo hacia arriba", "Press militar en máquina", "Elevaciones laterales con mancuernas", "Pushdown de tríceps con cuerda"], ["Peso muerto rumano", "Curl femoral acostado", "Hip thrust", "Prensa a una pierna", "Sentadilla en Smith con talones elevados", "Pantorrilla sentado"], ["Remo en T", "Jalón al pecho con agarre neutro", "Remo con mancuerna a una mano", "Pájaros en máquina (reverse peck deck)", "Curl con barra", "Superserie: curl en polea + extensión de tríceps en polea"]];
   const RENAME_V1 = { 'Sentadilla libre o hack':'Sentadilla libre profunda', 'Prensa de piernas, pies bajos':'Prensa de piernas a 45°' };
+  // Solo en el guardado local: es el único sitio donde pueden quedar datos del plan antiguo sin marca.
+  // En una cuenta (servidor o artifact) no se reasigna nada: hacerlo podía borrar series válidas.
+  let origenLocal = false;
   function migratePlan(){
-    if (CUSTOM || S.over['plan|v'] === 2) return;
+    if (!origenLocal || CUSTOM || S.over['plan|v'] === 2) return;
     const hasData = Object.keys(S.over).some(k => /^\d+\|\d+$/.test(k)) || Object.values(S.prog).some(o => o && Object.keys(o).length);
-    S.over['plan|v'] = 2; if (!hasData) return;
+    S.over['plan|v'] = 2; if (!hasData) { persistPlan(); return; }
+    try { localStorage.setItem('rir-antes-migracion', JSON.stringify({ prog: S.prog, over: S.over })); } catch(e){}
     const map = {};
     PLAN_V1.forEach((names, di) => { const day = BASE_PLAN[di]; if (!day) return; names.forEach((nm, i) => { const j = day.ex.findIndex(x => x[0] === (RENAME_V1[nm] || nm)); if (j >= 0) map[(di+1)+'|'+i] = (di+1)+'|'+j; }); });
     for (const w in S.prog) { const o = S.prog[w], n = {}; for (const k in o) { const m = k.match(/^(\d+\|\d+)\|(\d+)$/); if (!m) { n[k] = o[k]; continue; } if (map[m[1]]) n[map[m[1]]+'|'+m[2]] = o[k]; } S.prog[w] = n; }
     const ov = {}; for (const k in S.over) { if (/^\d+\|\d+$/.test(k)) { if (map[k]) ov[map[k]] = S.over[k]; } else ov[k] = S.over[k]; } S.over = ov;
-    for (let w = 1; w <= 6; w++) if (S.prog['w'+w]) persist(w); persistPlan();
+    persistAll();
   }
   function renderAll(){ migratePlan(); const tk = S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || '') + (toolTab === 'rm' ? '|' + bestSets().length : ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
 
@@ -2529,7 +2541,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       const d = JSON.parse(await f.text()); if (!d || d.app !== 'rir' || typeof d.prog !== 'object') throw 0;
       if (!confirm('Esto reemplaza el progreso guardado aquí por el del archivo. ¿Continuar?')) return;
       S.prog = d.prog || {}; S.over = d.over || {}; S.body = Array.isArray(d.body) ? d.body : []; setPlan(d.custom);
-      for (let w = 1; w <= 6; w++) { S.prog['w'+w] = S.prog['w'+w] || {}; persist(w); } persistPlan(); renderAll();
+      for (let w = 1; w <= 6; w++) S.prog['w'+w] = S.prog['w'+w] || {};
+      persistAll(); renderAll();
       $('#importMsg').textContent = 'Datos importados.';
     } catch(err) { $('#importMsg').textContent = 'Ese archivo no es una copia de RIR. Elige el .json que descargaste con "Descargar mis datos".'; }
   });
