@@ -171,3 +171,41 @@ CREATE TABLE IF NOT EXISTS ia_consumo (
   INDEX idx_ia_creado (creado),
   CONSTRAINT fk_ia_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Coach: conversación (con tope), memoria editable, propuestas pendientes de confirmar y preferencias
+CREATE TABLE IF NOT EXISTS coach_mensajes (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  clave VARCHAR(80) NOT NULL,
+  rol VARCHAR(8) NOT NULL,                         -- 'usuario' o 'coach'
+  texto TEXT NOT NULL,
+  fuente VARCHAR(6) NOT NULL DEFAULT '',           -- 'ia' o 'reglas'
+  datos MEDIUMTEXT NULL,
+  creado DATETIME NOT NULL,
+  CONSTRAINT uq_coach_envio UNIQUE (usuario_id, clave, rol),
+  CONSTRAINT fk_cmsg_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS coach_memoria (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  texto VARCHAR(300) NOT NULL,
+  creado DATETIME NOT NULL,
+  CONSTRAINT fk_cmem_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS coach_propuestas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  mensaje_id INT UNSIGNED NOT NULL,
+  datos TEXT NOT NULL,
+  estado VARCHAR(10) NOT NULL,                     -- 'pendiente', 'aceptada' o 'rechazada'
+  creado DATETIME NOT NULL,
+  CONSTRAINT fk_cpro_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS coach_perfil (
+  usuario_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  datos TEXT NOT NULL,
+  CONSTRAINT fk_cper_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -11,6 +11,14 @@ const SALUD_TEXTO = 'Autorizo que se guarden y usen mis medidas corporales (peso
 const RECUP_VERSION = '1';
 const RECUP_TEXTO = 'Autorizo que se guarden y usen mis respuestas sobre sueño, agujetas y cansancio, y las molestias que marque en un ejercicio, solo para mostrarme avisos y sugerencias de entrenamiento. No es un diagnóstico médico. Puedo retirar esta autorización y borrar estos datos cuando quiera.';
 
+// El coach IA: enviar mensajes y registro al proveedor es una decisión aparte
+const COACH_VERSION = '1';
+const COACH_TEXTO = 'Autorizo que mis mensajes al coach, las notas que guarde en su memoria, mi rutina y mi registro de entrenamiento se envíen a Anthropic, su proveedor de IA, para responderme. Si además autoricé los datos de salud o de recuperación, también las molestias y el cansancio que mencione o marque. No se envían mi nombre, mi correo ni mis medidas corporales. Puedo retirar esta autorización y borrar la conversación cuando quiera.';
+
+// Texto libre que habla de salud o de recuperación (coach y sus notas)
+const PATRON_SALUD = '/(duele|duelen|dolor|dolió|lesi[oó]n|molesti|molesta|pinchazo|hormigueo|hernia|tendin|rotura|esguince|operaci|operad|embaraz|hipertensi|presi[oó]n alta|diabet|card[ií]ac|medicamento|medicaci)/iu';
+const PATRON_RECUP = '/(cansad|cansancio|agujeta|fatig|agotad|dormid|dorm[ií]|sue[ñn]o|estr[eé]s)/iu';
+
 function consentimiento(int $uid, string $tipo, string $version): bool {
     $s = db()->prepare('SELECT otorgado, version FROM consentimientos WHERE usuario_id = ? AND tipo = ? ORDER BY id DESC LIMIT 1');
     $s->execute([$uid, $tipo]);
@@ -21,7 +29,7 @@ function consentimiento_salud(int $uid): bool { return consentimiento($uid, 'sal
 function consentimiento_recup(int $uid): bool { return consentimiento($uid, 'recuperacion', RECUP_VERSION); }
 function consentimiento_registrar(int $uid, bool $otorgado, string $tipo = 'salud'): void {
     db()->prepare('INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$uid, $tipo, $tipo === 'salud' ? SALUD_VERSION : RECUP_VERSION, $otorgado ? 1 : 0, now()]);
+        ->execute([$uid, $tipo, ['salud' => SALUD_VERSION, 'recuperacion' => RECUP_VERSION, 'coach' => COACH_VERSION][$tipo], $otorgado ? 1 : 0, now()]);
     log_evento('consentimiento_' . $tipo, ['usuario' => $uid, 'otorgado' => $otorgado]);
 }
 
@@ -68,6 +76,8 @@ function borrar_datos_recup(int $uid): void {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $s->execute([$uid]);
         cambiar_planes($pdo, $uid, 'quitar_recuperacion');
         quitar_marcas_cansancio($pdo, $uid);
+        olvidar_respuestas_ia($pdo, $uid);
+        olvidar_conversacion($pdo, $uid, [PATRON_RECUP, PATRON_SALUD]);
         marcar_borrado($pdo, $uid, ['recup_borrado']);
     });
     log_evento('datos_recuperacion_borrados', ['usuario' => $uid]);
@@ -173,6 +183,15 @@ function olvidar_respuestas_ia(PDO $pdo, int $uid): void {
     $pdo->prepare('UPDATE ia_consumo SET respuesta = NULL WHERE usuario_id = ?')->execute([$uid]);
 }
 
+/** La conversación puede contar molestias o cansancio en cualquier frase: se borra entera, y las notas que lo mencionen. */
+function olvidar_conversacion(PDO $pdo, int $uid, array $patrones): void {
+    $pdo->prepare('DELETE FROM coach_propuestas WHERE usuario_id = ?')->execute([$uid]);
+    $pdo->prepare('DELETE FROM coach_mensajes WHERE usuario_id = ?')->execute([$uid]);
+    $s = $pdo->prepare('SELECT id, texto FROM coach_memoria WHERE usuario_id = ?'); $s->execute([$uid]);
+    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $f)
+        foreach ($patrones as $p) if (preg_match($p, $f['texto'])) { $pdo->prepare('DELETE FROM coach_memoria WHERE id = ?')->execute([$f['id']]); break; }
+}
+
 /** Borra medidas y molestias (registro actual, copias anteriores y rutinas). No toca el entrenamiento. */
 function borrar_datos_salud(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
@@ -190,6 +209,7 @@ function borrar_datos_salud(int $uid): void {
         quitar_marcas_cansancio($pdo, $uid);
         limpiar_rutinas($pdo, $uid);
         olvidar_respuestas_ia($pdo, $uid);
+        olvidar_conversacion($pdo, $uid, [PATRON_SALUD, PATRON_RECUP]);
         marcar_borrado($pdo, $uid, ['salud_borrado', 'recup_borrado']);
     });
     log_evento('datos_salud_borrados', ['usuario' => $uid]);

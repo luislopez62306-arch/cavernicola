@@ -1370,6 +1370,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     histRevisar(claves);
   }
   // Antes de cambiar el ejercicio de un hueco: las series sin identificar (anteriores a la 2A) quedan a nombre del actual
+  // Único camino para ajustar un ejercicio (controles «Ajustar», equipo y propuestas confirmadas del coach)
+  function ajustarEj(d, i, patch){
+    const k = d.n+'|'+i; if ('swap' in patch || 'nombre' in patch) marcarEj(d, i);
+    const o = Object.assign({}, S.over[k] || {}, patch); ['n','reps','swap','tech','nombre'].forEach(c => { if (!o[c]) delete o[c]; });
+    if (Object.keys(o).length) S.over[k] = o; else delete S.over[k];
+    persistPlan(); renderAll();
+  }
   function marcarEj(d, i){
     for (let w = 1; w <= 6; w++) {
       const x = exFor(w, d).find(y => y.i === i), sem = S.prog['w'+w]; if (!x || !sem) continue;
@@ -1703,8 +1710,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       if (allOk) card.classList.add('complete');
       card.append(top, rx);
       if (X.vr) { const vb = el('div','variant'); [['Antes',X.vr.from],['Ahora',X.vr.to],['Por qué',X.vr.why]].forEach(([k,v]) => { const r = el('div','vrow'); r.append(el('b',null,k), el('span',null,v)); vb.append(r); }); card.append(vb); }
-      const setOv = (patch) => { const k = d.n+'|'+i; if ('swap' in patch || 'nombre' in patch) marcarEj(d, i);
-        const o = Object.assign({}, S.over[k] || {}, patch); ['n','reps','swap','tech','nombre'].forEach(c => { if (!o[c]) delete o[c]; }); if (Object.keys(o).length) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
+      const setOv = (patch) => ajustarEj(d, i, patch);
       const ed = el('div','edit'); ed.append(el('span',null,'Ajustar'));
       const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {}; const conTec = !!bs[10] && S.week > 1 && !isDeload(S.week);
       const tkey = ovr.tech ? (ovr.tech === 'none' ? '' : ovr.tech) : (conTec ? bs[10] : '');

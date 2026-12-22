@@ -15,6 +15,12 @@ $out = [
     'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
     'historial_ejercicios' => ($marca = 'historial-' . bin2hex(random_bytes(12))),   // se escribe aparte, por tandas
     'consumo_ia' => $q('SELECT tipo, estado, modelo, tokens_entrada, tokens_salida, error, creado FROM ia_consumo WHERE usuario_id = ? ORDER BY id'),
+    'coach' => [
+        'mensajes' => $q('SELECT rol, texto, fuente, creado FROM coach_mensajes WHERE usuario_id = ? ORDER BY id'),
+        'memoria' => $q('SELECT texto, creado FROM coach_memoria WHERE usuario_id = ? ORDER BY id'),
+        'propuestas' => $dec($q('SELECT datos, estado, creado FROM coach_propuestas WHERE usuario_id = ? ORDER BY id')),
+        'preferencias' => $dec($q('SELECT datos FROM coach_perfil WHERE usuario_id = ?')),
+    ],
     'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),
 ];
 header('Content-Type: application/json; charset=utf-8');

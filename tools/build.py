@@ -9,7 +9,7 @@ tools/forja.tpl.html  (HTML+CSS+JS, con __PLAN__)  +  tools/plan-data.json
 Uso:  python3 tools/build.py        (edita SIEMPRE la plantilla, nunca los archivos generados)
 Nota: el HTML de forja-app/public/app.php y su style.css se mantienen a mano.
 """
-import json
+import json, shutil
 import os
 import re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -25,6 +25,8 @@ segjs = open(os.path.join(T, 'seguridad.js'), encoding='utf-8').read().rstrip('\
 assert tpl.count('/*__SEGURIDAD__*/') == 1 and '</' not in segjs + json.dumps(seg)
 tpl = tpl.replace('/*__SEGURIDAD__*/', segjs + '\n  const SEGURIDAD = crearSeguridad(' + json.dumps(seg, ensure_ascii=False, separators=(',', ':')) + ');')
 open(os.path.join(ROOT, 'forja-app', 'data', 'seguridad.json'), 'w', encoding='utf-8').write(json.dumps(seg, ensure_ascii=False, indent=1) + '\n')
+# el coach del servidor valida ejercicios con el mismo catálogo que el motor
+shutil.copy(os.path.join(T, 'ejercicios.json'), os.path.join(ROOT, 'forja-app', 'data', 'ejercicios.json'))
 assert tpl.count('/*__MOTOR__*/') == 1 and '</' not in motor + catalogo
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1

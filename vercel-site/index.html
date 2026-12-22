@@ -1672,6 +1672,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     histRevisar(claves);
   }
   // Antes de cambiar el ejercicio de un hueco: las series sin identificar (anteriores a la 2A) quedan a nombre del actual
+  // Único camino para ajustar un ejercicio (controles «Ajustar», equipo y propuestas confirmadas del coach)
+  function ajustarEj(d, i, patch){
+    const k = d.n+'|'+i; if ('swap' in patch || 'nombre' in patch) marcarEj(d, i);
+    const o = Object.assign({}, S.over[k] || {}, patch); ['n','reps','swap','tech','nombre'].forEach(c => { if (!o[c]) delete o[c]; });
+    if (Object.keys(o).length) S.over[k] = o; else delete S.over[k];
+    persistPlan(); renderAll();
+  }
   function marcarEj(d, i){
     for (let w = 1; w <= 6; w++) {
       const x = exFor(w, d).find(y => y.i === i), sem = S.prog['w'+w]; if (!x || !sem) continue;
@@ -2005,8 +2012,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       if (allOk) card.classList.add('complete');
       card.append(top, rx);
       if (X.vr) { const vb = el('div','variant'); [['Antes',X.vr.from],['Ahora',X.vr.to],['Por qué',X.vr.why]].forEach(([k,v]) => { const r = el('div','vrow'); r.append(el('b',null,k), el('span',null,v)); vb.append(r); }); card.append(vb); }
-      const setOv = (patch) => { const k = d.n+'|'+i; if ('swap' in patch || 'nombre' in patch) marcarEj(d, i);
-        const o = Object.assign({}, S.over[k] || {}, patch); ['n','reps','swap','tech','nombre'].forEach(c => { if (!o[c]) delete o[c]; }); if (Object.keys(o).length) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
+      const setOv = (patch) => ajustarEj(d, i, patch);
       const ed = el('div','edit'); ed.append(el('span',null,'Ajustar'));
       const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {}; const conTec = !!bs[10] && S.week > 1 && !isDeload(S.week);
       const tkey = ovr.tech ? (ovr.tech === 'none' ? '' : ovr.tech) : (conTec ? bs[10] : '');
@@ -2195,6 +2201,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
   const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
   window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
 
+  // Lo que necesita el coach (app PHP): la rutina en pantalla y aplicar un cambio ya confirmado
+  const forjaEj = c => { const d = PLAN.find(x => x.n === c.d), x = d && c.i < d.ex.length && exFor(S.week, d).find(y => y.i === c.i); return x && x.id === c.ej ? d : null; };
+  window.forjaRutina = () => ({ semana: S.week, dias: PLAN.map(d => ({ d: d.n, nombre: d.t, ej: exFor(S.week, d).filter(x => x.i < d.ex.length).map(x => { const o = S.over[d.n+'|'+x.i] || {};
+    return { i: x.i, id: x.id, nombre: x.name, series: parseInt(o.n || d.ex[x.i][2], 10) || 1, reps: String(o.reps || d.ex[x.i][3]), rir: String(x.rir), alt: x.alt || '—', cambiado: !!o.swap }; }) })) });
+  window.forjaPuede = c => !!forjaEj(c);
+  window.forjaAplicar = c => { const d = forjaEj(c); if (!d) return false; ajustarEj(d, c.i, c.patch); return true; };
+
   function boton(texto, cls, fn){ const b = el('button', cls, texto); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; }
   function avisoCuenta(texto){ const p = el('p','tnote', texto+' '); const a = el('a',null,'Autorizar en mi cuenta'); a.href = 'cuenta.php#recuperacion'; p.append(a); return p; }
 
@@ -2236,6 +2249,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
       else { memDolor.add(X.id); if (RECUP) { S.over['dolor|'+X.id] = hoyISO(); persistPlan(); } }
       renderSession(); });
     nodo.append(molestia);
+    if (window.FORJA_COACH && X.i < d.ex.length && !['parar','sin_carga'].includes(R.accion)) nodo.append(boton('Que el coach me lo explique', 'link', () => { if (window.forjaCoach) window.forjaCoach.explicar(d.n, X.i, R); }));
 
     // Lo que se ve en los campos (nunca se escribe solo): una subida solo aparece si la aceptas
     let placeholder = '', ayuda = '';

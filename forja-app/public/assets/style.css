@@ -1148,3 +1148,22 @@ footer{border-top:0}
 .mt-eq label{display:flex;align-items:center;gap:8px;min-height:36px}
 .mt-p details>*:not(summary){margin-top:8px}
 @media print{.sug,.sug-eq,.rec,.motor{display:none!important}}
+
+/* Coach conversacional */
+.coach-permiso{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:16px}
+.coach-log{display:flex;flex-direction:column;gap:12px;max-height:60vh;overflow-y:auto;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+.msg{display:flex;flex-direction:column;gap:6px;max-width:85%;padding:12px 14px;border-radius:var(--r-s);background:var(--surface-2);overflow-wrap:anywhere;align-items:flex-start}
+.msg-yo{align-self:flex-end;background:var(--bg);border:1px solid var(--line)}
+.msg p{white-space:pre-wrap;margin:0}
+.msg-quien{font-size:13px}
+.msg dl{display:grid;grid-template-columns:auto auto;gap:4px 16px;margin:0;font-family:var(--mono);font-size:12.5px}
+.msg dd{margin:0}
+.msg-prop{display:flex;flex-direction:column;gap:8px;width:100%;border-top:1px solid var(--line);padding-top:10px}
+.coach-form{display:flex;flex-direction:column;gap:10px}
+.coach-form label,.coach-nota label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
+.coach-form textarea,.coach-nota input,.coach-nota select{width:100%;min-height:46px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:10px 12px;font:inherit}
+.coach-botones,.coach-nota{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.coach-nota{margin-top:10px}
+.coach-nota label{flex:1 1 220px}
+.coach-mem{margin-top:18px}
+@media (max-width:600px){.msg{max-width:100%}}

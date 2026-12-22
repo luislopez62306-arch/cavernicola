@@ -12,12 +12,13 @@ $plan = [
     ], $p['dias']),
     'sem' => array_map(fn($w) => [$w['semana'], $w['fase'], $w['detalle'], $w['intensidad']], $p['progresion']),
 ];
-page_start('Mi plan', $u, ['#plan' => 'Plan', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#herramientas' => 'Herramientas', '#tecnicas' => 'Técnicas']);
+page_start('Mi plan', $u, ['#plan' => 'Plan', '#coach' => 'Chat', '#progreso' => 'Progreso', '#perfil' => 'Cuestionario', '#herramientas' => 'Herramientas', '#tecnicas' => 'Técnicas']);
 ?>
 <main id="main">
 <?php if ($av = aviso_verificacion($u)): ?><div class="wrap" style="padding-top:20px"><?= $av ?></div><?php endif; ?>
 <?php readfile(__DIR__ . '/../src/app_body.html'); ?>
 <script id="plan-data" type="application/json"><?= json_encode($plan, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
-<script nonce="<?= csp_nonce() ?>">window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>; window.FORJA_UID = <?= (int)$u['id'] ?>; window.FORJA_SALUD = <?= consentimiento_salud((int)$u['id']) ? 'true' : 'false' ?>; window.FORJA_RECUP = <?= consentimiento_recup((int)$u['id']) ? 'true' : 'false' ?>; window.FORJA_MEDIDAS = <?= mediciones_guardadas((int)$u['id']) ?>;</script>
-<script src="assets/app.js?v=19"></script>
+<script nonce="<?= csp_nonce() ?>">window.FORJA_CSRF = <?= json_encode(csrf_token()) ?>; window.FORJA_UID = <?= (int)$u['id'] ?>; window.FORJA_COACH = true; window.FORJA_SALUD = <?= consentimiento_salud((int)$u['id']) ? 'true' : 'false' ?>; window.FORJA_RECUP = <?= consentimiento_recup((int)$u['id']) ? 'true' : 'false' ?>; window.FORJA_MEDIDAS = <?= mediciones_guardadas((int)$u['id']) ?>;</script>
+<script src="assets/app.js?v=20"></script>
+<script src="assets/coach.js?v=20"></script>
 <?php page_end();

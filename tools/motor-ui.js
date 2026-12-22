@@ -8,6 +8,13 @@
   const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
   window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
 
+  // Lo que necesita el coach (app PHP): la rutina en pantalla y aplicar un cambio ya confirmado
+  const forjaEj = c => { const d = PLAN.find(x => x.n === c.d), x = d && c.i < d.ex.length && exFor(S.week, d).find(y => y.i === c.i); return x && x.id === c.ej ? d : null; };
+  window.forjaRutina = () => ({ semana: S.week, dias: PLAN.map(d => ({ d: d.n, nombre: d.t, ej: exFor(S.week, d).filter(x => x.i < d.ex.length).map(x => { const o = S.over[d.n+'|'+x.i] || {};
+    return { i: x.i, id: x.id, nombre: x.name, series: parseInt(o.n || d.ex[x.i][2], 10) || 1, reps: String(o.reps || d.ex[x.i][3]), rir: String(x.rir), alt: x.alt || '—', cambiado: !!o.swap }; }) })) });
+  window.forjaPuede = c => !!forjaEj(c);
+  window.forjaAplicar = c => { const d = forjaEj(c); if (!d) return false; ajustarEj(d, c.i, c.patch); return true; };
+
   function boton(texto, cls, fn){ const b = el('button', cls, texto); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; }
   function avisoCuenta(texto){ const p = el('p','tnote', texto+' '); const a = el('a',null,'Autorizar en mi cuenta'); a.href = 'cuenta.php#recuperacion'; p.append(a); return p; }
 
@@ -49,6 +56,7 @@
       else { memDolor.add(X.id); if (RECUP) { S.over['dolor|'+X.id] = hoyISO(); persistPlan(); } }
       renderSession(); });
     nodo.append(molestia);
+    if (window.FORJA_COACH && X.i < d.ex.length && !['parar','sin_carga'].includes(R.accion)) nodo.append(boton('Que el coach me lo explique', 'link', () => { if (window.forjaCoach) window.forjaCoach.explicar(d.n, X.i, R); }));
 
     // Lo que se ve en los campos (nunca se escribe solo): una subida solo aparece si la aceptas
     let placeholder = '', ayuda = '';
