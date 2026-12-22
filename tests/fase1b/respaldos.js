@@ -1,5 +1,5 @@
 // R. Cifrado de copias, claves y compatibilidad con copias anteriores.
-const L = require('./lib'); const { fs, path, test, assert, php, cli, sql, nuevoUsuario, APP, TMP, ROOT, execFileSync } = L;
+const L = require('./lib'); const { fs, path, test, assert, php, cli, sql, nuevoUsuario, APP, TMP } = L;
 const zlib = require('zlib');
 const CLAVE = path.join(TMP, 'claves-rir', 'backup.key');
 const copiar = (dir, args = []) => { const out = php([APP + '/bin/backup.php', dir, ...args]); const f = (out.match(/OK (\S+\.json\.gz(\.enc)?)/) || [])[1]; assert(f, out); return { f, out }; };
@@ -50,7 +50,8 @@ test('R7 al rotar la clave, las copias viejas siguen abriendo y las nuevas usan 
 });
 test('R8 una copia hecha con el código de la fase 1 (sin cifrar) se restaura', async () => {
   const d = TMP + '/app-f1'; fs.mkdirSync(d + '/bin', { recursive: true }); fs.mkdirSync(d + '/src', { recursive: true });
-  for (const f of ['bin/backup.php', 'src/copias.php']) fs.writeFileSync(path.join(d, f), execFileSync('git', ['-C', ROOT, 'show', '65c18c6:forja-app/' + f]));
+  // Copia fija del script de copias de la fase 1 (commit 65c18c6): CI descarga el repositorio sin historial.
+  for (const f of ['bin/backup.php', 'src/copias.php']) fs.copyFileSync(path.join(__dirname, 'app-fase1', f), path.join(d, f));
   fs.copyFileSync(APP + '/config.php', d + '/config.php');
   const u = nuevoUsuario(); const f = php([d + '/bin/backup.php', TMP + '/r8']).match(/OK (\S+\.json\.gz)/)[1];
   sql("UPDATE usuarios SET nombre = 'dañado'"); php([APP + '/bin/restore.php', f, '--reemplazar']);
