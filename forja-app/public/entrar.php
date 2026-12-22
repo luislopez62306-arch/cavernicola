@@ -10,18 +10,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim(post_str('email')));
     $pass = post_str('password');
     $ip = ip_cliente();
+    $st = db()->prepare('SELECT id, password_hash FROM usuarios WHERE email = ?');
+    $st->execute([$email]);
+    $row = $st->fetch();
+    $st->closeCursor();
     // El contador vive en la base: borrar las cookies no lo reinicia. Se suma antes de comprobar (atómico).
-    $bloqueado = limite_sumar('login', "$email|$ip", 900) > 5;
-    $bloqueado = limite_sumar('login-ip', $ip, 900) > 50 || $bloqueado;
-    $bloqueado = limite_sumar('login-correo', $email, 900) > 20 || $bloqueado;
+    // Un dispositivo que ya entró en esta cuenta tiene su propio cupo y no le afectan los ataques de otros.
+    $disp = $row ? dispositivo_conocido($email, $row['password_hash']) : null;
+    if ($disp) $bloqueado = limite_sumar('login-disp', $disp, 900) > 10;
+    else {
+        $bloqueado = limite_sumar('login', "$email|$ip", 900) > 5;
+        $bloqueado = limite_sumar('login-ip', $ip, 900) > 50 || $bloqueado;
+        $bloqueado = limite_sumar('login-correo', $email, 900) > 20 || $bloqueado;
+    }
     if ($bloqueado) {
         log_evento('login_bloqueado', ['correo' => anon($email), 'ip' => anon($ip)]);
         http_response_code(429);
         $error = 'Demasiados intentos. Espera 15 minutos o usa “¿Olvidaste tu contraseña?”.';
     } else {
-        $st = db()->prepare('SELECT id, password_hash FROM usuarios WHERE email = ?');
-        $st->execute([$email]);
-        $row = $st->fetch();
         // Si el correo no existe se compara igual, para no delatarlo por el tiempo de respuesta
         $hash = $row ? $row['password_hash'] : '$2y$10$usesomesillystringforsalttqY8j0gq0O9gO1mYt6Qk7k1mQpXqz6';
         if (password_verify($pass, $hash) && $row) {
@@ -30,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             limite_borrar('login', "$email|$ip");
             limite_borrar('login-correo', $email);
+            if ($disp) limite_borrar('login-disp', $disp);
             $tras = (string)($_SESSION['tras_login'] ?? '');   // se lee antes: entrar vacía la sesión
             login_user((int)$row['id']);
             redirect(preg_match('#^verificar\.php\?t=[a-f0-9]{64}$#', $tras) ? $tras : 'app.php');

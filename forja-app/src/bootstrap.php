@@ -15,6 +15,7 @@ require __DIR__ . '/seguridad.php';
 require __DIR__ . '/alertas.php';
 require __DIR__ . '/verificacion.php';
 require __DIR__ . '/consentimiento.php';
+require __DIR__ . '/dispositivo.php';
 instalar_manejador_errores();
 cabeceras_seguridad();
 if (!defined('SIN_SESION')) iniciar_sesion();
@@ -80,6 +81,7 @@ function login_user(int $id): void {
     $st->execute([$id]);
     $_SESSION = ['uid' => $id, 'pv' => marca_password((string)$st->fetchColumn())];
     if ($csrf) $_SESSION['csrf'] = $csrf;
+    dispositivo_marcar($id);
 }
 function cerrar_sesion(): void {
     $_SESSION = [];

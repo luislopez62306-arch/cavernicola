@@ -26,7 +26,10 @@ if ($fila && $_SERVER['REQUEST_METHOD'] === 'POST') {
             marcar_verificado($pdo, (int)$fila['usuario_id']);   // abrir el enlace prueba que el correo es suyo
             return true;
         });
-        if ($hecho) log_evento('password_restablecida', ['usuario' => (int)$fila['usuario_id']]); else $fila = null;
+        if ($hecho) {
+            log_evento('password_restablecida', ['usuario' => (int)$fila['usuario_id']]);
+            dispositivo_marcar((int)$fila['usuario_id']);   // desde aquí podrá entrar aunque alguien esté fallando su contraseña
+        } else $fila = null;
     }
 }
 page_start('Nueva contraseña');
