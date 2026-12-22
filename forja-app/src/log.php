@@ -25,8 +25,17 @@ function instalar_manejador_errores(): void {
     ini_set('display_errors', '0');
     ini_set('log_errors', '1');
     ini_set('error_log', var_dir('log') . '/php-' . date('Y-m') . '.log');
+    // Errores fatales (memoria, tiempo, sintaxis) no pasan por el manejador de excepciones
+    register_shutdown_function(function (): void {
+        $f = error_get_last();
+        if ($f && in_array($f['type'], [E_ERROR, E_PARSE, E_COMPILE_ERROR], true) && function_exists('alerta'))
+            alerta('error_fatal', 'Error fatal en ' . basename($f['file']) . ':' . $f['line'], basename($f['file']) . ':' . $f['line']);
+    });
     set_exception_handler(function (Throwable $e): void {
-        log_evento('error', ['tipo' => get_class($e), 'msg' => mb_substr($e->getMessage(), 0, 300), 'en' => basename($e->getFile()) . ':' . $e->getLine()]);
+        $en = basename($e->getFile()) . ':' . $e->getLine();
+        log_evento('error', ['tipo' => get_class($e), 'msg' => mb_substr($e->getMessage(), 0, 300), 'en' => $en]);
+        // La alerta no lleva el mensaje: podría contener datos de una persona
+        if (function_exists('alerta')) alerta('error_no_controlado', get_class($e) . ' en ' . $en . '. Detalle en var/log.', $en);
         if (PHP_SAPI === 'cli') { fwrite(STDERR, "Error interno. Revisa var/log.\n"); exit(1); }
         if (!headers_sent()) http_response_code(500);
         $ruta = (string)($_SERVER['SCRIPT_NAME'] ?? '');

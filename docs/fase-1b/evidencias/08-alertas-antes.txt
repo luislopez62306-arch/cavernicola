@@ -1,0 +1,12 @@
+FAIL O1 un error no controlado crea una alerta y avisa por correo, sin datos personales  ·  []
+FAIL O2 el mismo error repetido es una sola alerta y un solo correo  ·  []
+FAIL O3 sin token, el estado solo dice ok y no crea sesión  ·  404 <!doctype html><html><head><title>404 Not Found</title><style> | body { background-color: #fcfcfc; color: #333333; margin: 0; padding:0; } | h1 { font-size: 1.5em; font-weight: normal; background-color: #9999cc; min-height:2em; line-height:2em; border-bottom: 1px inset black; margin: 0; }
+FAIL O4 con el token correcto se ve el detalle; con uno malo, no  ·  Unexpected token '<', "<!doctype "... is not valid JSON
+FAIL O5 sin base de datos responde 503 sin revelar nada  ·  404 <!doctype html><html><head><title>404 Not Found</title><style> | body { background-color: #fcfcfc; color: #333333; margin: 0; padding:0; } | h1 { font-size: 1.5em; font-weight: normal; background-color: #9999cc; min-height:2em; line-height:2em; border-bottom: 1px inset black; margin: 0; }
+FAIL O6 la vigilancia avisa de una copia atrasada y la cierra cuando se hace  ·  Could not open input file: /tmp/tmp.uxFCBlMPVL/app/bin/vigilar.php | 
+FAIL O7 la vigilancia detecta cobros dobles pendientes y reconciliación parada  ·  Could not open input file: /tmp/tmp.uxFCBlMPVL/app/bin/vigilar.php | 
+FAIL O8 las alertas se listan y se cierran desde la consola  ·  Cannot read properties of undefined (reading 'id')
+FAIL O9 si el correo falla, la petición y la alerta siguen  ·  Could not open input file: /tmp/tmp.uxFCBlMPVL/app/bin/vigilar.php | 
+ok   O10 los archivos de consola no se ejecutan desde la web
+
+1/10 pruebas pasan

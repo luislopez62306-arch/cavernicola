@@ -17,7 +17,7 @@ require __DIR__ . '/verificacion.php';
 require __DIR__ . '/consentimiento.php';
 instalar_manejador_errores();
 cabeceras_seguridad();
-iniciar_sesion();
+if (!defined('SIN_SESION')) iniciar_sesion();
 
 function db(): PDO {
     static $pdo = null;

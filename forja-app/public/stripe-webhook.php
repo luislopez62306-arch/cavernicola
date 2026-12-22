@@ -12,6 +12,7 @@ if (strlen($payload) > 1000000) { http_response_code(413); exit; }
 $secret = (string)cfg('stripe_webhook_secret', '');
 if ($secret === '' || !stripe_firma_valida($payload, (string)($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''), $secret)) {
     log_evento('webhook_firma_invalida', ['ip' => anon(ip_cliente())]);
+    if (isset($_SERVER['HTTP_STRIPE_SIGNATURE'])) alerta('webhook_firma', 'Llegó un aviso de Stripe con firma inválida. Revisa stripe_webhook_secret en config.php.');
     http_response_code(400); exit('firma inválida');
 }
 $ev = json_decode($payload, true);
