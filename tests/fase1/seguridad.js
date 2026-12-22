@@ -49,7 +49,8 @@ const stripeLog = []; let stripeFalla = false;
 const mock = http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', () => {
   stripeLog.push({ method: q.method, url: q.url, headers: q.headers, body: new URLSearchParams(b) });
   if (stripeFalla) { r.writeHead(500, { 'content-type': 'application/json' }); return r.end('{"error":{"message":"caído"}}'); }
-  r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ id: 'obj_falso', url: 'https://checkout.stripe.test/sesion', status: 'canceled' }));
+  const sesionAbierta = q.method === 'GET' && q.url.includes('checkout/sessions/');   // fase 1B: la app consulta la sesión guardada
+  r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ id: 'obj_falso', url: 'https://checkout.stripe.test/sesion', status: sesionAbierta ? 'open' : 'canceled' }));
 }); });
 let nEv = 0;
 async function webhook(type, object, o = {}) {
@@ -202,9 +203,11 @@ test('C8 un usuario Pro que pulsa pagar va al portal, no crea otra suscripción'
 });
 test('C9 el checkout usa clave de idempotencia y reutiliza el cliente', async () => {
   const { u, c } = await logueado({ stripe_customer: 'cus_previo' }); stripeLog.length = 0;
-  const csrf = await c.csrf('cuenta.php'); await c.form('pagar.php', { csrf }); await c.form('pagar.php', { csrf });
-  assert(stripeLog.length === 2, 'llamadas: ' + stripeLog.length);
-  const [a, b] = stripeLog; assert(a.headers['idempotency-key'] && a.headers['idempotency-key'] === b.headers['idempotency-key'], 'sin idempotencia');
+  const csrf = await c.csrf('cuenta.php'); const uno = await c.form('pagar.php', { csrf }); const dos = await c.form('pagar.php', { csrf });
+  // fase 1B: la segunda pulsación reutiliza la sesión guardada en vez de repetir la creación
+  const creadas = stripeLog.filter(x => x.method === 'POST' && x.url.includes('checkout/sessions'));
+  assert(creadas.length === 1 && uno.location === dos.location, 'sesiones creadas: ' + creadas.length);
+  const [a] = creadas; assert(a.headers['idempotency-key'], 'sin idempotencia');
   assert(a.body.get('customer') === 'cus_previo' && a.body.get('subscription_data[metadata][uid]') === String(u.id), 'faltan cliente/metadata');
 });
 test('C10 borrar la cuenta cancela la suscripción en Stripe', async () => {
@@ -227,7 +230,8 @@ test('C12 firma inválida o GET no cambian nada', async () => {
 test('C13 quien canceló antes de la migración puede volver a suscribirse', async () => {
   const { c } = await logueado({ stripe_customer: 'cus_antiguo', stripe_sub: 'sub_antigua' }); stripeLog.length = 0;   // plan free, sin estado guardado
   await c.form('pagar.php', { csrf: await c.csrf('cuenta.php') });
-  assert(stripeLog.length === 1 && stripeLog[0].url.includes('checkout/sessions'), 'llamó a ' + (stripeLog[0] || {}).url);
+  // fase 1B: antes consulta las suscripciones; lo que importa es que crea la sesión de pago y no manda al portal
+  assert(stripeLog.some(x => x.method === 'POST' && x.url.includes('checkout/sessions')) && !stripeLog.some(x => x.url.includes('billing_portal')), stripeLog.map(x => x.url).join(' '));
 });
 
 // ---------- D. Pro en servidor ----------
@@ -247,22 +251,24 @@ test('E1 la carpeta por defecto de copias queda fuera de la web', async () => {
   vaciar('sitio'); const web = TMP + '/sitio/public_html';
   fs.mkdirSync(web, { recursive: true }); fs.cpSync(APP, web + '/forja-app', { recursive: true });
   const out = execFileSync('php', [web + '/forja-app/bin/backup.php']).toString();
-  const file = (out.match(/OK (\S+\.json\.gz)/) || [])[1]; assert(file, out);
+  const file = (out.match(/OK (\S+\.json\.gz(?:\.enc)?)/) || [])[1]; assert(file, out);
   assert(!fs.realpathSync(file).startsWith(fs.realpathSync(web) + '/'), 'copia dentro de public_html');
 });
 test('E2 copia y restauración devuelven exactamente los mismos datos', async () => {
   const dir = TMP + '/copias';
   const { c } = await logueado(); await c.api({ semana: 3, sets: { '2|1|0': set(42.5, 12) } });
   const q = () => JSON.stringify([sql('SELECT * FROM usuarios ORDER BY id'), sql('SELECT * FROM progreso ORDER BY usuario_id, semana'), sql('SELECT * FROM rutinas ORDER BY id')]);
+  // fase 1B: al restaurar, un Pro de Stripe sin fecha recibe una provisional (R12); aquí se le pone antes de comparar
+  sql("UPDATE usuarios SET pro_hasta = '2027-01-01 00:00:00' WHERE plan = 'pro' AND pro_hasta IS NULL AND stripe_sub IS NOT NULL");
   const antes = q();
-  const file = php([APP + '/bin/backup.php', dir]).match(/OK (\S+\.json\.gz)/)[1];
+  const file = php([APP + '/bin/backup.php', dir]).match(/OK (\S+\.json\.gz(?:\.enc)?)/)[1];
   sql('DELETE FROM progreso'); sql('DELETE FROM rutinas'); sql("UPDATE usuarios SET nombre = 'dañado'");
   php([APP + '/bin/restore.php', file, '--reemplazar']);
   assert(q() === antes, 'los datos no coinciden');
 });
 test('E3 restaurar no pisa datos sin --reemplazar y rechaza archivos corruptos', async () => {
   assert(fs.existsSync(APP + '/bin/restore.php'), 'no existe herramienta de restauración');
-  const dir = TMP + '/copias2'; const file = php([APP + '/bin/backup.php', dir]).match(/OK (\S+\.json\.gz)/)[1];
+  const dir = TMP + '/copias2'; const file = php([APP + '/bin/backup.php', dir]).match(/OK (\S+\.json\.gz(?:\.enc)?)/)[1];
   let ok = false; try { php([APP + '/bin/restore.php', file]); } catch (e) { ok = true; } assert(ok, 'sobrescribió sin permiso');
   fs.writeFileSync(TMP + '/mala.json.gz', 'no es gzip'); ok = false;
   try { php([APP + '/bin/restore.php', TMP + '/mala.json.gz', '--reemplazar']); } catch (e) { ok = /no válida/.test(String(e.stderr)); }
@@ -277,7 +283,7 @@ test('E4 la copia funciona con public/ instalado aparte (contenido en public_htm
 test('E5 una copia con el formato anterior (sin huella) se puede restaurar', async () => {
   const zlib = require('zlib'); const f = TMP + '/antigua.json.gz';
   fs.writeFileSync(f, zlib.gzipSync(JSON.stringify({ fecha: '2026-01-01', usuarios: [{ id: 1, email: 'vieja@ejemplo.test', nombre: 'Vieja', password_hash: 'x', plan: 'free', pro_hasta: null, stripe_customer: null, stripe_sub: null, creado: '2026-01-01 00:00:00' }], progreso: [{ usuario_id: 1, semana: 1, datos: '{}', actualizado: '2026-01-01 00:00:00' }], rutinas: [], reset_tokens: [] })));
-  const previa = TMP + '/antes-e5'; const guardada = php([APP + '/bin/backup.php', previa]).match(/OK (\S+\.json\.gz)/)[1];
+  const previa = TMP + '/antes-e5'; const guardada = php([APP + '/bin/backup.php', previa]).match(/OK (\S+\.json\.gz(?:\.enc)?)/)[1];
   try { php([APP + '/bin/restore.php', f, '--reemplazar']); const x = sql('SELECT email, gen FROM usuarios'); assert(x.length === 1 && x[0].email === 'vieja@ejemplo.test' && Number(x[0].gen) === 0, JSON.stringify(x)); }
   finally { php([APP + '/bin/restore.php', guardada, '--reemplazar']); }
 });

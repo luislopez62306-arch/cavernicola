@@ -83,7 +83,7 @@ test('K7 mediciones corporales: se guardan y se pueden borrar', async () => {
 test('K8 ninguna página viola la política de seguridad de contenido ni da errores de JS', async () => {
   const u = usuario(); const a = await dispositivo(u);
   for (const x of ['generador.php', 'cuenta.php', 'index.php', 'privacidad.php', 'terminos.php', 'app.php']) { await a.p.goto(B + x); await espera(500); }
-  await a.p.locator('.tick').first().click(); await espera(500);
+  await a.p.locator('.tick').first().click(); await espera(1800);   // fase 1B: salir con algo sin enviar pide confirmación (L2)
   await a.p.goto(B + 'generador.php'); await a.p.click('text=Generar rutina'); await espera(800);
   await a.p.goto(B + 'cuenta.php'); await a.p.locator('a[href^="salir.php"]').first().evaluate(e => e.click()); await a.p.waitForURL('**/index.php');
   assert(violaciones.length === 0, violaciones.slice(0, 3).join(' | '));
