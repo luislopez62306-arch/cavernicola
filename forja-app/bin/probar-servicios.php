@@ -61,7 +61,10 @@ switch ($argv[1] ?? '') {
         if (!in_array('--confirmo-coste', $argv, true)) { $paso(false, 'Esta prueba hace una llamada de pago. Repítela añadiendo --confirmo-coste.'); break; }
         require __DIR__ . '/../src/generador.php';
         require __DIR__ . '/../src/ia.php';
-        $r = $intentar('Coach IA', fn() => generar_rutina_ia(gen_params(['dias' => '3'])));
+        if (ia_apagada()) $omitir('La IA está apagada (php bin/ia.php estado).');
+        // Prueba de administrador: llama al proveedor sin gastar el cupo de ninguna cuenta
+        require_once __DIR__ . '/../src/ia_proveedor.php';
+        $r = $intentar('Coach IA', fn() => rutina_valida(ia_llamar(rutina_peticion(gen_params(['dias' => '3'])))['datos']));
         $paso(!empty($r['dias']), !empty($r['dias']) ? 'El coach IA devolvió una rutina válida de ' . count($r['dias']) . ' días' : 'El coach IA no devolvió una rutina (mira var/log)');
         break;
 

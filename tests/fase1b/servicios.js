@@ -27,7 +27,7 @@ test('T5 el correo de prueba exige destinatario y sale por el transporte configu
 });
 test('T6 la IA cuesta dinero: sin --confirmo-coste no se llama; con un doble de la librería se valida la respuesta', async () => {
   const auto = APP + '/vendor/autoload.php', antes = fs.readFileSync(auto, 'utf8'), marca = APP + '/var/llamada-ia';
-  fs.writeFileSync(auto, `<?php namespace Anthropic { class Client { public $messages; function __construct(...$a) { $this->messages = new class { function create(...$a) { file_put_contents('${marca}', '1'); return (object)['stopReason' => 'end_turn', 'content' => [(object)['type' => 'text', 'text' => json_encode(['nombre' => 'x', 'resumen' => 'x', 'dias' => [['nombre' => 'a', 'ejercicios' => [], 'finisher' => '']], 'notas' => []])]]]; } }; } } }`);
+  fs.writeFileSync(auto, `<?php namespace Anthropic { class Client { public $messages; public $beta; function __construct(...$a) { $this->messages = new class { function create(...$a) { file_put_contents('${marca}', '1'); return (object)['stopReason' => 'end_turn', 'usage' => (object)['inputTokens' => 1, 'outputTokens' => 1], 'content' => [(object)['type' => 'text', 'text' => json_encode(['nombre' => 'x', 'resumen' => 'x', 'dias' => [['nombre' => 'a', 'ejercicios' => [['nombre' => 'Press', 'series' => 3]], 'finisher' => '']], 'notas' => []])]]]; } }; $this->beta = (object)['messages' => $this->messages]; } } } namespace GuzzleHttp { class Client { function __construct(...$a) {} } }`);
   try {
     let r = await probar('ia'); assert(r.code !== 0 && !fs.existsSync(marca) && /confirmo-coste/.test(r.out), r.out);
     r = await probar('ia', '--confirmo-coste'); assert(r.code === 0 && fs.existsSync(marca) && !r.out.includes('clave-ficticia'), r.out);

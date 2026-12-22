@@ -54,9 +54,12 @@ function rutina_valida($d): ?array {
 
 /** Pide una rutina a la IA pasando por el control de consumo. Devuelve el resultado de ia_consultar(). */
 function generar_rutina_ia(int $uid, array $p, string $clave): array {
+    return ia_consultar($uid, 'rutina', $clave, $p, rutina_peticion($p), 'rutina_valida');
+}
+function rutina_peticion(array $p): array {
     $pedido = sprintf(
         'Diseña una rutina de %d días por semana. Nivel: %s. Músculo prioritario: %s. Lesión o molestia: %s.',
         $p['dias'], $p['nivel'], PRIO_LABEL[$p['prio']], $p['les'] === 'ninguna' ? 'ninguna' : LES_LABEL[$p['les']]
     );
-    return ia_consultar($uid, 'rutina', $clave, $p, ['system' => IA_SYSTEM, 'messages' => [['role' => 'user', 'content' => $pedido]], 'schema' => rutina_schema(), 'max_tokens' => 16000], 'rutina_valida');
+    return ['system' => IA_SYSTEM, 'messages' => [['role' => 'user', 'content' => $pedido]], 'schema' => rutina_schema(), 'max_tokens' => 16000];
 }
