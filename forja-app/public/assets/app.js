@@ -7,7 +7,286 @@
   // ---------- state ----------
   // app con cuentas: sin autorización no se piden ni muestran medidas (en las demás versiones se quedan en el dispositivo)
   let SALUD = window.FORJA_SALUD !== false;
-  const S = { week: 1, day: 1, prog: {}, over: {}, body: [] }; // prog["w1"]["d1|i|j"] = {kg, r, ok}
+  const S = { week: 1, day: 1, prog: {}, over: {}, body: [], hist: {} }; // prog["w1"]["d1|i|j"] = {kg, r, ok, rir?, f?, ej?} · hist: entradas por ejercicio
+  // Sueño, agujetas, cansancio y molestias: en la app con cuentas solo se guardan con autorización
+  let RECUP = window.FORJA_RECUP !== false;
+  // Reglas y cálculos: tools/motor.js (única fuente)
+  // Motor de entrenamiento de FORJA: reglas y cálculos, sin DOM, sin red y sin reloj propio.
+// Es la única fuente de estas reglas (ver docs/fase-2a/MOTOR.md). tools/build.py lo inserta en la app
+// y las pruebas lo cargan en Node con el mismo catálogo (tools/ejercicios.json).
+function crearMotor(CATALOGO) {
+  'use strict';
+  const MUS_KEYS = [['pecho','pecho'],['deltoides','hombro'],['hombro','hombro'],['bíceps','biceps'],['braquial','biceps'],['tríceps','triceps'],['cuádriceps','cuadriceps'],['femoral','femoral'],['glúteo','gluteo'],['dorsal','dorsal'],['espalda','dorsal'],['trapecio','trapecio'],['romboides','trapecio'],['gastrocnemio','pantorrilla'],['sóleo','pantorrilla'],['pantorrilla','pantorrilla'],['abdomen','abs']];
+  const MUS_LABEL = { pecho:'Pecho', hombro:'Hombros', biceps:'Bíceps', triceps:'Tríceps', cuadriceps:'Cuádriceps', femoral:'Femoral', gluteo:'Glúteo', dorsal:'Dorsal', trapecio:'Trapecio', pantorrilla:'Pantorrillas', abs:'Abdomen' };
+  const EQUIPOS = { barra:'Barra y banco', mancuernas:'Mancuernas', maquina:'Máquinas', polea:'Poleas', smith:'Multipower (Smith)' };
+  const AVISO_E1RM = 'El 1RM estimado sale de la fórmula de Epley a partir de tus series. Es una aproximación: pierde precisión por encima de 10–12 repeticiones, cambia con la técnica y el ejercicio, y no hace falta probar tu máximo para usarlo.';
+  const AVISO_RECUPERACION = 'Es una estimación a partir de lo que respondes y registras; no es una medición fisiológica ni un diagnóstico.';
+  const AVISO_DOLOR = 'Marcaste molestia en este ejercicio: no lo hagas hoy y no entrenes con dolor. Sáltalo, o usa otra variante solo si no molesta nada, y consulta con un profesional sanitario si continúa, empeora o aparece en reposo.';
+
+  // ---------- catálogo ----------
+  const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const porNombre = {}, porId = {};
+  CATALOGO.forEach(x => { porId[x.id] = x; [x.nombre].concat(x.alias || []).forEach(n => { porNombre[norm(n)] = x; }); });
+  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+  function ejercicio(nombre) {
+    const k = norm(nombre), x = porNombre[k];
+    if (x) return { id: x.id, nombre: x.nombre, conocido: true, musculo: x.musculo, equipo: x.equipo, tipo: x.tipo, indirectos: (x.indirectos || []).slice(), carga: x.carga || 'externa', sustituye: x.sustituye !== false };
+    const slug = k.replace(/ /g, '-').slice(0, 22).replace(/-+$/, '') || 'ejercicio';
+    return { id: 'x-' + slug + '-' + hash(k), nombre: String(nombre || 'Ejercicio'), conocido: false, musculo: '', equipo: null, tipo: null, indirectos: [], carga: 'externa', sustituye: false };
+  }
+  function gruposDe(etiqueta) { const m = String(etiqueta || '').toLowerCase(), g = []; MUS_KEYS.forEach(([k, v]) => { if (m.includes(k) && !g.includes(v)) g.push(v); }); return g; }
+  /** Directos: los que nombra la etiqueta del ejercicio. Indirectos: los de apoyo según el catálogo. */
+  function musculos(nombre, etiqueta) {
+    const e = ejercicio(nombre), directos = gruposDe(etiqueta || e.musculo);
+    return { directos, indirectos: e.indirectos.filter(k => !directos.includes(k)) };
+  }
+  /** Series por músculo. Las indirectas se cuentan aparte: no se suman a las directas. */
+  function volumen(lista) {
+    const g = {};
+    const de = k => g[k] || (g[k] = { k, label: MUS_LABEL[k], directas: 0, hechas: 0, indirectas: 0, indirectasHechas: 0 });
+    (lista || []).forEach(x => { const m = musculos(x.nombre, x.musculo), n = x.n || 0, h = x.hechas || 0;
+      m.directos.forEach(k => { const v = de(k); v.directas += n; v.hechas += h; });
+      m.indirectos.forEach(k => { const v = de(k); v.indirectas += n; v.indirectasHechas += h; }); });
+    return Object.values(g).sort((a, b) => b.directas - a.directas || b.indirectas - a.indirectas);
+  }
+
+  // ---------- validación ----------
+  const num = v => { if (v === '' || v == null) return null; const n = typeof v === 'number' ? v : Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
+  /** Serie registrada → [kg, reps, rir|null], o null si falta algo o no es creíble. */
+  function serie(v, carga) {
+    if (!v || typeof v !== 'object') return null;
+    let kg = num(v.kg); const r = num(v.r), rir = num(v.rir);
+    if (kg === null && (carga === 'corporal' || carga === 'asistida' || carga === 'combinada')) kg = 0;
+    if (kg === null || Number.isNaN(kg) || kg < 0 || kg > 500 || (kg === 0 && (!carga || carga === 'externa'))) return null;
+    if (!Number.isInteger(r) || r < 1 || r > 100) return null;
+    return [Math.round(kg * 100) / 100, r, rir !== null && rir >= 0 && rir <= 10 ? rir : null];
+  }
+  const e1rm = (kg, r) => !(kg > 0) || !(r > 0) ? 0 : r === 1 ? kg : kg * (1 + Math.min(r, 15) / 30);
+  function rango(t) { const m = String(t == null ? '' : t).match(/\d+(?:[.,]\d+)?/g); if (!m) return null; const a = Number(m[0].replace(',', '.')), b = m[1] ? Number(m[1].replace(',', '.')) : a; return [Math.min(a, b), Math.max(a, b)]; }
+  const seriesDe = e => (e && Array.isArray(e.s) ? e.s : []).filter(x => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 500 && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 100);
+  const orden = (a, b) => String(a.f || '').localeCompare(String(b.f || '')) || (a.b || 0) - (b.b || 0) || (a.w || 0) - (b.w || 0) || (a.d || 0) - (b.d || 0);
+  const validas = (entradas, filtro) => (entradas || []).filter(e => e && seriesDe(e).length && (!filtro || filtro(e))).slice().sort(orden);
+
+  // ---------- historial ----------
+  /** Convierte las series marcadas del registro en entradas de historial por ejercicio y día. */
+  function entradas(huecos) {
+    const out = {};
+    (huecos || []).forEach(h => {
+      const actual = ejercicio(h.nombre);
+      (h.sets || []).forEach(v => {
+        if (!v || !v.ok) return;
+        const id = typeof v.ej === 'string' && v.ej ? v.ej : actual.id, x = porId[id];
+        const s = serie(v, x ? (x.carga || 'externa') : actual.carga); if (!s) return;
+        const f = /^\d{4}-\d{2}-\d{2}$/.test(v.f || '') ? v.f : null;
+        const k = id + '|' + (f || 'A' + (h.b || 1) + '.' + h.w) + '|' + h.d;
+        const e = out[k] || (out[k] = { ej: id, n: x ? x.nombre : (id === actual.id ? actual.nombre : id), m: x ? x.musculo : (h.musculo || ''), f, w: h.w, b: h.b || 1, d: h.d, obj: h.reps || null, np: h.n || null, dl: h.descarga ? 1 : 0, c: h.cansado ? 1 : 0, s: [] });
+        e.s.push(s);
+      });
+    });
+    return out;
+  }
+  /** Antes de vaciar el registro: las claves sin fecha se vuelven únicas para no pisarse con el siguiente bloque. */
+  function archivar(mapa, sello) {
+    const out = {};
+    Object.entries(mapa || {}).forEach(([k, e]) => { out[k.replace(/\|A\d+\.(\d+)\|/, '|L' + sello + '.$1|')] = e; });
+    return out;
+  }
+
+  // ---------- progresión ----------
+  const paso = (kg, equipo) => equipo === 'mancuernas' ? (kg < 10 ? 1 : 2) : (kg >= 40 ? 2.5 : 1.25);
+  const redondea = (kg, p) => Math.max(0, Math.round(Math.floor(kg / p + 1e-9) * p * 100) / 100);
+  const coma = n => String(Math.round(n * 100) / 100).replace('.', ',');
+  const lista = sets => sets.map(x => x[1]).join(', ');
+  const carga = (e, x) => e.carga === 'asistida' ? Math.min(...x.map(s => s[0])) : Math.max(...x.map(s => s[0]));
+  const deTrabajo = (e, x) => { const top = carga(e, x); return x.filter(s => e.carga === 'asistida' ? s[0] <= top * 1.05 + 0.01 : s[0] >= top * 0.95 - 0.01); };
+
+  /**
+   * Recomendación para la próxima vez. No cambia nada: la interfaz la ofrece y la persona decide.
+   * datos: {nombre, entradas, reps:'6–8', rir:'1–2', series, nivel, anterior:{kg,r}, dolor, cansado, descarga}
+   */
+  function recomendar(datos) {
+    const d = datos || {}, e = ejercicio(d.nombre), nivel = d.nivel || 'intermedio';
+    const res = (accion, kg, motivo, extra) => Object.assign({ ej: e.id, accion, kg: kg === undefined ? null : kg, objetivoReps: null, motivo, detalle: [], confianza: 'baja' }, extra);
+    if (d.dolor) return res('parar', null, AVISO_DOLOR);
+    if (e.carga === 'combinada') return res('sin_carga', null, 'Este ejercicio combina dos movimientos o no progresa por peso, así que no se calcula una carga. Anota lo que hagas y busca el margen indicado.');
+    const obj = rango(d.reps), rir = rango(d.rir);
+    if (!obj) return res('sin_datos', null, 'Este ejercicio no tiene un rango de repeticiones con el que calcular. Guíate por el margen (RIR) indicado.');
+    const [lo, hi] = obj, asistida = e.carga === 'asistida';
+    const ses = validas(d.entradas, x => !x.dl);
+    if (!ses.length) {
+      const a = d.anterior && serie(d.anterior, e.carga);
+      if (a && e.carga === 'externa') {
+        const reps = lo + (rir ? rir[1] : 2) + 1, kg = redondea(e1rm(a[0], a[1]) / (1 + reps / 30), paso(a[0], e.equipo));
+        if (kg > 0) return res('estimar', kg, 'Punto de partida estimado desde tu mejor serie anterior (' + coma(a[0]) + ' kg × ' + a[1] + '), con margen de sobra. Es una estimación: ajusta según te sientas en la primera serie.', { objetivoReps: lo });
+      }
+      return res('sin_datos', null, 'Todavía no hay series registradas de este ejercicio. Empieza con un peso que te deje ' + (rir ? Math.round(rir[1]) + ' o más' : '2 o más') + ' repeticiones de margen y anótalo.', { objetivoReps: lo });
+    }
+    const ult = ses[ses.length - 1], sets = seriesDe(ult), top = carga(e, sets), trabajo = deTrabajo(e, sets);
+    const minR = Math.min(...trabajo.map(x => x[1])), p = paso(top, e.equipo);
+    const rirs = trabajo.map(x => x[2]).filter(x => x !== null && x !== undefined), rirMedio = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
+    const detalle = [
+      'Última vez' + (ult.f ? ' (' + ult.f + ')' : '') + ': ' + (top ? coma(top) + ' kg' + (asistida ? ' de ayuda' : '') + ' × ' : 'sin lastre × ') + lista(trabajo) + ' repeticiones' + (rirMedio === null ? ' (sin RIR anotado)' : ', RIR medio ' + coma(Math.round(rirMedio * 10) / 10)),
+      'Objetivo: ' + d.reps + ' repeticiones' + (d.rir ? ' con RIR ' + d.rir : ''), 'Sesiones de este ejercicio registradas: ' + ses.length];
+    const conf = ses.length < 3 ? 'baja' : ses.length < 6 ? 'media' : 'alta';
+    const fin = (accion, kg, motivo, objetivoReps) => res(accion, kg, motivo, { objetivoReps: objetivoReps == null ? lo : objetivoReps, detalle, confianza: conf });
+    const texto = top ? coma(top) + ' kg' : 'tu peso corporal';
+
+    if (d.descarga) {
+      const kg = asistida ? top + p : redondea(top * 0.9, p);
+      return fin('descarga', top ? kg : 0, 'Semana de descarga: usa un poco menos (' + (top ? coma(kg) + ' kg' : 'sin lastre') + ') y deja varias repeticiones de margen. No busques marcas.', lo);
+    }
+    const prev = ses.length > 1 ? ses[ses.length - 2] : null;
+    const salto = prev && !asistida && carga(e, seriesDe(prev)) > 0 && top > carga(e, seriesDe(prev)) * 1.5 + p;
+    // ¿Se cumplió lo pedido en una sesión con este peso?
+    const cumple = x => {
+      const s = seriesDe(x); if (Math.abs(carga(e, s) - top) > 0.01) return false;
+      const w = deTrabajo(e, s), rs = w.map(v => v[2]).filter(v => v !== null && v !== undefined), medio = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
+      const completas = s.length >= Math.min(d.series || s.length, x.np || d.series || s.length);
+      const tope = w.every(v => v[1] >= hi) && (medio === null || !rir || medio >= rir[0] - 0.5);
+      const facil = medio !== null && rir && medio > rir[1] + 1 && w.every(v => v[1] >= lo);
+      return completas && (tope || facil);
+    };
+    const bajo = x => { const w = deTrabajo(e, seriesDe(x)); return Math.min(...w.map(v => v[1])) < lo; };
+
+    if (minR < lo - 2 || (bajo(ult) && prev && bajo(prev))) {
+      if (!top) return fin('mantener', 0, 'Quedaste por debajo del rango sin lastre: busca una variante más fácil o menos recorrido asistido hasta llegar a ' + lo + ' repeticiones con buena técnica.', lo);
+      const kg = asistida ? Math.round((top + Math.max(p, redondea(top * 0.07, p))) * 100) / 100 : Math.min(top - p, redondea(top * 0.93, p));
+      return fin('bajar', Math.max(0, kg), 'Con ' + texto + ' quedaste por debajo de ' + lo + ' repeticiones' + (minR < lo - 2 ? ' por bastante' : ' dos sesiones seguidas') + '. ' + (asistida ? 'Sube la ayuda a ' : 'Baja a ') + coma(Math.max(0, kg)) + ' kg y vuelve a construir desde ahí.', lo);
+    }
+    if (cumple(ult)) {
+      if (salto) return fin('mantener', top, 'El último peso es mucho mayor que el anterior: comprueba que no sea un error al escribirlo y repítelo antes de subir.', hi);
+      if (d.cansado) return fin('mantener', top, 'Cumpliste el objetivo, pero hoy marcaste cansancio: repite ' + texto + ' y sube otro día.', hi);
+      if (nivel === 'principiante' && !(prev && cumple(prev))) return fin('mantener', top, 'Buen trabajo con ' + texto + '. Repítelo una sesión más con buena técnica antes de subir.', hi);
+      if (!top) return fin('mantener', 0, 'Llegaste al tope sin lastre: añade repeticiones, baja más lento o suma un lastre pequeño si la técnica sigue limpia.', hi + 1);
+      if (e.carga === 'externa' && p / top > 0.1 + 1e-9 && minR < hi + 2) return fin('mantener', top, 'El siguiente peso es un salto grande respecto a ' + texto + ': antes de subir, llega a ' + (hi + 2) + ' repeticiones en todas las series.', Math.min(hi + 2, minR + 1));
+      const kg = Math.round((asistida ? Math.max(0, top - p) : top + p) * 100) / 100;
+      return fin('subir', kg, 'Completaste tus series con ' + texto + ' llegando a ' + lista(trabajo) + ' repeticiones (rango ' + d.reps + '). ' + (asistida ? 'Quita un poco de ayuda: ' : 'Sube un paso: ') + coma(kg) + ' kg, y vuelve a ' + lo + ' repeticiones.', lo);
+    }
+    const meta = Math.min(hi, Math.max(lo, minR + 1));
+    return fin('mantener', top, (top ? 'Repite ' + coma(top) + ' kg' : 'Repite') + ' e intenta llegar a ' + meta + ' repeticiones con el margen indicado antes de subir.', meta);
+  }
+
+  // ---------- estancamiento y récords ----------
+  const marca = x => Math.max(...seriesDe(x).map(s => e1rm(s[0], s[1]) || s[1]));
+  /** Solo compara sesiones con el mismo rango de repeticiones, sin descarga ni cansancio. */
+  function estancamiento(lista_) {
+    const todas = validas(lista_, x => !x.dl && !x.c), ult = todas[todas.length - 1];
+    const ses = ult ? todas.filter(x => (x.obj || null) === (ult.obj || null)) : [];
+    if (ses.length < 4) return { estado: 'sin_datos', sesiones: ses.length, consejo: 'Hacen falta al menos 4 sesiones comparables para saber si te estancaste.' };
+    // Completar las series en el tope del rango no es estancarse: toca subir la carga
+    const r = rango(ult.obj), hechas = seriesDe(ult);
+    if (r && ult.np && hechas.length >= ult.np && hechas.every(x => x[1] >= r[1])) return { estado: 'progresa', sesiones: ses.length, consejo: 'Llegas al tope del rango: toca subir la carga.' };
+    const rec = ses.slice(-3), antes = ses.slice(0, -3);
+    if (Math.max(...rec.map(marca)) > Math.max(...antes.map(marca)) * 1.005) return { estado: 'progresa', sesiones: ses.length, consejo: 'Sigues mejorando: mantén el plan.' };
+    return { estado: 'estancado', sesiones: ses.length, consejo: 'Llevas 3 sesiones comparables sin superar tu marca anterior. Revisa sueño y comida, controla más la bajada, prueba otro rango o una variante, y considera una descarga si se repite en varios ejercicios.' };
+  }
+  /** Cada vez que mejoraste la marca, en orden. Las descargas no cuentan. */
+  function records(lista_) {
+    const out = []; let mejorE = 0, mejorKg = null, mejorR = 0;
+    validas(lista_, x => !x.dl).forEach(x => {
+      const e = ejercicio(x.n || ''), asistida = (porId[x.ej] ? porId[x.ej].carga : e.carga) === 'asistida';
+      const s = seriesDe(x).slice().sort((a, b) => asistida ? a[0] - b[0] || b[1] - a[1] : (e1rm(b[0], b[1]) - e1rm(a[0], a[1])) || b[0] - a[0] || b[1] - a[1])[0];
+      const est = asistida ? 0 : e1rm(s[0], s[1]);
+      const nuevo = !out.length || (asistida ? s[0] < mejorKg - 0.01 || (Math.abs(s[0] - mejorKg) < 0.01 && s[1] > mejorR)
+        : est ? est > mejorE + 0.01 || s[0] > mejorKg + 0.01 : s[1] > mejorR);
+      if (!nuevo) return;
+      out.push({ f: x.f || null, b: x.b || 1, w: x.w || null, kg: s[0], r: s[1], e1rm: Math.round(est * 10) / 10, asistida, inicial: !out.length });
+      mejorE = Math.max(mejorE, est); mejorKg = mejorKg === null ? s[0] : asistida ? Math.min(mejorKg, s[0]) : Math.max(mejorKg, s[0]); mejorR = asistida && s[0] < mejorKg ? s[1] : Math.max(mejorR, s[1]);
+    });
+    return out;
+  }
+
+  // ---------- recuperación y descarga ----------
+  const dias = f => Math.floor(Date.parse(f + 'T00:00:00Z') / 86400000);
+  const RESPUESTAS = { s: { bien: 0, regular: 1, mal: 2 }, g: { no: 0, algo: 1, mucho: 2 }, c: { bajo: 0, medio: 1, alto: 2 } };
+  const porEjercicio = historial => { const m = {}; Object.values(historial || {}).forEach(e => { if (e && e.ej) (m[e.ej] = m[e.ej] || []).push(e); }); return m; };
+  function caidas(historial, hoy) {
+    return Object.values(porEjercicio(historial)).filter(v => {
+      const s = validas(v, x => !x.dl && !x.c); if (s.length < 2) return false;
+      const u = s[s.length - 1], a = s.slice(0, -1).filter(x => (x.obj || null) === (u.obj || null)).pop();
+      return !!a && u.f && dias(hoy) - dias(u.f) <= 14 && marca(u) < marca(a) * 0.95;
+    }).length;
+  }
+  function respuestas(checkins, hoy) {
+    return Object.entries(checkins || {}).filter(([f, v]) => /^\d{4}-\d{2}-\d{2}$/.test(f) && v && dias(hoy) - dias(f) >= 0 && dias(hoy) - dias(f) <= 7)
+      .map(([, v]) => { const o = {}; Object.keys(RESPUESTAS).forEach(k => { if (Object.prototype.hasOwnProperty.call(RESPUESTAS[k], v[k])) o[k] = RESPUESTAS[k][v[k]]; }); return o; })
+      .filter(o => Object.keys(o).length);
+  }
+  function recuperacion(d) {
+    const r = respuestas(d.checkins, d.hoy), bajadas = caidas(d.historial, d.hoy), senales = [];
+    const mitad = k => r.length && r.filter(o => o[k] === 2).length * 2 >= r.length;
+    if (mitad('s')) senales.push('Dormiste mal en tus últimas respuestas');
+    if (mitad('g')) senales.push('Muchas agujetas');
+    if (mitad('c')) senales.push('Cansancio alto');
+    if (bajadas >= 2) senales.push('Rendiste menos que la vez anterior en ' + bajadas + ' ejercicios');
+    let nivel = 'sin_datos';
+    if (r.length) { const media = r.reduce((a, o) => a + (o.s || 0) + (o.g || 0) + (o.c || 0), 0) / r.length; nivel = media >= 4 ? 'baja' : media >= 2 ? 'media' : 'buena'; }
+    if (bajadas >= 2 && (nivel === 'sin_datos' || nivel === 'buena')) nivel = 'media';
+    return { nivel, senales, respuestas: r.length, aviso: AVISO_RECUPERACION };
+  }
+  /** Solo sugiere descargar con dos señales distintas que se repiten. Nunca se aplica sola. */
+  function descarga(d) {
+    const no = { recomendar: false, motivos: [], texto: '' };
+    if (d.yaEnDescarga || (d.rechazada && dias(d.hoy) - dias(d.rechazada) < 7)) return no;
+    const rec = recuperacion(d), bajadas = caidas(d.historial, d.hoy), principiante = d.nivel === 'principiante', motivos = [];
+    if (rec.nivel === 'baja' && rec.respuestas >= 2) motivos.push('Varias respuestas de sueño, agujetas o cansancio malas esta semana');
+    if (bajadas >= (principiante ? 3 : 2)) motivos.push('Bajó tu rendimiento en ' + bajadas + ' ejercicios');
+    const estancados = Object.values(porEjercicio(d.historial)).filter(v => estancamiento(v).estado === 'estancado' && validas(v).some(x => x.f && dias(d.hoy) - dias(x.f) <= 21)).length;
+    if (estancados >= (principiante ? 3 : 2)) motivos.push(estancados + ' ejercicios llevan varias sesiones sin mejorar');
+    if (motivos.length < 2) return no;
+    return { recomendar: true, motivos, texto: 'Podría venirte bien una semana de descarga (menos series y más margen). Es una sugerencia estimada, no una medición. No se aplica nada hasta que la aceptes; si hay dolor, lo indicado es parar y consultar.' };
+  }
+
+  // ---------- equipamiento ----------
+  function disponible(nombre, equipo) { const e = ejercicio(nombre); return !Array.isArray(equipo) || !e.equipo || e.equipo === 'corporal' || equipo.includes(e.equipo); }
+  /** Otro ejercicio del mismo músculo principal que sí se puede hacer, o null. */
+  function sustituto(nombre, etiqueta, equipo, evitar) {
+    if (disponible(nombre, equipo)) return null;
+    const e = ejercicio(nombre), principal = musculos(nombre, etiqueta).directos[0], lbl = norm(etiqueta || e.musculo);
+    const fuera = (evitar || []).map(n => ejercicio(n).id);
+    const c = CATALOGO.filter(x => x.id !== e.id && !fuera.includes(x.id) && x.sustituye !== false && x.carga !== 'combinada' && x.carga !== 'asistida'
+      && gruposDe(x.musculo)[0] === principal && disponible(x.nombre, equipo));
+    const nota = x => (norm(x.musculo) === lbl ? 4 : 0) + (x.tipo === e.tipo ? 2 : 0) + (x.equipo !== 'corporal' ? 1 : 0);
+    c.sort((a, b) => nota(b) - nota(a));
+    return c.length ? c[0].nombre : null;
+  }
+
+  // ---------- consistencia ----------
+  const lunes = n => n - ((n + 3) % 7);   // el día 0 (1970-01-01) fue jueves
+  function adherencia(historial, o) {
+    const fechas = [...new Set(Object.values(historial || {}).map(e => e && e.f).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f || '')))];
+    const total = o.semanas || 4, ahora = lunes(dias(o.hoy)), semanas = [];
+    for (let i = total - 1; i >= 0; i--) { const desde = ahora - 7 * i; semanas.push({ desde: new Date(desde * 86400000).toISOString().slice(0, 10), dias: fechas.filter(f => lunes(dias(f)) === desde).length }); }
+    const con = new Set(fechas.map(f => lunes(dias(f))));
+    let racha = 0, s = con.has(ahora) ? ahora : ahora - 7; while (con.has(s)) { racha++; s -= 7; }
+    let porcentaje = null;
+    if (fechas.length && o.dias > 0) {
+      const transcurridas = Math.min(total, (ahora - Math.min(...fechas.map(f => lunes(dias(f))))) / 7 + 1);
+      porcentaje = Math.min(100, Math.round(semanas.reduce((a, x) => a + x.dias, 0) / (o.dias * transcurridas) * 100));
+    }
+    return { semanas, racha, porcentaje, dias: o.dias || 0 };
+  }
+
+  // ---------- informe para un coach (futuro) ----------
+  /** Resumen sin datos personales. Lo relativo a salud solo entra con autorización. */
+  function informe(d) {
+    const ejercicios = Object.values(porEjercicio(d.historial)).map(v => {
+      const s = validas(v), u = s[s.length - 1]; if (!u) return null;
+      return { id: u.ej, nombre: porId[u.ej] ? porId[u.ej].nombre : 'Ejercicio propio', sesiones: s.length, ultima: { fecha: u.f || null, series: seriesDe(u) },
+        mejor_1rm_estimado: Math.round(Math.max(...s.flatMap(x => seriesDe(x).map(y => e1rm(y[0], y[1])))) * 10) / 10, estado: estancamiento(v).estado };
+    }).filter(Boolean).sort((a, b) => a.id.localeCompare(b.id));
+    return { version: 1, fecha: d.hoy, nivel: d.nivel || null, dias_por_semana: d.dias || null, ejercicios, adherencia: adherencia(d.historial, { hoy: d.hoy, dias: d.dias }),
+      recuperacion: d.conSalud ? recuperacion(d) : null, limitaciones: [AVISO_E1RM, AVISO_RECUPERACION, 'Los datos los escribe la persona y pueden tener errores.'] };
+  }
+
+  return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, rango,
+    entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor;
+  const MOTOR = crearMotor([{"id":"press-banca-inclinado","nombre":"Press inclinado con barra a 30°","musculo":"Pecho superior","equipo":"barra","tipo":"c","indirectos":["hombro","triceps"]},{"id":"press-inclinado-smith","nombre":"Smith inclinado","musculo":"Pecho superior","equipo":"smith","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-inclinado-mancuernas","nombre":"Press inclinado con mancuernas a 30°","musculo":"Pecho superior","equipo":"mancuernas","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-inclinado-neutro","nombre":"Press inclinado con mancuernas, agarre neutro","musculo":"Pecho superior","equipo":"mancuernas","tipo":"c","indirectos":["hombro","triceps"],"sustituye":false},{"id":"press-inclinado-maquina","nombre":"Press inclinado en máquina","musculo":"Pecho superior","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-plano-mancuernas","nombre":"Press plano con mancuernas","musculo":"Pecho medio","equipo":"mancuernas","tipo":"c","indirectos":["hombro","triceps"]},{"id":"press-plano-maquina","nombre":"Press plano en máquina","musculo":"Pecho medio","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-convergente","nombre":"Máquina de press convergente","musculo":"Pecho completo","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-hammer","nombre":"Press en Hammer Strength","musculo":"Pecho completo","equipo":"maquina","tipo":"a","indirectos":["hombro","triceps"]},{"id":"press-declinado-maquina","nombre":"Press declinado en máquina","musculo":"Pecho inferior","equipo":"maquina","tipo":"a","indirectos":["triceps","hombro"]},{"id":"fondos-inclinados","nombre":"Fondos con torso inclinado","musculo":"Pecho inferior","equipo":"corporal","tipo":"a","indirectos":["triceps","hombro"],"carga":"corporal"},{"id":"fondos-lastre","nombre":"Fondos con lastre, torso inclinado","musculo":"Pecho inferior · tríceps","equipo":"corporal","tipo":"a","indirectos":["hombro"],"carga":"corporal"},{"id":"cruces-polea-baja","nombre":"Cruces en polea de abajo hacia arriba","musculo":"Pecho superior","equipo":"polea","tipo":"i","indirectos":["hombro"]},{"id":"cruces-polea-alta","nombre":"Cruces en polea alta","musculo":"Pecho","equipo":"polea","tipo":"i","indirectos":["hombro"]},{"id":"aperturas-peck-deck","nombre":"Aperturas en peck deck","musculo":"Pecho","equipo":"maquina","tipo":"i","indirectos":["hombro"]},{"id":"aperturas-inclinadas","nombre":"Aperturas inclinadas con mancuerna","musculo":"Pecho superior","equipo":"mancuernas","tipo":"i","indirectos":["hombro"]},{"id":"dominadas-lastradas","nombre":"Dominadas lastradas","musculo":"Dorsal ancho","equipo":"corporal","tipo":"c","indirectos":["biceps","trapecio"],"carga":"corporal"},{"id":"dominadas-neutras","nombre":"Dominadas agarre neutro","musculo":"Dorsal ancho","equipo":"corporal","tipo":"c","indirectos":["biceps","trapecio"],"carga":"corporal"},{"id":"dominadas-asistidas","nombre":"Dominadas neutras asistidas","musculo":"Dorsal ancho","equipo":"maquina","tipo":"a","indirectos":["biceps"],"carga":"asistida"},{"id":"jalon-pesado","nombre":"Jalón al pecho pesado","musculo":"Dorsal ancho","equipo":"polea","tipo":"c","indirectos":["biceps"]},{"id":"jalon-neutro","nombre":"Jalón al pecho, agarre neutro","musculo":"Dorsal ancho","equipo":"polea","tipo":"a","alias":["Jalón al pecho con agarre neutro","Jalón con agarre neutro"],"indirectos":["biceps"]},{"id":"jalon-unilateral","nombre":"Jalón unilateral en polea","musculo":"Dorsal ancho","equipo":"polea","tipo":"i","indirectos":["biceps"]},{"id":"remo-barra","nombre":"Remo con barra","musculo":"Espalda media · dorsal","equipo":"barra","tipo":"c","indirectos":["biceps","hombro"]},{"id":"remo-pendlay","nombre":"Remo Pendlay","musculo":"Espalda media · dorsal","equipo":"barra","tipo":"c","indirectos":["biceps","hombro"]},{"id":"remo-apoyo-pecho","nombre":"Remo con apoyo en el pecho","musculo":"Dorsal · romboides","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-maquina-apoyo","nombre":"Remo en máquina con apoyo en el pecho","musculo":"Dorsal · romboides","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-polea","nombre":"Remo sentado en polea","musculo":"Dorsal · romboides","equipo":"polea","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-mancuerna","nombre":"Remo con mancuerna a una mano","musculo":"Dorsal · espalda baja","equipo":"mancuernas","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-unilateral-maquina","nombre":"Remo unilateral en máquina","musculo":"Dorsal · espalda baja","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"remo-t","nombre":"Remo en T","musculo":"Espalda media · trapecio","equipo":"barra","tipo":"c","indirectos":["biceps","hombro"]},{"id":"remo-t-apoyo","nombre":"Remo en T con apoyo","musculo":"Espalda media","equipo":"maquina","tipo":"a","indirectos":["biceps","hombro"]},{"id":"pullover-polea","nombre":"Pullover en polea","musculo":"Dorsal (aislado)","equipo":"polea","tipo":"i","indirectos":["triceps"]},{"id":"pullover-mancuerna","nombre":"Pullover con mancuerna","musculo":"Dorsal (aislado)","equipo":"mancuernas","tipo":"i","indirectos":["pecho","triceps"]},{"id":"press-militar-sentado","nombre":"Press militar sentado con mancuernas","musculo":"Deltoides anterior y lateral","equipo":"mancuernas","tipo":"c","indirectos":["triceps"]},{"id":"press-hombro-maquina","nombre":"Press de hombro en máquina","musculo":"Deltoides anterior y lateral","equipo":"maquina","tipo":"a","indirectos":["triceps"]},{"id":"press-militar-maquina","nombre":"Press militar en máquina","musculo":"Deltoides anterior","equipo":"maquina","tipo":"c","indirectos":["triceps"]},{"id":"press-militar-mancuernas","nombre":"Press militar con mancuernas","musculo":"Deltoides anterior","equipo":"mancuernas","tipo":"c","indirectos":["triceps"]},{"id":"press-maquina-neutro","nombre":"Press en máquina con agarre neutro","musculo":"Deltoides anterior","equipo":"maquina","tipo":"c","indirectos":["triceps"]},{"id":"elevacion-frontal-disco","nombre":"Elevación frontal con disco ligera","musculo":"Deltoides anterior","equipo":"mancuernas","tipo":"i","sustituye":false},{"id":"laterales-polea","nombre":"Elevaciones laterales en polea","musculo":"Deltoides lateral","equipo":"polea","tipo":"i","alias":["Laterales en polea","Laterales en polea a una mano","Elevación lateral en polea a una mano"]},{"id":"laterales-mancuernas","nombre":"Elevaciones laterales con mancuernas","musculo":"Deltoides lateral","equipo":"mancuernas","tipo":"i","alias":["Laterales con mancuerna"]},{"id":"laterales-maquina","nombre":"Elevaciones laterales en máquina","musculo":"Deltoides lateral","equipo":"maquina","tipo":"i","alias":["Laterales en máquina"]},{"id":"face-pull","nombre":"Face pull","musculo":"Deltoides posterior","equipo":"polea","tipo":"i","indirectos":["trapecio"]},{"id":"pajaros-maquina","nombre":"Pájaros en máquina","musculo":"Deltoides posterior","equipo":"maquina","tipo":"i","alias":["Pájaros en máquina (reverse peck deck)"],"indirectos":["trapecio"]},{"id":"pajaros-mancuernas","nombre":"Pájaros con mancuernas","musculo":"Deltoides posterior","equipo":"mancuernas","tipo":"i","indirectos":["trapecio"]},{"id":"pajaros-polea","nombre":"Pájaros en polea cruzada","musculo":"Deltoides posterior","equipo":"polea","tipo":"i","indirectos":["trapecio"]},{"id":"sentadilla-libre-profunda","nombre":"Sentadilla libre profunda","musculo":"Cuádriceps · glúteo","equipo":"barra","tipo":"c","alias":["Sentadilla libre o hack"],"indirectos":["femoral","abs"]},{"id":"sentadilla-hack","nombre":"Sentadilla hack","musculo":"Cuádriceps · glúteo","equipo":"maquina","tipo":"c","alias":["Hack en máquina"]},{"id":"sentadilla-hack-pendulo","nombre":"Sentadilla hack o péndulo","musculo":"Cuádriceps (vasto lateral)","equipo":"maquina","tipo":"a","indirectos":["gluteo"]},{"id":"sentadilla-perfecta-inversa","nombre":"Sentadilla perfecta inversa","musculo":"Cuádriceps (vasto lateral)","equipo":"maquina","tipo":"a","alias":["Sentadilla perfecta inversa (o hack inversa)"],"indirectos":["gluteo"]},{"id":"sentadilla-smith-talones","nombre":"Sentadilla en Smith con talones elevados","musculo":"Cuádriceps (vasto medial)","equipo":"smith","tipo":"a","indirectos":["gluteo"]},{"id":"prensa-45","nombre":"Prensa de piernas a 45°","musculo":"Cuádriceps","equipo":"maquina","tipo":"c","alias":["Prensa de piernas, pies bajos"],"indirectos":["gluteo","femoral"]},{"id":"prensa-horizontal","nombre":"Prensa horizontal","musculo":"Cuádriceps","equipo":"maquina","tipo":"c","indirectos":["gluteo"]},{"id":"prensa-rango-limitado","nombre":"Prensa 45° con rango limitado (hasta 90°)","musculo":"Cuádriceps","equipo":"maquina","tipo":"c","indirectos":["gluteo"],"sustituye":false},{"id":"isometrico-prensa","nombre":"Isométrico en prensa 3×30 s","musculo":"Cuádriceps","equipo":"maquina","tipo":"i","carga":"combinada","sustituye":false},{"id":"bulgara","nombre":"Sentadilla búlgara","musculo":"Cuádriceps · glúteo","equipo":"mancuernas","tipo":"a","indirectos":["femoral"]},{"id":"bulgara-inclinada","nombre":"Sentadilla búlgara con torso inclinado","musculo":"Glúteo · femoral","equipo":"mancuernas","tipo":"a","indirectos":["cuadriceps"]},{"id":"zancadas-caminando","nombre":"Zancadas caminando","musculo":"Cuádriceps · glúteo","equipo":"mancuernas","tipo":"a","indirectos":["femoral"]},{"id":"zancada-atras-smith","nombre":"Zancada atrás en Smith","musculo":"Glúteo · femoral","equipo":"smith","tipo":"a","indirectos":["cuadriceps"]},{"id":"extension-cuadriceps","nombre":"Extensión de cuádriceps","musculo":"Cuádriceps","equipo":"maquina","tipo":"i"},{"id":"extension-rango-corto","nombre":"Extensión de cuádriceps en rango corto","musculo":"Cuádriceps","equipo":"maquina","tipo":"i","sustituye":false},{"id":"sissy-squat","nombre":"Sissy squat asistida","musculo":"Cuádriceps","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"biserie-ext-curl-sentado","nombre":"Biserie: extensión de cuádriceps + curl femoral sentado","musculo":"Cuádriceps · femoral","equipo":"maquina","tipo":"i","carga":"combinada"},{"id":"ext-curl-acostado","nombre":"Extensión + curl femoral acostado","musculo":"Cuádriceps · femoral","equipo":"maquina","tipo":"i","carga":"combinada"},{"id":"curl-femoral-sentado","nombre":"Curl femoral sentado","musculo":"Femoral","equipo":"maquina","tipo":"i"},{"id":"curl-femoral-acostado","nombre":"Curl femoral acostado","musculo":"Femoral","equipo":"maquina","tipo":"i"},{"id":"curl-nordico","nombre":"Curl femoral nórdico asistido","musculo":"Femoral","equipo":"corporal","tipo":"c","indirectos":["gluteo"],"carga":"corporal"},{"id":"peso-muerto-rumano","nombre":"Peso muerto rumano","musculo":"Femoral · glúteo","equipo":"barra","tipo":"c","indirectos":["dorsal","trapecio"]},{"id":"rumano-mancuernas","nombre":"Rumano con mancuernas","musculo":"Femoral · glúteo","equipo":"mancuernas","tipo":"c","indirectos":["dorsal","trapecio"]},{"id":"hip-thrust","nombre":"Hip thrust","musculo":"Glúteo mayor","equipo":"barra","tipo":"a","indirectos":["femoral"]},{"id":"hip-thrust-maquina","nombre":"Hip thrust en máquina","musculo":"Glúteo mayor","equipo":"maquina","tipo":"a","indirectos":["femoral"]},{"id":"hip-thrust-ligero","nombre":"Hip thrust ligero","musculo":"Glúteo","equipo":"barra","tipo":"a","indirectos":["femoral"],"sustituye":false},{"id":"puente-una-pierna","nombre":"Puente de glúteo a una pierna","musculo":"Glúteo","equipo":"corporal","tipo":"a","indirectos":["femoral"],"carga":"corporal"},{"id":"pantorrilla-pie","nombre":"Pantorrilla de pie","musculo":"Gastrocnemio","equipo":"maquina","tipo":"i"},{"id":"pantorrilla-prensa","nombre":"Pantorrilla en prensa","musculo":"Gastrocnemio","equipo":"maquina","tipo":"i"},{"id":"pantorrilla-sentado","nombre":"Pantorrilla sentado","musculo":"Sóleo","equipo":"maquina","tipo":"i"},{"id":"curl-inclinado","nombre":"Curl inclinado con mancuernas","musculo":"Bíceps (cabeza larga)","equipo":"mancuernas","tipo":"i"},{"id":"curl-bayesiano","nombre":"Curl bayesiano en polea","musculo":"Bíceps (cabeza larga)","equipo":"polea","tipo":"i"},{"id":"curl-barra","nombre":"Curl con barra","musculo":"Bíceps","equipo":"barra","tipo":"i"},{"id":"curl-barra-z","nombre":"Curl con barra Z","musculo":"Bíceps","equipo":"barra","tipo":"i"},{"id":"curl-predicador-maquina","nombre":"Curl en máquina predicador","musculo":"Bíceps","equipo":"maquina","tipo":"i"},{"id":"curl-martillo","nombre":"Curl martillo","musculo":"Braquial · antebrazo","equipo":"mancuernas","tipo":"i"},{"id":"curl-martillo-polea","nombre":"Curl martillo en polea","musculo":"Braquial · antebrazo","equipo":"polea","tipo":"i","alias":["Curl martillo en polea con cuerda"]},{"id":"frances-barra-z","nombre":"Press francés con barra Z","musculo":"Tríceps (cabeza larga)","equipo":"barra","tipo":"i"},{"id":"frances-polea","nombre":"Press francés en polea","musculo":"Tríceps (cabeza larga)","equipo":"polea","tipo":"i"},{"id":"extension-cabeza-polea","nombre":"Extensión de tríceps sobre la cabeza en polea","musculo":"Tríceps (cabeza larga)","equipo":"polea","tipo":"i","alias":["Extensión sobre la cabeza en polea"]},{"id":"extension-mancuerna","nombre":"Extensión con mancuerna a dos manos","musculo":"Tríceps (cabeza larga)","equipo":"mancuernas","tipo":"i","alias":["Extensión con mancuerna"]},{"id":"pushdown-cuerda","nombre":"Pushdown de tríceps con cuerda","musculo":"Tríceps (cabeza lateral)","equipo":"polea","tipo":"i","alias":["Pushdown con cuerda"]},{"id":"pushdown-barra-v","nombre":"Pushdown con barra V","musculo":"Tríceps (cabeza lateral)","equipo":"polea","tipo":"i"},{"id":"fondos-maquina","nombre":"Fondos en máquina","musculo":"Tríceps","equipo":"maquina","tipo":"a","indirectos":["pecho","hombro"]},{"id":"press-cerrado-smith","nombre":"Press cerrado en Smith","musculo":"Tríceps","equipo":"smith","tipo":"a","indirectos":["pecho","hombro"]},{"id":"superserie-curl-extension","nombre":"Superserie: curl en polea + extensión de tríceps en polea","musculo":"Bíceps · tríceps","equipo":"polea","tipo":"i","carga":"combinada"},{"id":"curl-extension-mancuernas","nombre":"Curl y extensión con mancuernas","musculo":"Bíceps · tríceps","equipo":"mancuernas","tipo":"i","carga":"combinada"},{"id":"piernas-colgado","nombre":"Elevación de piernas colgado","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"rodillas-banco","nombre":"Elevación de rodillas en banco","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"crunch-polea","nombre":"Crunch en polea alta","musculo":"Abdomen","equipo":"polea","tipo":"i"},{"id":"crunch-maquina","nombre":"Crunch en máquina","musculo":"Abdomen","equipo":"maquina","tipo":"i"},{"id":"rueda-abdominal","nombre":"Rueda abdominal","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"corporal"},{"id":"plancha-larga","nombre":"Plancha larga","musculo":"Abdomen","equipo":"corporal","tipo":"i","carga":"combinada","sustituye":false}]);
+  const { MUS_KEYS, MUS_LABEL } = MOTOR, e1rm = MOTOR.e1rm, groupsOf = MOTOR.gruposDe;
+  const hoyISO = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  const kgTxt = n => String(Math.round(n*100)/100).replace('.',',');
 
   const isDeload = w => /descarga/i.test(SEM[w-1][1]);
   const setsFor = (w, s) => isDeload(w) ? Math.max(1, Math.ceil(s/2)) : s;
@@ -70,6 +349,7 @@
       let vr = null;
       if (variant) { const w2 = VAR_WHY[name] || ['Cambia el ángulo y el equipo para estimular fibras distintas.','Un estímulo nuevo evita que el cuerpo se adapte y la progresión se estanque.']; tag = 'Variante'; vr = { from: name, to: alt, why: w2[1] }; tec = w2[0]; [name, alt] = [alt, name]; }
       if (ov && ov.swap && alt && alt !== '—') { [name, alt] = [alt, name]; if (vr) vr = null; tag = tag || 'Alternativa'; }
+      if (ov && ov.nombre) { alt = name; name = ov.nombre; vr = null; tag = tag || 'Sustituido'; mus = MOTOR.ejercicio(name).musculo || mus; }
       let n = setsFor(w, series);
       const g0 = (mus.toLowerCase().match(/pecho|deltoides lateral|deltoides posterior|deltoides|dorsal|espalda|cuádriceps|femoral|glúteo|bíceps|tríceps|gastrocnemio|sóleo|abdomen/) || [mus])[0];
       const firstOfMuscle = !seenG[g0]; seenG[g0] = 1;
@@ -79,16 +359,69 @@
       if (tired) { n = Math.max(2, n - 1); const [a1, b1] = rirRange(rir); rir = (a1+1) === (b1+1) ? String(a1+1) : (a1+1)+'–'+(b1+1); note = 'Hoy llegas cansado: una serie menos y una repetición más en reserva.'; }
       if (w === 3 && i < 2) note = note || 'Si llegaste al tope del rango en todas las series, sube 2,5–5 % de peso.';
       if (w === 5 && i === d.ex.length-1 && !/superserie|biserie/i.test(name)) { tag = tag || 'Drop set'; note = note || 'Última serie a RIR 0 y al terminar baja 25 % el peso y haz otra al fallo técnico.'; }
-      out.push({ i, name, mus, n, reps: (ov && ov.reps) ? reps : shiftReps(reps, deload ? B.off : off), rir, tempo, rest, tec, alt, tag, note, vr });
+      out.push({ i, id: MOTOR.ejercicio(name).id, name, mus, n, reps: (ov && ov.reps) ? reps : shiftReps(reps, deload ? B.off : off), rir, tempo, rest, tec, alt, tag, note, vr });
     });
     if (w === 5 && d.p && d.ex.length > 1) {
       const src = d.ex.find((x, i) => i > 0 && x[8] && x[8] !== '—' && !/superserie|biserie|nórdico/i.test(x[0]+' '+x[8])) || d.ex[1];
-      out.push({ i: d.ex.length, name: src[8] && src[8] !== '—' ? src[8] : src[0], mus: src[1], n: 3, reps: shiftReps(src[3], REPS_OFF[w-1] + B.off), rir: w === 5 ? '0–1' : '1–2', tempo: src[5], rest: src[6], tec: 'Ejercicio añadido esta semana para sumar volumen al músculo de este día. Misma técnica que ' + src[0].toLowerCase() + ', carga moderada.', alt: src[0], tag: 'Añadido', note: '' });
+      const extra = (S.over[d.n+'|'+d.ex.length] || {}).nombre || (src[8] && src[8] !== '—' ? src[8] : src[0]);
+      out.push({ i: d.ex.length, id: MOTOR.ejercicio(extra).id, name: extra, mus: src[1], n: 3, reps: shiftReps(src[3], REPS_OFF[w-1] + B.off), rir: w === 5 ? '0–1' : '1–2', tempo: src[5], rest: src[6], tec: 'Ejercicio añadido esta semana para sumar volumen al músculo de este día. Misma técnica que ' + src[0].toLowerCase() + ', carga moderada.', alt: src[0], tag: 'Añadido', note: '' });
     }
     return out;
   }
   const wk = w => (S.prog['w'+w] = S.prog['w'+w] || {});
   const key = (d,i,j) => d+'|'+i+'|'+j;
+  // Una serie guardada de otro ejercicio (se cambió el hueco) ni se muestra ni se cuenta: sigue en el historial
+  const mia = (v, x) => !v || !v.ej || v.ej === x.id;
+  const dato = (w, d, x, j) => { const v = wk(w)[key(d, x.i, j)]; return v && mia(v, x) ? v : {}; };
+  function huecos(w){
+    const porHueco = {}, out = [];
+    Object.keys(S.prog['w'+w] || {}).forEach(k => { const [d,i] = k.split('|').map(Number); if (i >= 90 || !S.prog['w'+w][k]) return; (porHueco[d+'|'+i] = porHueco[d+'|'+i] || []).push(k); });
+    PLAN.forEach(d => { let xs = null; Object.keys(porHueco).forEach(h => { const [dn,i] = h.split('|').map(Number); if (dn !== d.n) return; xs = xs || exFor(w, d); const x = xs.find(y => y.i === i); if (!x) return;
+      out.push({ w, d: dn, i, b: blockNum(), nombre: x.name, musculo: x.mus, reps: x.reps, rir: x.rir, n: x.n, descarga: isDeload(w), cansado: readyOf(w, dn) === 'mal',
+        sets: porHueco[h].sort((a, b) => +a.split('|')[2] - +b.split('|')[2]).map(k => S.prog['w'+w][k]) }); }); });
+    return out;
+  }
+  const vivas = () => MOTOR.entradas([1,2,3,4,5,6].reduce((a, w) => a.concat(huecos(w)), []));
+  // Historial completo = lo archivado + lo que hay ahora en el registro. Se recalcula tras cada cambio.
+  let HC = null;
+  const histTodo = () => HC || (HC = Object.assign({}, S.hist, vivas()));
+  const porEj = id => Object.values(histTodo()).filter(e => e.ej === id);
+  function histPoner(cambios){ if (Object.keys(cambios).length) { HC = null; persistHist(cambios); } }
+  function histRevisar(claves){
+    if (!claves.length) return;
+    HC = null; const v = vivas(), cambios = {};
+    claves.forEach(c => { if (v[c]) { if (JSON.stringify(S.hist[c]) !== JSON.stringify(v[c])) { S.hist[c] = v[c]; cambios[c] = v[c]; } } else if (S.hist[c]) { delete S.hist[c]; cambios[c] = null; } });
+    histPoner(cambios);
+  }
+  // Antes de vaciar o reemplazar el registro: todo lo anotado pasa al historial
+  const sello = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+  function histArchivar(){
+    HC = null; const v = vivas(), cambios = {};
+    Object.keys(v).forEach(k => { const a = MOTOR.archivar({ [k]: v[k] }, sello(JSON.stringify(v[k]))); for (const q in a) if (!S.hist[q]) { S.hist[q] = a[q]; cambios[q] = a[q]; } });
+    histPoner(cambios);
+  }
+  /** Único punto por el que se anota una serie: guarda ejercicio y fecha y actualiza su entrada del historial. */
+  function registrar(w, d, x, j, cambio){
+    const k = key(d, x.i, j), previo = wk(w)[k], propio = previo && mia(previo, x) ? previo : null;
+    const v = Object.assign({}, propio || {}, cambio, { ej: x.id });
+    if (v.rir === '') delete v.rir;
+    if (cambio.ok) v.f = hoyISO();
+    wk(w)[k] = v; HC = null; persist(w);
+    const claves = [];
+    if (propio && propio.ok && propio.f) claves.push(x.id+'|'+propio.f+'|'+d);
+    if (v.ok && v.f) claves.push(v.ej+'|'+v.f+'|'+d);
+    histRevisar(claves);
+  }
+  // Antes de cambiar el ejercicio de un hueco: las series sin identificar (anteriores a la 2A) quedan a nombre del actual
+  function marcarEj(d, i){
+    for (let w = 1; w <= 6; w++) {
+      const x = exFor(w, d).find(y => y.i === i), sem = S.prog['w'+w]; if (!x || !sem) continue;
+      let cambio = false;
+      Object.keys(sem).forEach(k => { const [dn, q] = k.split('|').map(Number); if (dn === d.n && q === i && sem[k] && !sem[k].ej) { sem[k] = Object.assign({}, sem[k], { ej: x.id }); cambio = true; } });
+      if (cambio) { HC = null; persist(w); }
+    }
+  }
+  const conservar = over => Object.keys(over).filter(k => k === 'motor' || /^(rec|dolor)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
 
   function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? CUSTOM.dias : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; }
   // ---------- guardado en el servidor (solo app PHP; build.py lo inserta en app.js) ----------
@@ -96,8 +429,9 @@
   const UID = window.FORJA_UID || 'x', PKEY = 'rir-pend-' + UID;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, nom: {}, bloque: null });
+  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
+  let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
   let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0, salido = false;
   try { const v = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (v && typeof v === 'object') pend = Object.assign(vacio(), v); } catch(e){}
 
@@ -110,10 +444,12 @@
     }
     b.style.display = !!ok || txt === 'Guardando…' || !hayPendiente() ? 'none' : '';   // .btn anula [hidden]
   }
-  function hayPendiente(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
+  function hayPendiente(){ return hayOtros() || Object.keys(pend.hist).length > 0; }
+  // Todo lo que depende de la generación del registro. El historial no: son sesiones hechas y valen siempre.
+  function hayOtros(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
   function savePend(){ if (salido) return; try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
   function programar(ms){ clearTimeout(timer); timer = setTimeout(flush, ms); }
-  function marcar(){ if (pend.gen === null) pend.gen = gen; savePend(); setSave('Guardando…', false); programar(600); }
+  function marcar(){ avisoVivo = false; if (pend.gen === null) pend.gen = gen; savePend(); setSave('Guardando…', false); programar(600); }
   function planActual(){ return { custom: CUSTOM, over: S.over, body: S.body }; }
 
   // Nombre del ejercicio de un hueco: se anota junto al cambio para poder recuperarlo sin mezclar ejercicios
@@ -143,11 +479,14 @@
     }
     marcar();
   }
+  // Historial por ejercicio: cambios sueltos (null = quitar). Sobrevive a reinicios de cualquier dispositivo.
+  function persistHist(cambios){ for (const k in cambios) pend.hist[k] = copy(cambios[k]); marcar(); }
+  function aplicarHist(){ for (const k in pend.hist) { if (pend.hist[k] === null) delete S.hist[k]; else S.hist[k] = copy(pend.hist[k]); } HC = null; }
   // Reemplazo completo (nuevo bloque, otra rutina, importar): el servidor guarda antes una copia de lo anterior.
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    pend = vacio(); pend.gen = gen; pend.reset = { rid, salud: SALUD, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend = Object.assign(vacio(), { hist: pend.hist }); pend.gen = gen; pend.reset = { rid, salud: SALUD, recup: RECUP, semanas: copy(S.prog), plan: copy(planActual()) };
     pend.bloque = blockNum();
     for (const sem in S.prog) for (const k in S.prog[sem]) { const w = +sem.slice(1); pend.nom[w+'|'+k] = nombreDe(w, k); }
     savePend(); setSave('Guardando…', false); programar(0);
@@ -161,7 +500,8 @@
   function descartar(motivo){
     const e = entradaDe(pend, motivo);
     if (e) guardarRec([e].concat(leerRec()).slice(0, 10));
-    pend = vacio(); savePend(); setSave(motivo, false); pintarRec();
+    pend = Object.assign(vacio(), { hist: pend.hist }); savePend(); setSave(motivo, false); avisoVivo = true; pintarRec();
+    if (hayPendiente()) programar(600);
   }
 
   // ---------- recuperar lo que no llegó a la cuenta ----------
@@ -255,12 +595,19 @@
   async function flush(){
     if (busy) { again = true; return; }
     if (!loaded) { load(); return; }
-    if (!hayPendiente()) { setSave('Guardado en tu cuenta', true); return; }
+    if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); return; }
     busy = true; clearTimeout(timer);
     try {
+      while (Object.keys(pend.hist).length) {
+        const claves = Object.keys(pend.hist).slice(0, 200), sent = {}; claves.forEach(k => { sent[k] = copy(pend.hist[k]); });
+        try { await enviar({ hist: sent }); }
+        catch(e) { if (e.status !== 413 && e.status !== 422) throw e; }   // formato rechazado: no se reintenta sin fin
+        claves.forEach(k => { if (igual(pend.hist[k], sent[k])) delete pend.hist[k]; });
+        savePend();
+      }
       if (pend.reset) {
         const sent = copy(pend.reset);
-        const res = await enviar({ reset:true, rid: sent.rid, salud: !!sent.salud, gen, semanas: sent.semanas, plan: sent.plan });
+        const res = await enviar({ reset:true, rid: sent.rid, salud: !!sent.salud, recup: !!sent.recup, gen, semanas: sent.semanas, plan: sent.plan });
         gen = res.gen; pend.gen = gen;
         const ahora = pend.reset; pend.reset = null;
         // "ya": el servidor aplicó un envío anterior (se perdió la respuesta), quizá sin lo último:
@@ -286,13 +633,14 @@
         if ('custom' in sent) plan.custom = sent.custom;
         const res0 = await enviar({ semana: 0, gen, plan });
         if (res0.sin_consentimiento) { SALUD = false; S.body = []; synced.body = {}; pend.body = {}; renderAll(); }
+        if (res0.sin_permiso_recup) { RECUP = false; [S.over, synced.over, pend.over].forEach(quitarRecup); renderAll(); }
         for (const k in sent.over) { if (sent.over[k] === null) delete synced.over[k]; else synced.over[k] = sent.over[k]; if (igual(pend.over[k], sent.over[k])) delete pend.over[k]; }
         for (const d in sent.body) { if (sent.body[d] === null) delete synced.body[d]; else synced.body[d] = sent.body[d]; if (igual(pend.body[d], sent.body[d])) delete pend.body[d]; }
         if ('custom' in sent) { synced.custom = sent.custom; if (igual(pend.custom, sent.custom)) delete pend.custom; }
         savePend();
       }
       fallos = 0;
-      if (!hayPendiente()) setSave('Guardado en tu cuenta', true); else again = true;
+      if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); } else again = true;
     } catch(e) {
       if (e.status === 409) { descartar('Tu registro se reinició en otro dispositivo. Cargando la versión actual…'); loaded = false; busy = false; await load(); return; }
       else if (e.status === 401) setSave('Tu sesión venció. Vuelve a entrar: lo anotado queda en este dispositivo y se enviará.', false);
@@ -324,6 +672,13 @@
   // En otro dispositivo se borraron los datos de salud: tampoco pueden quedar aquí pendientes de enviar o recuperar.
   const SKEY = 'rir-salud-borrada-' + UID;
   const esDeSalud = k => /^(rec|dolor)\|/.test(k);
+  function quitarRecup(o){ for (const k in (o || {})) if (esDeSalud(k)) delete o[k]; }
+  function purgarRecup(marca){
+    const K = 'rir-recup-borrada-' + UID;
+    try { const antes = localStorage.getItem(K); localStorage.setItem(K, String(marca || 0)); if (!marca || antes === String(marca)) return; } catch(e){ return; }
+    quitarRecup(pend.over); if (pend.reset && pend.reset.plan) quitarRecup(pend.reset.plan.over);
+    savePend();
+  }
   function limpiarPlanPendiente(c){ if (c && c.salud) { delete c.salud; (c.dias || []).forEach(d => { d.k = []; (d.ex || []).forEach(x => { x[7] = ''; }); }); } }
   function purgarSalud(marca){
     try {
@@ -344,14 +699,16 @@
       if (!r.ok) throw new Error(r.status);
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
-      purgarSalud(d.salud_borrada);
+      purgarSalud(d.salud_borrada); purgarRecup(d.recup_borrada);
+      RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
+      S.hist = d.hist && !Array.isArray(d.hist) ? d.hist : {}; aplicarHist();
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
       if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }
       if (S.day > PLAN.length) S.day = 1;
       loaded = true; fallos = 0;
-      if (hayPendiente() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
+      if (hayOtros() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
       else { if (hayPendiente()) { pend.gen = gen; aplicarPendiente(); } setSave('Guardado en tu cuenta', true); }
       renderAll(); pintarRec();
       if (hayPendiente()) programar(0);
@@ -362,7 +719,7 @@
   }
   async function initStore(){
     try { const v = JSON.parse(localStorage.getItem('forja-pos') || 'null'); if (v) { S.week = v.week || 1; S.day = v.day || 1; } } catch(e){}
-    if (hayPendiente()) aplicarPendiente();
+    aplicarHist(); if (hayPendiente()) aplicarPendiente();
     renderAll(); pintarRec();
     window.addEventListener('online', () => programar(0));
     // La sesión se cerró en otra pestaña: no se vuelve a escribir nada de esa cuenta en el dispositivo
@@ -375,7 +732,9 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {
-      if (!loaded || pend.reset) return;
+      if (!loaded) return;
+      if (Object.keys(pend.hist).length) post({ hist: pend.hist }, { keepalive: true }).catch(() => {});
+      if (pend.reset) return;
       for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
     });
     await load();
@@ -383,7 +742,7 @@
   // ---------- metrics ----------
   function dayStats(w, d){
     const day = PLAN[d-1]; let tot = 0, done = 0, vol = 0;
-    exFor(w, day).forEach(x => { const i = x.i; for (let j = 0; j < x.n; j++) { tot++; const v = wk(w)[key(d,i,j)]; if (v && v.ok) { done++; vol += (parseFloat(v.kg)||0) * (parseInt(v.r)||0); } } });
+    exFor(w, day).forEach(x => { for (let j = 0; j < x.n; j++) { tot++; const v = dato(w, d, x, j); if (v.ok) { done++; vol += (parseFloat(v.kg)||0) * (parseInt(v.r)||0); } } });
     return { tot, done, vol };
   }
   function weekStats(w){ let tot=0,done=0,vol=0,days=0; for (let d=1; d<=PLAN.length; d++){ const s = dayStats(w,d); tot+=s.tot; done+=s.done; vol+=s.vol; if (s.tot && s.done===s.tot) days++; } return {tot,done,vol,days}; }
@@ -391,35 +750,32 @@
   // ---------- registro: e1RM, récords y series por músculo ----------
   const kgNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(',','.')); return isFinite(n) ? n : 0; };
   const fmtKg = n => String(Math.round(n*10)/10).replace('.',',');
-  const e1rm = (kg, r) => !(kg > 0) || !(r > 0) ? 0 : r === 1 ? kg : kg * (1 + Math.min(r, 15)/30);
-  const groupsOf = mus => { const m = String(mus).toLowerCase(), g = []; MUS_KEYS.forEach(([k,v]) => { if (m.includes(k) && !g.includes(v)) g.push(v); }); return g; };
   function nextDay(w){ for (const d of PLAN) { const s = dayStats(w, d.n); if (s.tot && s.done < s.tot) return d; } return null; }
-  // Mejor serie (por e1RM) de cada ejercicio, recorriendo las 6 semanas del plan actual
+  // Mejor serie (por e1RM) de cada ejercicio en todo el historial, en el orden del plan
   function bestSets(){
-    const best = {}, order = [];
-    SEM.forEach(([w]) => PLAN.forEach(d => exFor(w, d).forEach(x => { for (let j = 0; j < x.n; j++) {
-      const v = wk(w)[key(d.n, x.i, j)]; if (!v || !v.ok) continue;
-      const kg = kgNum(v.kg), r = parseInt(v.r, 10) || 0, e = e1rm(kg, r); if (!e) continue;
-      let b = best[x.name]; if (!b) { b = best[x.name] = { name: x.name, mus: x.mus, first: e, firstW: w, e: 0 }; order.push(x.name); }
-      if (w === b.firstW && e > b.first) b.first = e;
-      if (e > b.e) Object.assign(b, { e, kg, r, w, d: d.n });
-    } })));
-    return order.map(n => best[n]);
+    const por = {}; Object.values(histTodo()).forEach(e => (por[e.ej] = por[e.ej] || []).push(e));
+    const orden = {}; let n = 0; PLAN.forEach(d => exFor(S.week, d).forEach(x => { if (!(x.id in orden)) orden[x.id] = n++; }));
+    return Object.keys(por).map(id => { const rec = MOTOR.records(por[id]); if (!rec.length) return null;
+      const m = rec.reduce((a, x) => x.e1rm > a.e1rm ? x : a, rec[0]); if (!m.e1rm) return null;
+      const u = por[id][por[id].length-1];
+      return { id, name: u.n, mus: u.m, first: rec[0].e1rm, e: m.e1rm, kg: m.kg, r: m.r, w: m.w, f: m.f, inicial: rec.length === 1 };
+    }).filter(Boolean).sort((a, b) => (a.id in orden ? orden[a.id] : 999) - (b.id in orden ? orden[b.id] : 999) || a.name.localeCompare(b.name));
   }
   // Récords conseguidos en una semana (y opcionalmente en un día): e1RM por encima de todo lo anterior
   function prsIn(w, dn){
-    const prev = {}, out = [];
-    for (let q = 1; q < w; q++) PLAN.forEach(d => exFor(q, d).forEach(x => { for (let j = 0; j < x.n; j++) { const v = wk(q)[key(d.n, x.i, j)]; if (v && v.ok) { const e = e1rm(kgNum(v.kg), parseInt(v.r,10)||0); if (e > (prev[x.name]||0)) prev[x.name] = e; } } }));
-    PLAN.forEach(d => { if (dn && d.n !== dn) return; exFor(w, d).forEach(x => { let top = null; for (let j = 0; j < x.n; j++) { const v = wk(w)[key(d.n, x.i, j)]; if (v && v.ok) { const kg = kgNum(v.kg), r = parseInt(v.r,10)||0, e = e1rm(kg, r); if (e && (!top || e > top.e)) top = { name: x.name, kg, r, e }; } }
-      if (top && prev[x.name] && top.e > prev[x.name] + 0.05) out.push(Object.assign(top, { gain: top.e - prev[x.name] })); }); });
+    const actual = MOTOR.entradas(huecos(w)), despues = new Set(Object.keys(actual)), out = [], todo = histTodo();
+    for (let q = w+1; q <= 6; q++) Object.keys(MOTOR.entradas(huecos(q))).forEach(k => despues.add(k));
+    const mejor = e => e.s.reduce((a, x) => e1rm(x[0], x[1]) > a.e ? { kg: x[0], r: x[1], e: e1rm(x[0], x[1]) } : a, { e: 0 });
+    Object.values(actual).forEach(x => { if (dn && x.d !== dn) return;
+      let antes = 0; Object.keys(todo).forEach(k => { if (!despues.has(k) && todo[k].ej === x.ej) antes = Math.max(antes, mejor(todo[k]).e); });
+      const t = mejor(x); if (antes && t.e > antes + 0.05) out.push({ name: x.n, kg: t.kg, r: t.r, e: t.e, gain: t.e - antes }); });
     return out;
   }
-  // Series planeadas y hechas por grupo muscular en una semana
+  // Series planeadas y hechas por grupo muscular en una semana (las indirectas, aparte)
   function muscleSets(w){
-    const g = {};
-    PLAN.forEach(d => exFor(w, d).forEach(x => { const gs = groupsOf(x.mus); let done = 0; for (let j = 0; j < x.n; j++) { const v = wk(w)[key(d.n, x.i, j)]; if (v && v.ok) done++; }
-      gs.forEach(k => { g[k] = g[k] || { plan: 0, done: 0 }; g[k].plan += x.n; g[k].done += done; }); }));
-    return Object.keys(g).map(k => ({ k, label: MUS_LABEL[k], plan: g[k].plan, done: g[k].done })).sort((a, b) => b.plan - a.plan);
+    const lista = [];
+    PLAN.forEach(d => exFor(w, d).forEach(x => { let h = 0; for (let j = 0; j < x.n; j++) if (dato(w, d.n, x, j).ok) h++; lista.push({ nombre: x.name, musculo: x.mus, n: x.n, hechas: h }); }));
+    return MOTOR.volumen(lista).filter(v => v.directas).map(v => ({ k: v.k, label: v.label, plan: v.directas, done: v.hechas, ind: v.indirectas }));
   }
 
   // ---------- render: hero ----------
@@ -484,7 +840,7 @@
         box.append(go); ph.append(box);
       }
     }
-    if (CUSTOM) { const bar = el('div','mine'); bar.append(el('b',null,'Tu rutina: '+CUSTOM.nombre)); const rb = el('button','link','Volver al plan original'); rb.type='button'; rb.addEventListener('click', () => { setPlan(null); S.over = {}; S.prog = {}; persistAllClear(); renderAll(); }); bar.append(rb); ph.append(bar); }
+    if (CUSTOM) { const bar = el('div','mine'); bar.append(el('b',null,'Tu rutina: '+CUSTOM.nombre)); const rb = el('button','link','Volver al plan original'); rb.type='button'; rb.addEventListener('click', () => { histArchivar(); setPlan(null); S.over = conservar(S.over); S.prog = {}; persistAllClear(); renderAll(); }); bar.append(rb); ph.append(bar); }
     if (isDeload(S.week)) { const q = el('p','mut','Las series ya están reducidas a la mitad en esta semana.'); q.style.fontSize='13px'; ph.append(q); }
   }
 
@@ -505,8 +861,6 @@
   const checkSvg = () => { const ns='http://www.w3.org/2000/svg', s=document.createElementNS(ns,'svg'); s.setAttribute('width','20'); s.setAttribute('height','20'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none'); s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width','2.6'); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round'); s.setAttribute('aria-hidden','true'); const p=document.createElementNS(ns,'path'); p.setAttribute('d','M5 12l5 5 9-10'); s.append(p); return s; };
 
   // ---------- mapa muscular ----------
-  const MUS_KEYS = [['pecho','pecho'],['deltoides','hombro'],['hombro','hombro'],['bíceps','biceps'],['braquial','biceps'],['tríceps','triceps'],['cuádriceps','cuadriceps'],['femoral','femoral'],['glúteo','gluteo'],['dorsal','dorsal'],['espalda','dorsal'],['trapecio','trapecio'],['romboides','trapecio'],['gastrocnemio','pantorrilla'],['sóleo','pantorrilla'],['pantorrilla','pantorrilla'],['abdomen','abs']];
-  const MUS_LABEL = { pecho:'Pecho', hombro:'Hombros', biceps:'Bíceps', triceps:'Tríceps', cuadriceps:'Cuádriceps', femoral:'Femoral', gluteo:'Glúteo', dorsal:'Dorsal', trapecio:'Trapecio', pantorrilla:'Pantorrillas', abs:'Abdomen' };
   const SIL = [['circle',{cx:50,cy:19,r:12}],['rect',{x:44,y:30,width:12,height:12,rx:4}],['rect',{x:33,y:42,width:34,height:70,rx:14}],['rect',{x:13,y:46,width:14,height:72,rx:7}],['rect',{x:73,y:46,width:14,height:72,rx:7}],['rect',{x:35,y:108,width:14.5,height:128,rx:7}],['rect',{x:50.5,y:108,width:14.5,height:128,rx:7}]];
   const FRONT = [['hombro','ellipse',{cx:29,cy:52,rx:9,ry:8}],['hombro','ellipse',{cx:71,cy:52,rx:9,ry:8}],
     ['pecho','path',{d:'M38 49 Q50 45 50 51 L50 73 Q41 77 36 69 Q34 58 38 49Z'}],['pecho','path',{d:'M62 49 Q50 45 50 51 L50 73 Q59 77 64 69 Q66 58 62 49Z'}],
@@ -543,6 +897,7 @@
   }
 
   function renderSession(){
+    HC = null;
     const d = PLAN[S.day-1], w = S.week, st = dayStats(w, d.n);
     const head = $('#sessHead'); head.replaceChildren();
     const ey = el('div','eyebrow','Semana '+w+' · Día '+d.n);
@@ -562,6 +917,7 @@
       b.addEventListener('click', () => { const k = 'ready|'+w+'|'+d.n; if (S.over[k] === v) delete S.over[k]; else S.over[k] = v; persistPlan(); renderAll(); }); rd.append(b); });
     const rv = readyOf(w, d.n), rt = { bien:'Buen día para superar tus marcas: intenta una repetición más en la primera serie de cada ejercicio.', normal:'Sigue el plan tal cual.', mal:'Hoy quitamos una serie a cada ejercicio y dejamos una repetición más en reserva. Mejor una sesión corta y limpia que forzar.' }[rv];
     if (rt && !isDeload(w)) rd.append(el('p','ready-msg',rt));
+    rd.append(bloqueRecup());
     main.append(ey,h,sub,chips,obj,rd,stats,bar);
     head.append(ghost, main, bodyMap(exFor(w,d)));
 
@@ -589,45 +945,51 @@
       const rx = el('div','rx'); rx.append(el('span','big',n+' × '+reps), rirBadge(rir), el('span',null,'Tempo '+tempo), el('span',null,'Descanso '+rest));
       const tcx = el('p','ex-tec',tec); const al = el('p','ex-alt','Alternativa: '+alt+' · '); const vl = el('a','vid','Ver técnica en video ↗'); vl.href = 'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' técnica correcta ejecución'); vl.target = '_blank'; vl.rel = 'noopener noreferrer'; al.append(vl);
       const sets = el('div','sets'); let allOk = true; const coach = el('div','set-coach'); coach.setAttribute('aria-live','polite');
-      const drawCoach = () => { let p = -1; for (let q = 0; q < n; q++) if (!(wk(w)[key(d.n,i,q)]||{}).ok) { p = q; break; } coach.replaceChildren(); if (p < 0) { coach.classList.add('done'); coach.append(el('b',null,'Ejercicio terminado'), el('span',null,'Buen trabajo. Pasa al siguiente con el descanso indicado.')); return; } coach.classList.remove('done'); coach.append(el('b',null,'Serie '+(p+1)+' de '+n), el('span',null,setCue(X, p, w, tkey))); };
+      const drawCoach = () => { let p = -1; for (let q = 0; q < n; q++) if (!dato(w, d.n, X, q).ok) { p = q; break; } coach.replaceChildren(); if (p < 0) { coach.classList.add('done'); coach.append(el('b',null,'Ejercicio terminado'), el('span',null,'Buen trabajo. Pasa al siguiente con el descanso indicado.')); return; } coach.classList.remove('done'); coach.append(el('b',null,'Serie '+(p+1)+' de '+n), el('span',null,setCue(X, p, w, tkey))); };
+      const sug = sugerencia(d, w, X);
       for (let j = 0; j < n; j++) {
-        const k = key(d.n,i,j), v = wk(w)[k] || {}, prev = w>1 ? (S.prog['w'+(w-1)]||{})[k] : null; const sg = prev ? suggestLoad(prev, reps) : (w === 1 ? startLoad(S.over['hist|'+d.n+'|'+i], reps, rir) : null);
+        const v = dato(w, d.n, X, j), pv = w > 1 ? (S.prog['w'+(w-1)]||{})[key(d.n,i,j)] : null, prev = pv && mia(pv, X) ? pv : null;
         if (!v.ok) allOk = false;
         const row = el('div','set');
         const idb = 's-'+w+'-'+d.n+'-'+i+'-'+j;
         const lb = el('label',null,'S'+(j+1)); lb.htmlFor = idb+'-kg';
-        const kg = el('input'); kg.id = idb+'-kg'; kg.inputMode='decimal'; kg.placeholder = sg ? 'kg · prueba '+sg.kg : (prev && prev.kg ? 'kg (antes '+prev.kg+')' : 'kg'); if (sg) kg.title = sg.why; kg.value = v.kg || ''; kg.setAttribute('aria-label', name+', serie '+(j+1)+', kilos');
-        const rp = el('input'); rp.id = idb+'-r'; rp.inputMode='numeric'; rp.placeholder = prev && prev.r ? 'reps (antes '+prev.r+')' : 'reps '+reps; rp.value = v.r || ''; rp.setAttribute('aria-label', name+', serie '+(j+1)+', repeticiones');
+        const kg = el('input'); kg.id = idb+'-kg'; kg.inputMode='decimal'; kg.placeholder = sug.placeholder || (prev && prev.kg ? 'kg (antes '+prev.kg+')' : 'kg'); if (sug.ayuda) kg.title = sug.ayuda; kg.value = v.kg || ''; kg.setAttribute('aria-label', name+', serie '+(j+1)+', kilos');
+        const rp = el('input'); rp.id = idb+'-r'; rp.inputMode='numeric'; rp.placeholder = prev && prev.r ? 'antes '+prev.r : reps; rp.value = v.r || ''; rp.setAttribute('aria-label', name+', serie '+(j+1)+', repeticiones');
+        const ri = el('input','rir-in'); ri.id = idb+'-rir'; ri.inputMode='numeric'; ri.maxLength = 2; ri.placeholder = 'RIR'; ri.value = v.rir || ''; ri.title = 'Repeticiones que te quedaban (opcional)'; ri.setAttribute('aria-label', name+', serie '+(j+1)+', RIR');
         const tk = el('button','tick'); tk.type='button'; tk.setAttribute('aria-pressed', String(!!v.ok)); tk.setAttribute('aria-label','Marcar serie '+(j+1)+' de '+name+' como hecha'); tk.append(checkSvg());
-        const upd = (patch) => { wk(w)[k] = Object.assign({}, wk(w)[k] || {}, patch); persist(w); };
+        const upd = (patch) => registrar(w, d.n, X, j, patch);
         kg.addEventListener('input', () => upd({kg: kg.value.trim()}));
         rp.addEventListener('input', () => upd({r: rp.value.trim()}));
-        tk.addEventListener('click', () => { const ok = !(wk(w)[k]||{}).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) startRest(parseRest(rest), name, j+1, n); });
-        row.append(lb, kg, rp, tk); sets.append(row);
+        ri.addEventListener('input', () => { const t = ri.value.trim(); upd({rir: /^(10|\d)$/.test(t) ? t : ''}); });
+        tk.addEventListener('click', () => { const ok = !dato(w, d.n, X, j).ok; upd({ok}); tk.setAttribute('aria-pressed', String(ok)); refreshCounts(); drawCoach(); if (ok) startRest(parseRest(rest), name, j+1, n); });
+        row.append(lb, kg, rp, ri, tk); sets.append(row);
       }
       if (allOk) card.classList.add('complete');
       card.append(top, rx);
       if (X.vr) { const vb = el('div','variant'); [['Antes',X.vr.from],['Ahora',X.vr.to],['Por qué',X.vr.why]].forEach(([k,v]) => { const r = el('div','vrow'); r.append(el('b',null,k), el('span',null,v)); vb.append(r); }); card.append(vb); }
+      const setOv = (patch) => { const k = d.n+'|'+i; if ('swap' in patch || 'nombre' in patch) marcarEj(d, i);
+        const o = Object.assign({}, S.over[k] || {}, patch); ['n','reps','swap','tech','nombre'].forEach(c => { if (!o[c]) delete o[c]; }); if (Object.keys(o).length) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
       const ed = el('div','edit'); ed.append(el('span',null,'Ajustar'));
-      const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {}; const sug = !!bs[10] && S.week > 1 && !isDeload(S.week);
-      const tkey = ovr.tech ? (ovr.tech === 'none' ? '' : ovr.tech) : (sug ? bs[10] : '');
+      const bs = d.ex[i] || [], ovr = S.over[d.n+'|'+i] || {}; const conTec = !!bs[10] && S.week > 1 && !isDeload(S.week);
+      const tkey = ovr.tech ? (ovr.tech === 'none' ? '' : ovr.tech) : (conTec ? bs[10] : '');
       const mkF = (lab, ph, val, cb, w) => { const l = el('label'); l.append(el('span',null,lab)); const inp = el('input'); inp.value = val || ''; inp.placeholder = ph; inp.inputMode = w; inp.setAttribute('aria-label', name+': '+lab); inp.addEventListener('change', () => cb(inp.value.trim())); l.append(inp); return l; };
-      const setOv = (patch) => { const k = d.n+'|'+i, o = Object.assign({}, S.over[k] || {}, patch); if (!o.n) delete o.n; if (!o.reps) delete o.reps; if (!o.swap) delete o.swap; if (!o.tech) delete o.tech; if (o.n || o.reps || o.swap || o.tech) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
       if (i < d.ex.length) {
         ed.append(mkF('Series', String(bs[2]), ovr.n, v => { const n = parseInt(v,10); setOv({ n: n >= 1 && n <= 10 ? n : 0 }); }, 'numeric'),
                   mkF('Reps', String(bs[3]), ovr.reps, v => setOv({ reps: v.slice(0,12) }), 'text'));
         const sel = el('select'); sel.setAttribute('aria-label', name+': técnica de intensidad'); const o0 = el('option',null,'Sin técnica'); o0.value=''; if (ovr.tech === 'none') o0.selected = true; sel.append(o0);
-        TECH_ORDER.forEach(k => { const o = el('option',null,TECH[k][0]); o.value = k; if ((ovr.tech || (sug ? bs[10] : '')) === k) o.selected = true; sel.append(o); });
+        TECH_ORDER.forEach(k => { const o = el('option',null,TECH[k][0]); o.value = k; if ((ovr.tech || (conTec ? bs[10] : '')) === k) o.selected = true; sel.append(o); });
         sel.addEventListener('change', () => setOv({ tech: sel.value || 'none' }));
         const tl = el('label'); tl.append(el('span',null,'Técnica'), sel); ed.append(tl);
         if (bs[8] && bs[8] !== '—') { const sb = el('button','link', ovr.swap ? 'Volver al ejercicio original' : 'Cambiar por la alternativa'); sb.type='button'; sb.addEventListener('click', () => setOv({ swap: !ovr.swap })); ed.append(sb); }
-        if (ovr.n || ovr.reps || ovr.swap || ovr.tech) { const rb = el('button','link','Restaurar todo'); rb.type='button'; rb.addEventListener('click', () => { delete S.over[d.n+'|'+i]; persistPlan(); renderAll(); }); ed.append(rb); }
+        if (ovr.n || ovr.reps || ovr.swap || ovr.tech || ovr.nombre) { const rb = el('button','link','Restaurar todo'); rb.type='button'; rb.addEventListener('click', () => { delete S.over[d.n+'|'+i]; persistPlan(); renderAll(); }); ed.append(rb); }
         card.append(ed);
       }
       if (tkey && TECH[tkey]) { const tb = el('div','tech'); tb.append(el('b',null,'Técnica: '+TECH[tkey][0]+(ovr.tech ? '' : ' (sugerida)')), el('span',null,TECH[tkey][2])); card.append(tb); }
-      { const sp = exSpark(d.n, i); if (sp) card.append(sp); }
+      { const sp = exSpark(d.n, X); if (sp) card.append(sp); }
       drawCoach(); const cz = el('details','cues'); cz.append(el('summary',null,'Claves de ejecución')); const cl = el('ul'); cuesFor(name).forEach(c => cl.append(el('li',null,c))); cz.append(cl);
-      card.append(tcx, cz); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al, coach, sets);
+      card.append(tcx, cz); if (X.note) card.append(el('p','ex-note',X.note)); card.append(al);
+      { const eq = bloqueEquipo(d, X, setOv); if (eq) card.append(eq); }
+      card.append(sug.nodo, coach, sets);
       list.append(card);
     });
     if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'Finisher FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
@@ -696,15 +1058,8 @@
   try { lockOn = localStorage.getItem('forja-lock') === '1'; } catch(e){}
   const ICON = 'assets/icons/icon-192.png';
   function notifyRest(t, o){ if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(r => r.showNotification(t, o)).catch(() => { try { new Notification(t, o); } catch(e){} }); else { try { new Notification(t, o); } catch(e){} } }
-  function startLoad(h, reps, rir){
-    if (!h || !(h.kg > 0) || !(h.r > 0)) return null;
-    const nums = String(reps).match(/\d+/g); if (!nums) return null;
-    const top = parseInt(nums[nums.length-1], 10), rr = rirRange(rir)[0], e1 = h.kg * (1 + h.r/30);
-    const kg = Math.round(e1 / (1 + (top + rr)/30) / 2.5) * 2.5;
-    if (!(kg > 0)) return null;
-    return { kg: String(kg).replace('.',','), why: 'Tu mejor serie del bloque anterior: '+String(h.kg).replace('.',',')+' kg × '+h.r+'. Para '+top+' reps a RIR '+rr+' empieza con unos '+String(kg).replace('.',',')+' kg.' };
-  }
   function startBlock(){
+    histArchivar();
     const hist = {};
     for (let w = 2; w <= 5; w++) { const o = S.prog['w'+w] || {}; for (const k in o) { const m = k.match(/^(\d+)\|(\d+)\|\d+$/), v = o[k]; if (!m || !v || !v.ok || +m[2] >= 90) continue; const kg = parseFloat(String(v.kg).replace(',','.')), r = parseInt(v.r, 10); if (!(kg > 0) || !(r > 0)) continue; const id = m[1]+'|'+m[2], e = kg*(1+r/30); if (!hist[id] || e > hist[id].e) hist[id] = { kg, r, e }; } }
     const nb = blockNum() + 1, keep = {};
@@ -713,14 +1068,6 @@
     keep['bloque'] = nb; S.over = keep; S.prog = {}; S.week = 1; S.day = 1;
     persistAllClear(); persistState(); renderAll();
     $('#plan').scrollIntoView({behavior:'smooth', block:'start'});
-  }
-  function suggestLoad(prev, reps){
-    if (!prev || !prev.kg || !prev.r) return null;
-    const kg = parseFloat(String(prev.kg).replace(',','.')), r = parseInt(prev.r,10), nums = String(reps).match(/\d+/g);
-    if (!(kg > 0) || !(r > 0) || !nums) return null;
-    const top = parseInt(nums[nums.length-1],10), fmt = x => String(Math.round(x*4)/4).replace('.',',');
-    if (r >= top) return { kg: fmt(kg + (kg >= 40 ? 2.5 : 1.25)), why: 'Llegaste a '+r+' reps (tope '+top+') con '+prev.kg+' kg: sube la carga.' };
-    return { kg: fmt(kg), why: 'Hiciste '+r+' reps con '+prev.kg+' kg: mantén la carga e intenta '+(r+1)+' reps.' };
   }
   const fmtT = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   const restLeft = () => Math.max(0, Math.ceil((restEnd - Date.now())/1000));
@@ -764,11 +1111,11 @@
   function markNextSet(){
     const w = S.week, d = PLAN[S.day-1]; if (!d) return;
     for (const x of exFor(w, d)) for (let j = 0; j < x.n; j++) {
-      const k = key(d.n, x.i, j), v = wk(w)[k] || {};
+      const v = dato(w, d.n, x, j);
       if (!v.ok) {
-        const prev = j > 0 ? (wk(w)[key(d.n, x.i, j-1)] || {}) : {};
-        wk(w)[k] = Object.assign({}, v, { ok:true, kg: v.kg || prev.kg || '', r: v.r || prev.r || '' });
-        persist(w); renderSession(); refreshCounts(); startRest(parseRest(x.rest), x.name, j+1, x.n); return;
+        const prev = j > 0 ? dato(w, d.n, x, j-1) : {};
+        registrar(w, d.n, x, j, { ok:true, kg: v.kg || prev.kg || '', r: v.r || prev.r || '' });
+        renderSession(); refreshCounts(); startRest(parseRest(x.rest), x.name, j+1, x.n); return;
       }
     }
   }
@@ -785,19 +1132,188 @@
   });
   drawLockBtn();
   $('#btnPrint').addEventListener('click', () => { try { window.print(); } catch(e){} });
-  function exSpark(dn, i){
+  function exSpark(dn, X){
     const pts = []; let best = null;
-    for (let w = 1; w <= 6; w++) { let mx = 0; Object.keys(wk(w)).forEach(k => { const p = k.split('|'); if (+p[0]===dn && +p[1]===i) { const v = wk(w)[k]; if (v && v.ok) { const kg = parseFloat(String(v.kg).replace(',','.'))||0; if (kg > mx) mx = kg; if (kg && (!best || kg > best.kg)) best = { kg, r: v.r, w }; } } }); pts.push(mx); }
+    for (let w = 1; w <= 6; w++) { let mx = 0; Object.keys(wk(w)).forEach(k => { const p = k.split('|'); if (+p[0]===dn && +p[1]===X.i) { const v = wk(w)[k]; if (v && v.ok && mia(v, X)) { const kg = parseFloat(String(v.kg).replace(',','.'))||0; if (kg > mx) mx = kg; if (kg && (!best || kg > best.kg)) best = { kg, r: v.r, w }; } } }); pts.push(mx); }
     if (!best) return null;
     const box = el('div','spark'); box.append(el('span',null,'Tu mejor serie: '+fmtKg(best.kg)+' kg × '+(best.r||'?')+' · semana '+best.w));
     const mxv = Math.max(...pts), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns,'svg'); svg.setAttribute('viewBox','0 0 120 28'); svg.setAttribute('width','120'); svg.setAttribute('height','28'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Kilos máximos por semana: '+pts.map((v,k)=>'S'+(k+1)+' '+v).join(', '));
     pts.forEach((v,k) => { const h = mxv ? Math.max(2, v/mxv*24) : 2, r = document.createElementNS(ns,'rect'); r.setAttribute('x', k*20+3); r.setAttribute('y', 26-h); r.setAttribute('width', 14); r.setAttribute('height', h); r.setAttribute('rx', 2); r.setAttribute('fill', v ? 'var(--done)' : 'var(--line)'); svg.append(r); });
     box.append(svg); return box;
   }
-  function refreshCounts(){ renderNext(); renderHero(); renderWeeks(); renderDays(); renderProgress();
+  function refreshCounts(){ HC = null; renderNext(); renderHero(); renderWeeks(); renderDays(); renderProgress();
     const d = PLAN[S.day-1]; const cards = document.querySelectorAll('#exList .ex');
-    exFor(S.week, d).forEach((x,idx) => { let ok = true; for (let j=0;j<x.n;j++){ const v = wk(S.week)[key(d.n,x.i,j)]; if (!v||!v.ok) ok=false; } if (cards[idx]) cards[idx].classList.toggle('complete', ok); });
+    exFor(S.week, d).forEach((x,idx) => { let ok = true; for (let j=0;j<x.n;j++){ if (!dato(S.week, d.n, x, j).ok) ok=false; } if (cards[idx]) cards[idx].classList.toggle('complete', ok); });
     updateHead(); drawSessSum();
+  }
+
+  // ---------- entrenador: interfaz del motor (tools/motor-ui.js, la inserta build.py en la plantilla) ----------
+  const prefs = () => S.over['motor'] || {};
+  const nivelAct = () => prefs().nivel || (CUSTOM && CUSTOM.nivel) || 'intermedio';
+  const memDolor = new Set();   // molestias marcadas sin autorización para guardarlas: solo duran esta visita
+  const conDolor = id => memDolor.has(id) || (RECUP && !!S.over['dolor|'+id]);
+  const respuestasRec = () => Object.keys(S.over).filter(k => k.startsWith('rec|')).reduce((o, k) => { o[k.slice(4)] = S.over[k]; return o; }, {});
+  const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
+  window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
+
+  function boton(texto, cls, fn){ const b = el('button', cls, texto); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; }
+  function avisoCuenta(texto){ const p = el('p','tnote', texto+' '); const a = el('a',null,'Autorizar en mi cuenta'); a.href = 'cuenta.php#recuperacion'; p.append(a); return p; }
+
+  // Sugerencia de carga de un ejercicio: se calcula con sesiones anteriores, se explica y la persona decide
+  function sugerencia(d, w, X){
+    const hoy = MOTOR.entradas(huecos(w).filter(h => h.d === d.n));
+    const pasadas = porEj(X.id).filter(e => !Object.keys(hoy).some(k => hoy[k] === e || (hoy[k].ej === e.ej && hoy[k].f === e.f && hoy[k].d === e.d && hoy[k].w === e.w && hoy[k].b === e.b)));
+    const dolor = conDolor(X.id), cansado = readyOf(w, d.n) === 'mal' || cansadoHoy();
+    const R = MOTOR.recomendar({ nombre: X.name, entradas: pasadas, reps: X.reps, rir: X.rir, series: X.n, nivel: nivelAct(), bloque: blockNum(), anterior: S.over['hist|'+d.n+'|'+X.i] || null, dolor, cansado, descarga: isDeload(w) });
+    const orden = pasadas.slice().sort((a, b) => String(a.f||'').localeCompare(String(b.f||'')) || a.b - b.b || a.w - b.w), ult = orden[orden.length-1];
+    const base = ult ? (ult.f || 'A'+ult.b+'.'+ult.w)+'#'+ult.d+'#'+ult.s.length : 'sin';
+    let dec = S.over['dec|'+X.id]; if (!dec || dec.base !== base || dec.b !== blockNum()) dec = null;
+    const asistida = MOTOR.ejercicio(X.name).carga === 'asistida', kg = R.kg > 0 ? kgTxt(R.kg)+' kg' : '';
+    const titulos = { subir: asistida ? 'Menos ayuda: '+kg : 'Sube a '+kg, mantener: kg ? 'Mantén '+kg : 'Suma repeticiones', bajar: asistida ? 'Más ayuda: '+kg : 'Baja a '+kg,
+      estimar: 'Prueba con '+kg, descarga: kg ? 'Descarga: '+kg : 'Descarga', sin_datos: 'Todavía sin sugerencia', sin_carga: 'Sin carga sugerida', parar: 'No hagas este ejercicio hoy' };
+    const nodo = el('div','sug'); nodo.dataset.accion = R.accion; nodo.setAttribute('role','group'); nodo.setAttribute('aria-label','Sugerencia para '+X.name);
+    nodo.append(el('b',null,titulos[R.accion]), el('p',null,R.motivo));
+    const est = R.accion === 'parar' ? null : MOTOR.estancamiento(pasadas);
+    if (est && est.estado === 'estancado') nodo.append(el('p','sug-est', est.consejo));
+    if (R.detalle.length) { const det = el('details'); det.append(el('summary',null,'Cómo se calculó')); const ul = el('ul'); R.detalle.forEach(t => ul.append(el('li',null,t)));
+      ul.append(el('li',null,'Confianza '+R.confianza+': depende de cuántas sesiones hay y de que estén bien anotadas.')); det.append(ul); nodo.append(det); }
+
+    const decidible = R.kg > 0 && ['subir','mantener','bajar','estimar','descarga'].includes(R.accion);
+    if (decidible) {
+      const guardar = (a, v) => { S.over['dec|'+X.id] = { a, kg: v, base, b: blockNum() }; persistPlan(); renderSession(); };
+      if (dec) nodo.append(el('p','sug-dec', dec.a === 'si' ? 'Aceptaste '+kgTxt(dec.kg)+' kg.' : dec.a === 'no' ? 'Rechazada: el peso lo decides tú.' : 'Elegiste '+kgTxt(dec.kg)+' kg.'));
+      const fila = el('div','sug-act');
+      if (!dec || dec.a === 'no') fila.append(boton('Aceptar '+kg, 'btn gold', () => guardar('si', R.kg)));
+      fila.append(boton('Cambiar', 'btn', () => { fila.replaceChildren(); const l = el('label'); l.append(el('span',null,'Tu peso (kg)')); const inp = el('input'); inp.inputMode = 'decimal'; inp.value = kgTxt(dec && dec.kg ? dec.kg : R.kg); l.append(inp);
+        const msg = el('p','tnote'); msg.setAttribute('role','status');
+        fila.append(l, boton('Guardar', 'btn gold', () => { const v = MOTOR.serie({ kg: inp.value, r: 1 }, 'externa'); if (!v) { msg.textContent = 'Escribe un peso entre 0 y 500 kg.'; return; } guardar('mod', v[0]); }), msg); inp.focus(); }));
+      if (!dec) fila.append(boton('Rechazar', 'link', () => guardar('no', null)));
+      nodo.append(fila);
+    }
+    // molestia: aviso y parada, nunca un diagnóstico
+    if (dolor && !RECUP) nodo.append(avisoCuenta('Este aviso no se guarda al salir sin tu autorización.'));
+    const molestia = boton(dolor ? 'Ya no me molesta' : 'Me molesta este ejercicio', 'link sug-dolor', () => {
+      if (dolor) { memDolor.delete(X.id); delete S.over['dolor|'+X.id]; if (RECUP) persistPlan(); }
+      else { memDolor.add(X.id); if (RECUP) { S.over['dolor|'+X.id] = hoyISO(); persistPlan(); } }
+      renderSession(); });
+    nodo.append(molestia);
+
+    // Lo que se ve en los campos (nunca se escribe solo): una subida solo aparece si la aceptas
+    let placeholder = '', ayuda = '';
+    if (!dolor) {
+      if (dec && dec.kg > 0) { placeholder = 'meta '+kgTxt(dec.kg); ayuda = 'El peso que decidiste para esta sesión.'; }
+      else if (!dec && R.kg > 0 && ['mantener','estimar','descarga','bajar'].includes(R.accion)) { placeholder = 'prueba '+kgTxt(R.kg); ayuda = R.motivo; }
+    }
+    return { nodo, placeholder, ayuda };
+  }
+
+  // Sueño, agujetas y cansancio: opcional; solo informa y frena subidas
+  let recAbierto = false;
+  function bloqueRecup(){
+    const det = el('details','rec'); det.open = recAbierto; det.addEventListener('toggle', () => { recAbierto = det.open; });
+    det.append(el('summary',null,'Sueño, agujetas y cansancio (opcional)'));
+    if (!RECUP) { det.append(avisoCuenta('Para guardar estas respuestas necesitamos tu autorización.')); return det; }
+    const hoy = S.over['rec|'+hoyISO()] || {};
+    [['s','Sueño',[['bien','Dormí bien'],['regular','Regular'],['mal','Dormí mal']]], ['g','Agujetas',[['no','Ninguna'],['algo','Algunas'],['mucho','Muchas']]], ['c','Cansancio',[['bajo','Bajo'],['medio','Medio'],['alto','Alto']]]].forEach(([k, titulo, ops]) => {
+      const g = el('div','rec-g'); g.setAttribute('role','group'); g.setAttribute('aria-label', titulo); g.append(el('span',null,titulo));
+      ops.forEach(([v, l]) => { const b = boton(l, 'chip', () => { const n = Object.assign({}, S.over['rec|'+hoyISO()] || {}); if (n[k] === v) delete n[k]; else n[k] = v;
+          if (Object.keys(n).length) S.over['rec|'+hoyISO()] = n; else delete S.over['rec|'+hoyISO()];
+          const viejas = Object.keys(S.over).filter(x => x.startsWith('rec|')).sort().slice(0, -30); viejas.forEach(x => delete S.over[x]);
+          recAbierto = true; persistPlan(); renderSession(); renderMotor(); });
+        b.setAttribute('aria-pressed', String(hoy[k] === v)); g.append(b); });
+      det.append(g);
+    });
+    det.append(el('p','tnote', MOTOR.AVISO_RECUPERACION));
+    return det;
+  }
+
+  // Equipo disponible: avisa y ofrece otro ejercicio del mismo músculo
+  function bloqueEquipo(d, X, setOv){
+    const equipo = prefs().equipo, puesto = (S.over[d.n+'|'+X.i] || {}).nombre;
+    if (puesto) { const b = el('div','sug-eq'); b.append(el('span',null,'Cambiaste este ejercicio por tu equipo disponible.'), boton('Volver al del plan', 'link', () => setOv({ nombre: '' }))); return b; }
+    if (!equipo || MOTOR.disponible(X.name, equipo)) return null;
+    const falta = MOTOR.EQUIPOS[MOTOR.ejercicio(X.name).equipo], otro = MOTOR.sustituto(X.name, X.mus, equipo, d.ex.map(x => x[0]));
+    const box = el('div','sug-eq'); box.append(el('span',null,'No marcaste «'+falta+'» entre tu equipo.'));
+    if (otro) box.append(boton('Usar '+otro, 'btn', () => setOv({ nombre: otro }))); else box.append(el('span',null,'No hay un sustituto claro en el catálogo: sáltalo o revisa tu equipo.'));
+    return box;
+  }
+  function adaptarEquipo(r){
+    const equipo = prefs().equipo; if (!equipo || !r || !r.dias) return;
+    r.dias.forEach(d => (d.ejercicios || []).forEach(x => { if (MOTOR.disponible(x.nombre, equipo)) return; const usados = d.ejercicios.map(y => y.nombre), otro = MOTOR.sustituto(x.nombre, x.musculo, equipo, usados);
+      if (otro) { x.alternativa = MOTOR.sustituto(x.nombre, x.musculo, equipo, usados.concat(otro)) || x.nombre; x.nombre = otro; } }));
+  }
+
+  // Panel de progreso: descarga, constancia, recuperación, estancamiento, historial y ajustes
+  let mtSel = '', mtAjustes = false;
+  const fechaCorta = f => f ? f.slice(8,10)+'/'+f.slice(5,7) : '';
+  function panel(id, titulo){ const p = el('div','panel mt-p'); if (id) p.id = id; p.append(el('h3',null,titulo)); return p; }
+  function renderMotor(){
+    const box = $('#motorPanel'); if (!box) return; box.replaceChildren();
+    const todo = histTodo(), hoy = hoyISO(), pr = prefs(), nivel = nivelAct(), lista = Object.values(todo);
+
+    const rech = S.over['dec|descarga'];
+    const ds = MOTOR.descarga({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, nivel, yaEnDescarga: isDeload(S.week), rechazada: rech && rech.f });
+    if (ds.recomendar) {
+      const p = panel('mtDescarga', 'Quizá te convenga descargar'); const ul = el('ul'); ds.motivos.forEach(m => ul.append(el('li',null,m)));
+      const fila = el('div','sug-act');
+      fila.append(boton('Ir a la semana de descarga', 'btn gold', () => { const s = SEM.find(x => isDeload(x[0])); if (!s) return; S.week = s[0]; persistState(); renderAll(); $('#plan').scrollIntoView({behavior:'smooth', block:'start'}); }),
+        boton('Ahora no', 'btn', () => { S.over['dec|descarga'] = { f: hoy }; persistPlan(); renderMotor(); }));
+      p.append(el('p',null,ds.texto), ul, fila); box.append(p);
+    }
+
+    const dias = pr.dias || PLAN.length, ad = MOTOR.adherencia(todo, { hoy, dias }), c = panel('mtConstancia', 'Tu constancia');
+    const sem = el('div','mt-sem'); ad.semanas.forEach(x => { const s = el('div'); s.append(el('b',null,x.dias+'/'+dias), el('span',null,'sem. del '+fechaCorta(x.desde))); sem.append(s); });
+    c.append(sem, el('p',null, ad.porcentaje === null ? 'Cuando marques series aparecerá aquí cuántos días entrenas.' : 'Has hecho el '+ad.porcentaje+' % de los días previstos y llevas '+ad.racha+(ad.racha === 1 ? ' semana seguida' : ' semanas seguidas')+' entrenando.'),
+      el('p','tnote','Cuenta los días con al menos una serie marcada en las últimas 4 semanas.'));
+    box.append(c);
+
+    const rec = MOTOR.recuperacion({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {} }), r = panel('mtRecup', 'Recuperación estimada');
+    r.append(el('p','mt-nivel', { buena:'Buena', media:'Media', baja:'Baja', sin_datos:'Sin datos suficientes' }[rec.nivel]));
+    if (rec.senales.length) { const ul = el('ul'); rec.senales.forEach(t => ul.append(el('li',null,t))); r.append(ul); }
+    r.append(el('p','tnote', rec.aviso)); box.append(r);
+
+    const por = {}; lista.forEach(e => (por[e.ej] = por[e.ej] || []).push(e));
+    const ids = Object.keys(por).sort((a, b) => por[a][0].n.localeCompare(por[b][0].n));
+    const est = panel('mtEstanca', 'Estancamiento'), parados = ids.map(id => [por[id][0].n, MOTOR.estancamiento(por[id])]).filter(([, x]) => x.estado === 'estancado');
+    if (parados.length) { const ul = el('ul'); parados.forEach(([n, x]) => { const li = el('li'); li.append(el('b',null,n+': '), document.createTextNode(x.consejo)); ul.append(li); }); est.append(ul); }
+    else est.append(el('p',null,'Ningún ejercicio estancado. Se revisa cuando hay al menos 4 sesiones con el mismo rango de repeticiones.'));
+    box.append(est);
+
+    if (ids.length) {
+      if (!por[mtSel]) mtSel = ids[0];
+      const h = panel('mtHist', 'Historial por ejercicio'), l = el('label','mt-sel'); l.append(el('span',null,'Ejercicio'));
+      const s = el('select'); s.id = 'mtEj'; ids.forEach(id => { const o = el('option',null,por[id][0].n); o.value = id; if (id === mtSel) o.selected = true; s.append(o); });
+      s.addEventListener('change', () => { mtSel = s.value; renderMotor(); $('#mtEj').focus(); }); l.append(s); h.append(l);
+      const ses = por[mtSel].slice().sort((a, b) => String(b.f||'').localeCompare(String(a.f||'')) || b.b - a.b || b.w - a.w), recs = MOTOR.records(por[mtSel]), actuales = vivas();
+      const ul = el('ul','mt-ses'); ul.id = 'mtSesiones';
+      ses.slice(0, 30).forEach(e => {
+        const clave = Object.keys(todo).find(k => todo[k] === e), li = el('li'), mejor = Math.max(...e.s.map(x => e1rm(x[0], x[1])));
+        li.append(el('b',null, e.f ? e.f.slice(8,10)+'/'+e.f.slice(5,7)+'/'+e.f.slice(0,4) : 'Sin fecha · semana '+e.w), el('span',null, e.s.map(x => (x[0] ? kgTxt(x[0])+' kg × ' : '')+x[1]+(x[2] === null || x[2] === undefined ? '' : ' (RIR '+x[2]+')')).join(' · ')));
+        li.append(el('small',null, (mejor ? '1RM estimado '+fmtKg(mejor)+' kg' : 'Sin peso')+(recs.some(x => x.f === e.f && x.w === e.w && x.b === e.b) ? ' · récord' : '')+(e.dl ? ' · descarga' : '')));
+        if (!actuales[clave]) li.append(boton('Quitar', 'link', b => { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Toca otra vez para confirmar'; return; } delete S.hist[clave]; histPoner({ [clave]: null }); renderProgress(); }));
+        ul.append(li);
+      });
+      h.append(ul, el('p','tnote', MOTOR.AVISO_E1RM)); box.append(h);
+    }
+
+    const a = panel('mtPrefs', 'Ajustes del entrenador'), det = el('details'); det.open = mtAjustes; det.addEventListener('toggle', () => { mtAjustes = det.open; });
+    det.append(el('summary',null,'Experiencia, días disponibles y equipo'));
+    const sel = (etiqueta, ops, v) => { const l = el('label','mt-sel'); l.append(el('span',null,etiqueta)); const s = el('select'); ops.forEach(([val, t]) => { const o = el('option',null,t); o.value = val; if (String(v) === String(val)) o.selected = true; s.append(o); }); l.append(s); det.append(l); return s; };
+    const sn = sel('Experiencia', [['principiante','Principiante'],['intermedio','Intermedio'],['avanzado','Avanzado']], nivel);
+    const sd = sel('Días que puedes entrenar', [2,3,4,5,6].map(n => [n, n+' días']), dias);
+    const fs = el('fieldset','mt-eq'); fs.append(el('legend',null,'Equipo disponible (el peso corporal siempre cuenta)'));
+    const checks = Object.entries(MOTOR.EQUIPOS).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = !pr.equipo || pr.equipo.includes(k); l.append(i, document.createTextNode(' '+t)); fs.append(l); return i; });
+    det.append(fs, boton('Guardar ajustes', 'btn gold', () => { const eq = checks.filter(i => i.checked).map(i => i.value);
+      S.over['motor'] = { nivel: sn.value, dias: +sd.value }; if (eq.length < checks.length) S.over['motor'].equipo = eq; persistPlan(); usarAjustes(); renderAll(); }));
+    a.append(det);
+    if (PLAN.length > dias) { const p = el('p',null,'Tu plan tiene '+PLAN.length+' días y puedes entrenar '+dias+'. '); const g = el('a',null,'Genera una rutina de menos días'); g.href = '#generador'; p.append(g); a.append(p); }
+    box.append(a);
+  }
+  // Los ajustes preseleccionan el generador de rutinas
+  function usarAjustes(){
+    const p = prefs(); if (!p.nivel) return;
+    G.nivel = p.nivel; if (p.dias >= 3 && p.dias <= 6) G.dias = p.dias;
+    document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(G[seg.dataset.k]) === b.dataset.v))));
   }
 
   // ---------- render: progress ----------
@@ -825,7 +1341,7 @@
       heat.append(el('span',null,'S'+n));
       PLAN.forEach(d => { const s = dayStats(n,d.n), c = el('div','cell'); const full = s.tot && s.done===s.tot; c.style.background = full ? 'var(--done)' : s.done ? 'var(--line-2)' : 'var(--surface-2)'; if (full) c.textContent='✓'; c.title = 'Semana '+n+', día '+d.n+': '+s.done+'/'+s.tot+' series'; heat.append(c); });
     });
-    renderWeekSum(); renderPRs();
+    renderWeekSum(); renderPRs(); renderMotor();
   }
   const VOL_RANGE = { principiante:[8,12], intermedio:[12,18], avanzado:[16,22] };
   function renderWeekSum(){
@@ -847,11 +1363,11 @@
     [[s.done+'/'+s.tot, 'Series hechas'], [s.days+'/'+PLAN.length, 'Días completos'], [fmt(s.vol)+' kg', dv == null ? 'Kilos movidos' : 'Kilos movidos ('+(dv >= 0 ? '+' : '−')+Math.abs(dv)+' % vs. S'+(w-1)+')'], [String(prs.length), prs.length === 1 ? 'Récord nuevo' : 'Récords nuevos']].forEach(([v, l]) => k.append(kbox(v, l)));
     if (any) box.append(k);
     const ms = muscleSets(w), lv = (CUSTOM && VOL_RANGE[CUSTOM.nivel]) ? CUSTOM.nivel : 'intermedio', [lo, hi] = VOL_RANGE[lv];
-    const mw = el('div','ws-mus'); mw.append(el('h4',null, any ? 'Series por músculo' : 'Series planeadas por músculo'), el('p','mut','Barra verde: series hechas. Marca vertical: lo planeado. Zona rayada: '+lo+'–'+hi+' series por músculo y semana, la referencia para hipertrofia.'));
+    const mw = el('div','ws-mus'); mw.append(el('h4',null, any ? 'Series por músculo' : 'Series planeadas por músculo'), el('p','mut','Barra verde: series hechas. Marca vertical: lo planeado. Zona rayada: '+lo+'–'+hi+' series directas por músculo y semana, una referencia orientativa. Las indirectas (músculo que ayuda en el ejercicio) se muestran aparte y no se suman.'));
     const ul = el('ul','mbars');
     ms.forEach(m => { const li = el('li'), top = Math.max(m.plan, hi, 1); const lab = el('span','mb-l',m.label), val = el('span','mb-v',m.done+' de '+m.plan);
       const bar = el('span','mb-bar'); bar.setAttribute('aria-hidden','true'); const f = el('i'); f.style.width = (m.done/top*100)+'%'; const pl = el('em'); pl.style.left = (m.plan/top*100)+'%'; const rg = el('b'); rg.style.left = (lo/top*100)+'%'; rg.style.width = ((hi-lo)/top*100)+'%'; bar.append(rg, f, pl);
-      li.append(lab, val, bar); if (m.plan < lo && !isDeload(w)) li.append(el('small',null,'Por debajo de '+lo+' series: mantenimiento'));
+      li.append(lab, val, bar); const notas = [m.ind ? '+'+m.ind+' indirectas' : '', m.plan < lo && !isDeload(w) ? 'por debajo de '+lo+' directas: mantenimiento' : ''].filter(Boolean).join(' · '); if (notas) li.append(el('small',null,notas));
       ul.append(li); });
     mw.append(ul); box.append(mw);
     if (prs.length) { const pw = el('div','ws-prs'); pw.append(el('h4',null,'Récords de esta semana')); const u = el('ul'); prs.sort((a, b) => b.gain/b.e - a.gain/a.e); if (prs.length > 4) pw.append(el('p','mut','Los 4 con más mejora de '+prs.length+'.')); prs.slice(0, 4).forEach(p => { const li = el('li'); li.append(el('b',null,p.name), el('span',null,fmtKg(p.kg)+' kg × '+p.r+' · +'+fmtKg(p.gain)+' kg de 1RM estimado')); u.append(li); }); pw.append(u); box.append(pw); }
@@ -859,11 +1375,11 @@
   function renderPRs(){
     const box = $('#prList'); if (!box) return; box.replaceChildren();
     const list = bestSets(); box.hidden = !list.length; if (!list.length) return;
-    box.append(el('div','eyebrow','Récords personales'), el('h3',null,'Tu mejor serie en cada ejercicio'), el('p','mut','Ordenados por el plan. El 1RM estimado (fórmula de Epley) permite comparar series con distinto peso y repeticiones.'));
+    box.append(el('div','eyebrow','Récords personales'), el('h3',null,'Tu mejor serie en cada ejercicio'), el('p','mut','De todo tu historial, ordenados por el plan. '+MOTOR.AVISO_E1RM));
     const wrap = el('div','twrap'); wrap.tabIndex = 0; wrap.setAttribute('role','region'); wrap.setAttribute('aria-label','Récords personales');
-    const tb = el('table','mtbl'), hr = el('tr'); ['Ejercicio','Mejor serie','1RM estimado','Desde la primera semana'].forEach(h => { const th = el('th',null,h); th.scope = 'col'; hr.append(th); }); tb.append(hr);
+    const tb = el('table','mtbl'), hr = el('tr'); ['Ejercicio','Mejor serie','1RM estimado','Desde tu primera marca'].forEach(h => { const th = el('th',null,h); th.scope = 'col'; hr.append(th); }); tb.append(hr);
     const SHOW = 8; let shown = list.length <= SHOW + 2 ? list.length : SHOW;
-    list.forEach((b, n) => { const tr = el('tr'), gain = b.e - b.first; if (n >= shown) { tr.hidden = true; tr.className = 'pr-more'; } const c = el('td'); c.append(el('b',null,b.name), el('small',null,b.mus)); tr.append(c, el('td','num',fmtKg(b.kg)+' kg × '+b.r+' · S'+b.w), el('td','num',fmtKg(b.e)+' kg'), el('td','num'+(gain > 0.05 ? ' up' : ''), gain > 0.05 ? '+'+fmtKg(gain)+' kg ('+Math.round(gain/b.first*100)+' %)' : b.w === b.firstW ? 'Primera marca' : '='));
+    list.forEach((b, n) => { const tr = el('tr'), gain = b.e - b.first; if (n >= shown) { tr.hidden = true; tr.className = 'pr-more'; } const c = el('td'); c.append(el('b',null,b.name), el('small',null,b.mus)); tr.append(c, el('td','num',fmtKg(b.kg)+' kg × '+b.r+' · '+(b.f ? b.f.slice(8,10)+'/'+b.f.slice(5,7) : 'S'+b.w)), el('td','num',fmtKg(b.e)+' kg'), el('td','num'+(gain > 0.05 ? ' up' : ''), gain > 0.05 ? '+'+fmtKg(gain)+' kg ('+Math.round(gain/b.first*100)+' %)' : b.inicial ? 'Primera marca' : '='));
       tb.append(tr); });
     wrap.append(tb); box.append(wrap);
     if (shown < list.length) { const mb = el('button','btn','Ver los '+(list.length - shown)+' ejercicios restantes'); mb.type = 'button'; mb.setAttribute('aria-expanded','false'); mb.style.alignSelf = 'flex-start';
@@ -889,7 +1405,7 @@
     const ov = {}; for (const k in S.over) { if (/^\d+\|\d+$/.test(k)) { if (map[k]) ov[map[k]] = S.over[k]; } else ov[k] = S.over[k]; } S.over = ov;
     persistAll();
   }
-  function renderAll(){ migratePlan(); const tk = SALUD + '|' + S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || '') + (toolTab === 'rm' ? '|' + bestSets().length : ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
+  function renderAll(){ HC = null; migratePlan(); const tk = SALUD + '|' + S.body.length + '|' + ((S.body[S.body.length-1]||{}).d || '') + (toolTab === 'rm' ? '|' + bestSets().length : ''); if (tk !== toolsKey) { toolsKey = tk; renderTools(); } updTotals(); renderNext(); renderHero(); renderWeeks(); renderDays(); renderSession(); renderProgress(); }
 
   // ---------- generator ----------
   const POOL = {
@@ -1065,6 +1581,7 @@
   function fixLesNote(r, les){ r.notas = r.notas.map(n => n.replace('el rodilla','la rodilla').replace('el hombro','el hombro')); return r; }
 
   function renderRoutine(r){
+    adaptarEquipo(r);
     const out = $('#genOut'); out.replaceChildren();
     const meta = el('div','panel gen-meta');
     const t = el('h3',null,String(r.nombre||'Rutina')); t.style.fontSize='26px';
@@ -1212,7 +1729,8 @@
   function adoptRoutine(r, btn){
     const hasData = Object.values(S.prog).some(w => w && Object.keys(w).length);
     if (hasData && btn && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Esto reemplaza tu registro actual. Pulsa otra vez para confirmar'; return; }
-    S.prog = {}; S.over = {}; S.week = 1; S.day = 1;
+    histArchivar();
+    S.prog = {}; S.over = conservar(S.over); S.week = 1; S.day = 1;
     setPlan({ salud: r.salud || undefined, nombre: String(r.nombre||'Rutina'), nivel: VOL_RANGE[r.nivel] ? r.nivel : (VOL_RANGE[G.nivel] ? G.nivel : 'intermedio'), dias: (r.dias||[]).map((d,i) => toPlanDay(d,i,r)) });
     persistAllClear(); renderAll();
     $('#plan').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1344,8 +1862,8 @@
     });
     box.append(out);
   }
-  // 1RM: media de Epley y Brzycki (más fiable hasta 10–12 reps)
-  const rmEst = (w, r) => r === 1 ? w : (w*(1 + r/30) + w*36/(37 - r))/2;
+  // 1RM: la misma estimación que usan los récords (motor)
+  const rmEst = (w, r) => MOTOR.e1rm(w, r);
   const roundLoad = x => x >= 40 ? Math.round(x/2.5)*2.5 : Math.round(x/1.25)*1.25;
   function toolRm(box){
     const best = bestSets().filter(b => b.r <= 15);
@@ -1545,7 +2063,7 @@
   })();
   // copia de tus datos (sirve también para pasar de un teléfono a otro)
   $('#btnExport').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM }, null, 1)], {type:'application/json'});
+    const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM, hist:histTodo() }, null, 1)], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rir-mis-datos-'+new Date().toISOString().slice(0,10)+'.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   if (window.claude) { $('#btnExport').hidden = true; $('#btnImport').hidden = true; }   // en Claude los datos ya se guardan en tu cuenta
@@ -1555,6 +2073,8 @@
     try {
       const d = JSON.parse(await f.text()); if (!d || d.app !== 'rir' || typeof d.prog !== 'object') throw 0;
       if (!confirm('Esto reemplaza el progreso guardado aquí por el del archivo. ¿Continuar?')) return;
+      histArchivar();
+      const nuevas = {}; Object.keys(d.hist || {}).forEach(k => { const e = d.hist[k]; if (!S.hist[k] && e && typeof e.ej === 'string' && Array.isArray(e.s)) S.hist[k] = nuevas[k] = e; }); histPoner(nuevas);
       S.prog = d.prog || {}; S.over = d.over || {}; S.body = Array.isArray(d.body) ? d.body : []; setPlan(d.custom);
       for (let w = 1; w <= 6; w++) S.prog['w'+w] = S.prog['w'+w] || {};
       const sinMedidas = !SALUD && S.body.length; if (!SALUD) S.body = [];

@@ -160,6 +160,9 @@ function crearMotor(CATALOGO) {
     const todas = validas(lista_, x => !x.dl && !x.c), ult = todas[todas.length - 1];
     const ses = ult ? todas.filter(x => (x.obj || null) === (ult.obj || null)) : [];
     if (ses.length < 4) return { estado: 'sin_datos', sesiones: ses.length, consejo: 'Hacen falta al menos 4 sesiones comparables para saber si te estancaste.' };
+    // Completar las series en el tope del rango no es estancarse: toca subir la carga
+    const r = rango(ult.obj), hechas = seriesDe(ult);
+    if (r && ult.np && hechas.length >= ult.np && hechas.every(x => x[1] >= r[1])) return { estado: 'progresa', sesiones: ses.length, consejo: 'Llegas al tope del rango: toca subir la carga.' };
     const rec = ses.slice(-3), antes = ses.slice(0, -3);
     if (Math.max(...rec.map(marca)) > Math.max(...antes.map(marca)) * 1.005) return { estado: 'progresa', sesiones: ses.length, consejo: 'Sigues mejorando: mantén el plan.' };
     return { estado: 'estancado', sesiones: ses.length, consejo: 'Llevas 3 sesiones comparables sin superar tu marca anterior. Revisa sueño y comida, controla más la bajada, prueba otro rango o una variante, y considera una descarga si se repite en varios ejercicios.' };

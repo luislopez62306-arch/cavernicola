@@ -16,6 +16,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 T = os.path.join(ROOT, 'tools')
 tpl = open(os.path.join(T, 'forja.tpl.html'), encoding='utf-8').read()
 plan = open(os.path.join(T, 'plan-data.json'), encoding='utf-8').read().strip()
+# El motor de entrenamiento (tools/motor.js + catálogo) se inserta en la plantilla
+motor = open(os.path.join(T, 'motor.js'), encoding='utf-8').read().rstrip('\n')
+catalogo = json.dumps(json.load(open(os.path.join(T, 'ejercicios.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
+assert tpl.count('/*__MOTOR__*/') == 1 and '</' not in motor + catalogo
+ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
+assert tpl.count('/*__MOTOR_UI__*/') == 1
+tpl = tpl.replace('  /*__MOTOR_UI__*/', ui)
+tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + catalogo + ');')
 full = tpl.replace('__PLAN__', plan)
 
 os.makedirs(os.path.join(T, 'dist'), exist_ok=True)

@@ -1,0 +1,3 @@
+FAIL A18 cambiar un ejercicio no le pasa a la alternativa los registros anteriores a la 2A  ·  los 55 kg aparecen en la alternativa
+
+0/1 pruebas pasan

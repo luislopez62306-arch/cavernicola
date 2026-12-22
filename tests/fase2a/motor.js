@@ -170,6 +170,13 @@ test('M23 informe para el coach IA: sin datos personales ni de salud si no se au
   assert(!/me llamo|"s":"mal"|recuperacion":\{"nivel":"(baja|media|buena)/.test(j), j.slice(0, 300)); assert(/"version":1/.test(j) && /limitaciones/.test(j));
 });
 
+test('M24 quien llega al tope del rango no está estancado: le toca subir', () => {
+  const m = M(), s = r => ses(tres(60, r, 2), { np: 3 });
+  igual(m.estancamiento([s(8), s(8), s(8), s(8)]).estado, 'progresa', 'tope del rango 6–8');
+  igual(m.estancamiento([s(8), s(8), s(8), ses([[60, 8, 2]], { np: 3 })]).estado, 'estancado', 'una sola serie de tres no es completar el rango');
+  igual(m.estancamiento([s(7), s(7), s(7), s(7)]).estado, 'estancado');
+});
+
 (async () => {
   const solo = process.env.SOLO || ''; let mal = 0, total = 0;
   for (const [n, f] of tests) { if (solo && !new RegExp('^(' + solo + ')').test(n)) continue; total++; try { await f(); console.log('ok   ' + n); } catch (e) { mal++; console.log('FAIL ' + n + '  ·  ' + String(e.message).slice(0, 300)); } }

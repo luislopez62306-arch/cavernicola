@@ -25,7 +25,7 @@ function vigilar(p) {
   p.on('pageerror', e => violaciones.push('JS: ' + e.message));
 }
 const listo = p => p.waitForFunction(() => /Guardado en tu cuenta/.test(document.querySelector('#saveState').textContent), null, { timeout: 10000 });
-const kg = (p, serie) => p.locator('.set input').nth(serie * 2);
+const kg = (p, serie) => p.locator('.set input[aria-label$="kilos"]').nth(serie);   // por etiqueta: cada serie tiene kilos, repeticiones y RIR
 const tests = []; const test = (n, f) => tests.push([n, f]);
 
 test('K1 dos dispositivos abiertos a la vez no se pisan', async () => {

@@ -2,7 +2,7 @@
 {"id": "press-banca-inclinado", "nombre": "Press inclinado con barra a 30°", "musculo": "Pecho superior", "equipo": "barra", "tipo": "c", "indirectos": ["hombro", "triceps"]},
 {"id": "press-inclinado-smith", "nombre": "Smith inclinado", "musculo": "Pecho superior", "equipo": "smith", "tipo": "a", "indirectos": ["hombro", "triceps"]},
 {"id": "press-inclinado-mancuernas", "nombre": "Press inclinado con mancuernas a 30°", "musculo": "Pecho superior", "equipo": "mancuernas", "tipo": "a", "indirectos": ["hombro", "triceps"]},
-{"id": "press-inclinado-neutro", "nombre": "Press inclinado con mancuernas, agarre neutro", "musculo": "Pecho superior", "equipo": "mancuernas", "tipo": "c", "indirectos": ["hombro", "triceps"]},
+{"id": "press-inclinado-neutro", "nombre": "Press inclinado con mancuernas, agarre neutro", "musculo": "Pecho superior", "equipo": "mancuernas", "tipo": "c", "indirectos": ["hombro", "triceps"], "sustituye": false},
 {"id": "press-inclinado-maquina", "nombre": "Press inclinado en máquina", "musculo": "Pecho superior", "equipo": "maquina", "tipo": "a", "indirectos": ["hombro", "triceps"]},
 {"id": "press-plano-mancuernas", "nombre": "Press plano con mancuernas", "musculo": "Pecho medio", "equipo": "mancuernas", "tipo": "c", "indirectos": ["hombro", "triceps"]},
 {"id": "press-plano-maquina", "nombre": "Press plano en máquina", "musculo": "Pecho medio", "equipo": "maquina", "tipo": "a", "indirectos": ["hombro", "triceps"]},

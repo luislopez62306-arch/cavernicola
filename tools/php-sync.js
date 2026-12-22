@@ -3,8 +3,9 @@
   const UID = window.FORJA_UID || 'x', PKEY = 'rir-pend-' + UID;
   const copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, nom: {}, bloque: null });
+  const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null });
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
+  let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
   let loaded = false, loading = false, gen = null, timer = null, busy = false, again = false, fallos = 0, salido = false;
   try { const v = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (v && typeof v === 'object') pend = Object.assign(vacio(), v); } catch(e){}
 
@@ -17,10 +18,12 @@
     }
     b.style.display = !!ok || txt === 'Guardando…' || !hayPendiente() ? 'none' : '';   // .btn anula [hidden]
   }
-  function hayPendiente(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
+  function hayPendiente(){ return hayOtros() || Object.keys(pend.hist).length > 0; }
+  // Todo lo que depende de la generación del registro. El historial no: son sesiones hechas y valen siempre.
+  function hayOtros(){ return !!pend.reset || Object.keys(pend.w).some(w => Object.keys(pend.w[w]).length) || Object.keys(pend.over).length > 0 || Object.keys(pend.body).length > 0 || 'custom' in pend; }
   function savePend(){ if (salido) return; try { if (hayPendiente()) localStorage.setItem(PKEY, JSON.stringify(pend)); else localStorage.removeItem(PKEY); } catch(e){} }
   function programar(ms){ clearTimeout(timer); timer = setTimeout(flush, ms); }
-  function marcar(){ if (pend.gen === null) pend.gen = gen; savePend(); setSave('Guardando…', false); programar(600); }
+  function marcar(){ avisoVivo = false; if (pend.gen === null) pend.gen = gen; savePend(); setSave('Guardando…', false); programar(600); }
   function planActual(){ return { custom: CUSTOM, over: S.over, body: S.body }; }
 
   // Nombre del ejercicio de un hueco: se anota junto al cambio para poder recuperarlo sin mezclar ejercicios
@@ -50,11 +53,14 @@
     }
     marcar();
   }
+  // Historial por ejercicio: cambios sueltos (null = quitar). Sobrevive a reinicios de cualquier dispositivo.
+  function persistHist(cambios){ for (const k in cambios) pend.hist[k] = copy(cambios[k]); marcar(); }
+  function aplicarHist(){ for (const k in pend.hist) { if (pend.hist[k] === null) delete S.hist[k]; else S.hist[k] = copy(pend.hist[k]); } HC = null; }
   // Reemplazo completo (nuevo bloque, otra rutina, importar): el servidor guarda antes una copia de lo anterior.
   function persistAllClear(){
     if (!loaded) { setSave('Sin conexión: este cambio no se ha guardado. Recarga cuando tengas internet y repítelo.', false); return; }
     const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    pend = vacio(); pend.gen = gen; pend.reset = { rid, salud: SALUD, semanas: copy(S.prog), plan: copy(planActual()) };
+    pend = Object.assign(vacio(), { hist: pend.hist }); pend.gen = gen; pend.reset = { rid, salud: SALUD, recup: RECUP, semanas: copy(S.prog), plan: copy(planActual()) };
     pend.bloque = blockNum();
     for (const sem in S.prog) for (const k in S.prog[sem]) { const w = +sem.slice(1); pend.nom[w+'|'+k] = nombreDe(w, k); }
     savePend(); setSave('Guardando…', false); programar(0);
@@ -68,7 +74,8 @@
   function descartar(motivo){
     const e = entradaDe(pend, motivo);
     if (e) guardarRec([e].concat(leerRec()).slice(0, 10));
-    pend = vacio(); savePend(); setSave(motivo, false); pintarRec();
+    pend = Object.assign(vacio(), { hist: pend.hist }); savePend(); setSave(motivo, false); avisoVivo = true; pintarRec();
+    if (hayPendiente()) programar(600);
   }
 
   // ---------- recuperar lo que no llegó a la cuenta ----------
@@ -162,12 +169,19 @@
   async function flush(){
     if (busy) { again = true; return; }
     if (!loaded) { load(); return; }
-    if (!hayPendiente()) { setSave('Guardado en tu cuenta', true); return; }
+    if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); return; }
     busy = true; clearTimeout(timer);
     try {
+      while (Object.keys(pend.hist).length) {
+        const claves = Object.keys(pend.hist).slice(0, 200), sent = {}; claves.forEach(k => { sent[k] = copy(pend.hist[k]); });
+        try { await enviar({ hist: sent }); }
+        catch(e) { if (e.status !== 413 && e.status !== 422) throw e; }   // formato rechazado: no se reintenta sin fin
+        claves.forEach(k => { if (igual(pend.hist[k], sent[k])) delete pend.hist[k]; });
+        savePend();
+      }
       if (pend.reset) {
         const sent = copy(pend.reset);
-        const res = await enviar({ reset:true, rid: sent.rid, salud: !!sent.salud, gen, semanas: sent.semanas, plan: sent.plan });
+        const res = await enviar({ reset:true, rid: sent.rid, salud: !!sent.salud, recup: !!sent.recup, gen, semanas: sent.semanas, plan: sent.plan });
         gen = res.gen; pend.gen = gen;
         const ahora = pend.reset; pend.reset = null;
         // "ya": el servidor aplicó un envío anterior (se perdió la respuesta), quizá sin lo último:
@@ -193,13 +207,14 @@
         if ('custom' in sent) plan.custom = sent.custom;
         const res0 = await enviar({ semana: 0, gen, plan });
         if (res0.sin_consentimiento) { SALUD = false; S.body = []; synced.body = {}; pend.body = {}; renderAll(); }
+        if (res0.sin_permiso_recup) { RECUP = false; [S.over, synced.over, pend.over].forEach(quitarRecup); renderAll(); }
         for (const k in sent.over) { if (sent.over[k] === null) delete synced.over[k]; else synced.over[k] = sent.over[k]; if (igual(pend.over[k], sent.over[k])) delete pend.over[k]; }
         for (const d in sent.body) { if (sent.body[d] === null) delete synced.body[d]; else synced.body[d] = sent.body[d]; if (igual(pend.body[d], sent.body[d])) delete pend.body[d]; }
         if ('custom' in sent) { synced.custom = sent.custom; if (igual(pend.custom, sent.custom)) delete pend.custom; }
         savePend();
       }
       fallos = 0;
-      if (!hayPendiente()) setSave('Guardado en tu cuenta', true); else again = true;
+      if (!hayPendiente()) { if (!avisoVivo) setSave('Guardado en tu cuenta', true); } else again = true;
     } catch(e) {
       if (e.status === 409) { descartar('Tu registro se reinició en otro dispositivo. Cargando la versión actual…'); loaded = false; busy = false; await load(); return; }
       else if (e.status === 401) setSave('Tu sesión venció. Vuelve a entrar: lo anotado queda en este dispositivo y se enviará.', false);
@@ -231,6 +246,13 @@
   // En otro dispositivo se borraron los datos de salud: tampoco pueden quedar aquí pendientes de enviar o recuperar.
   const SKEY = 'rir-salud-borrada-' + UID;
   const esDeSalud = k => /^(rec|dolor)\|/.test(k);
+  function quitarRecup(o){ for (const k in (o || {})) if (esDeSalud(k)) delete o[k]; }
+  function purgarRecup(marca){
+    const K = 'rir-recup-borrada-' + UID;
+    try { const antes = localStorage.getItem(K); localStorage.setItem(K, String(marca || 0)); if (!marca || antes === String(marca)) return; } catch(e){ return; }
+    quitarRecup(pend.over); if (pend.reset && pend.reset.plan) quitarRecup(pend.reset.plan.over);
+    savePend();
+  }
   function limpiarPlanPendiente(c){ if (c && c.salud) { delete c.salud; (c.dias || []).forEach(d => { d.k = []; (d.ex || []).forEach(x => { x[7] = ''; }); }); } }
   function purgarSalud(marca){
     try {
@@ -251,14 +273,16 @@
       if (!r.ok) throw new Error(r.status);
       const d = await r.json(); const prog = d.progreso || {};
       const p0 = prog.w0 || {}; delete prog.w0;
-      purgarSalud(d.salud_borrada);
+      purgarSalud(d.salud_borrada); purgarRecup(d.recup_borrada);
+      RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
       S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
+      S.hist = d.hist && !Array.isArray(d.hist) ? d.hist : {}; aplicarHist();
       synced = { prog: copy(prog), over: copy(S.over), body: porFecha(copy(S.body)), custom: copy(CUSTOM) };
       if (pend.reset && p0.rid === pend.reset.rid) { const r = pend.reset; pend.reset = null; pend.gen = gen; restoAPatches(r); savePend(); }
       if (S.day > PLAN.length) S.day = 1;
       loaded = true; fallos = 0;
-      if (hayPendiente() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
+      if (hayOtros() && pend.gen !== null && pend.gen !== gen) descartar('Tu registro se reinició en otro dispositivo; se cargó la versión actual.');
       else { if (hayPendiente()) { pend.gen = gen; aplicarPendiente(); } setSave('Guardado en tu cuenta', true); }
       renderAll(); pintarRec();
       if (hayPendiente()) programar(0);
@@ -269,7 +293,7 @@
   }
   async function initStore(){
     try { const v = JSON.parse(localStorage.getItem('forja-pos') || 'null'); if (v) { S.week = v.week || 1; S.day = v.day || 1; } } catch(e){}
-    if (hayPendiente()) aplicarPendiente();
+    aplicarHist(); if (hayPendiente()) aplicarPendiente();
     renderAll(); pintarRec();
     window.addEventListener('online', () => programar(0));
     // La sesión se cerró en otra pestaña: no se vuelve a escribir nada de esa cuenta en el dispositivo
@@ -282,7 +306,9 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });
     // Si se cierra la pestaña antes de enviar: último intento (lo pendiente sigue guardado igualmente)
     window.addEventListener('pagehide', () => {
-      if (!loaded || pend.reset) return;
+      if (!loaded) return;
+      if (Object.keys(pend.hist).length) post({ hist: pend.hist }, { keepalive: true }).catch(() => {});
+      if (pend.reset) return;
       for (const w in pend.w) post({ semana: +w, gen, sets: pend.w[w] }, { keepalive: true }).catch(() => {});
     });
     await load();
