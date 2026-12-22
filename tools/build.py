@@ -9,12 +9,21 @@ tools/forja.tpl.html  (HTML+CSS+JS, con __PLAN__)  +  tools/plan-data.json
 Uso:  python3 tools/build.py        (edita SIEMPRE la plantilla, nunca los archivos generados)
 Nota: el HTML de forja-app/public/app.php y su style.css se mantienen a mano.
 """
-import json, shutil
+import base64, json, shutil
 import os
 import re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 T = os.path.join(ROOT, 'tools')
 tpl = open(os.path.join(T, 'forja.tpl.html'), encoding='utf-8').read()
+# Sistema de diseño (tools/diseno.css) y tipografía propia: una sola fuente para las tres versiones
+diseno = open(os.path.join(T, 'diseno.css'), encoding='utf-8').read().rstrip('\n')
+FUENTES = ('archivo-latin.woff2', 'archivo-latin-ext.woff2')
+assert tpl.count('/*__DISENO__*/') == 1 and '</' not in diseno
+tpl = tpl.replace('/*__DISENO__*/', diseno)
+for destino in (('forja-app', 'public', 'assets', 'fonts'), ('vercel-site', 'fonts')):
+    os.makedirs(os.path.join(ROOT, *destino), exist_ok=True)
+    for f in FUENTES + ('OFL.txt',): shutil.copy(os.path.join(T, 'fuentes', f), os.path.join(ROOT, *destino, f))
+open(os.path.join(ROOT, 'forja-app', 'public', 'assets', 'diseno.css'), 'w', encoding='utf-8').write(diseno.replace('__FUENTES__', 'fonts/') + '\n')
 plan = open(os.path.join(T, 'plan-data.json'), encoding='utf-8').read().strip()
 # El motor de entrenamiento (tools/motor.js + catálogo) se inserta en la plantilla
 motor = open(os.path.join(T, 'motor.js'), encoding='utf-8').read().rstrip('\n')
@@ -35,18 +44,21 @@ tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + cat
 full = tpl.replace('__PLAN__', plan)
 
 os.makedirs(os.path.join(T, 'dist'), exist_ok=True)
-open(os.path.join(T, 'dist', 'forja.html'), 'w', encoding='utf-8').write(full)
+artefacto = full
+for f in FUENTES:   # el artefacto es un solo archivo: la tipografía va dentro
+    with open(os.path.join(T, 'fuentes', f), 'rb') as fh: artefacto = artefacto.replace('__FUENTES__' + f, 'data:font/woff2;base64,' + base64.b64encode(fh.read()).decode())
+open(os.path.join(T, 'dist', 'forja.html'), 'w', encoding='utf-8').write(artefacto)
 
 # ---- Vercel: documento completo + metadatos PWA ----
 HEAD = ('<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n')
-PWA = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#0B0B0C">\n'
+PWA = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#0E1110">\n'
        '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n'
        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="RIR">\n'
        '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n')
 anchor = '<meta name="claude:viewport-fit-sides"'
 assert anchor in full, anchor
-open(os.path.join(ROOT, 'vercel-site', 'index.html'), 'w', encoding='utf-8').write(HEAD + full.replace(anchor, PWA + anchor, 1))
+open(os.path.join(ROOT, 'vercel-site', 'index.html'), 'w', encoding='utf-8').write(HEAD + full.replace(anchor, PWA + anchor, 1).replace('__FUENTES__', 'fonts/'))
 
 # ---- PHP: el cuerpo de app.php sale de la misma plantilla ----
 m0 = full.index('<main>') + len('<main>'); m1 = full.index('</main>')

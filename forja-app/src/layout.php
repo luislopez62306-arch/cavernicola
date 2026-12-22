@@ -13,16 +13,16 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <meta property="og:title" content="<?= $name ?>"><meta property="og:description" content="Seis semanas. Cada serie cuenta.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23191C1F%27/%3E%3Crect x=%274%27 y=%275%27 width=%275%27 height=%2722%27 rx=%271%27 fill=%27%23E5483D%27/%3E%3Crect x=%2710.5%27 y=%278%27 width=%275%27 height=%2716%27 rx=%271%27 fill=%27%234A86E8%27/%3E%3Crect x=%2717%27 y=%2711%27 width=%275%27 height=%2710%27 rx=%271%27 fill=%27%23F0BE2E%27/%3E%3Crect x=%2723.5%27 y=%2713%27 width=%275%27 height=%276%27 rx=%271%27 fill=%27%2333A86A%27/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#141618">
+<meta name="theme-color" content="#0E1110">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RIR">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <script nonce="<?= csp_nonce() ?>">try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css?v=21">
+<link rel="stylesheet" href="assets/diseno.css?v=21">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -55,7 +55,7 @@ function page_end(): void {
 <?php if (!empty($_SESSION['uid'])): ?>
 <script nonce="<?= csp_nonce() ?>">document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('a[href^="salir.php"]'))return;var u='<?= (int)$_SESSION['uid'] ?>',p=false;try{p=!!(localStorage.getItem('rir-pend-'+u)||localStorage.getItem('rir-descartado-'+u)||localStorage.getItem('rir-conflictos-'+u));}catch(x){}if(p&&!confirm('Tienes cambios sin sincronizar o sin resolver en este dispositivo y se borrarán si sales. Para enviarlos, cancela y abre Mi plan. ¿Salir de todos modos?'))e.preventDefault();});</script>
 <?php endif; ?>
-<script nonce="<?= csp_nonce() ?>">(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#ECEDE9':'#141618';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();
+<script nonce="<?= csp_nonce() ?>">(function(){var b=document.getElementById('themeBtn');if(!b)return;window.RIR_THEME=true;function d(){var l=document.documentElement.dataset.theme==='light';b.textContent=l?'Oscuro':'Claro';b.setAttribute('aria-label',l?'Cambiar a tema oscuro':'Cambiar a tema claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#F0F2EE':'#0E1110';}b.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('rir-theme',n)}catch(e){}d();});d();})();
 (function(){var n=document.querySelector('.nav'),b=n&&n.querySelector('.nav-toggle'),m=n&&n.querySelector('#navMenu');if(!b||!m||n.dataset.menu)return;n.dataset.menu='1';function set(o){b.setAttribute('aria-expanded',String(o));n.classList.toggle('open',o);}b.addEventListener('click',function(){set(b.getAttribute('aria-expanded')!=='true');});m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus();}});document.addEventListener('click',function(e){if(n.classList.contains('open')&&!n.contains(e.target))set(false);});})();</script>
 </body>
 </html>

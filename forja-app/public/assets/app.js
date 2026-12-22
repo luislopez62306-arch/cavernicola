@@ -1568,12 +1568,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const mk = (t, a) => { const n = document.createElementNS(ns,t); for (const k in a) n.setAttribute(k,a[k]); return n; };
     const nice = (() => { const raw = max/4, p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; })();
     const top = nice*4, y = v => pt + (H-pt-pb) * (1 - v/top);
-    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#A6A6AE','font-family':'Geist, sans-serif'}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
+    for (let g = 0; g <= 4; g++) { const v = nice*g; svg.append(mk('line',{x1:pl,x2:W-8,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1})); const t = mk('text',{x:pl-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#A6A6AE','font-family':'Archivo RIR, sans-serif'}); t.textContent = max<=1 && g>0 ? '' : fmt(v); svg.append(t); }
     vals.forEach((v,i) => {
       const x = pl + 8 + i*bw, bh = Math.max(0, (H-pt-pb) - (y(v)-pt)), col = isDeload(i+1) ? 'var(--p1)' : (i+1===S.week ? 'var(--fg)' : 'var(--line-2)');
       svg.append(mk('rect',{x, y:y(v), width:bw-16, height:Math.max(bh, v>0?2:0), rx:5, fill:col}));
-      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:'var(--fg)','font-family':'Geist, sans-serif'}); lab.textContent = 'S'+(i+1); svg.append(lab);
-      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:'var(--fg)','font-family':'Geist, sans-serif'}); vt.textContent = fmt(v); svg.append(vt); }
+      const lab = mk('text',{x:x+(bw-16)/2,y:H-12,'text-anchor':'middle','font-size':12,fill:'var(--fg)','font-family':'Archivo RIR, sans-serif'}); lab.textContent = 'S'+(i+1); svg.append(lab);
+      if (v>0){ const vt = mk('text',{x:x+(bw-16)/2,y:y(v)-6,'text-anchor':'middle','font-size':11,fill:'var(--fg)','font-family':'Archivo RIR, sans-serif'}); vt.textContent = fmt(v); svg.append(vt); }
     });
     $('#chart').replaceChildren(svg);
     if (max <= 1) { const p = el('p','mut','Aún no hay series marcadas. Marca tu primera serie en el plan y aquí aparecerá tu volumen.'); p.style.cssText='font-size:13px;margin-top:10px'; $('#chart').append(p); }
@@ -2046,7 +2046,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor
     const mk = (tag, a) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); return n; };
     svg.append(mk('polyline',{points:pts.map((x,i) => X(i)+','+Y(x.kg)).join(' '), fill:'none', stroke:'var(--fg)', 'stroke-width':2.5, 'stroke-linejoin':'round'}));
     pts.forEach((x,i) => svg.append(mk('circle',{cx:X(i), cy:Y(x.kg), r:4, fill:'var(--fg)'})));
-    [[0,pts[0]],[pts.length-1,pts[pts.length-1]]].forEach(([i,x]) => { const tx = mk('text',{x:X(i), y:Y(x.kg)-10, 'text-anchor': i===0 ? 'start' : 'end', 'font-size':12, fill:'var(--fg)', 'font-family':'Geist, sans-serif'}); tx.textContent = x.kg+' kg'; svg.append(tx); });
+    [[0,pts[0]],[pts.length-1,pts[pts.length-1]]].forEach(([i,x]) => { const tx = mk('text',{x:X(i), y:Y(x.kg)-10, 'text-anchor': i===0 ? 'start' : 'end', 'font-size':12, fill:'var(--fg)', 'font-family':'Archivo RIR, sans-serif'}); tx.textContent = x.kg+' kg'; svg.append(tx); });
     return svg;
   }
   const MED_MAX = 3660, MED_PAG = 10; let medPag = 0;   // 0 = las más recientes

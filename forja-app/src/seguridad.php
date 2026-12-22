@@ -19,7 +19,7 @@ function cabeceras_seguridad(): void {
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
     if (es_https()) header('Strict-Transport-Security: max-age=31536000');
     header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . csp_nonce() . "'; "
-        . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+        . "style-src 'self' 'unsafe-inline'; font-src 'self'; "
         . "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
         . "form-action 'self' https://checkout.stripe.com https://billing.stripe.com");
 }
