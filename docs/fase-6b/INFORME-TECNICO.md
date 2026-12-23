@@ -50,3 +50,13 @@ Stripe se probaron con servidores falsos locales y datos ficticios.
 | 4 E5 | «Al menos 3» claves por ficha en vez de un número fijo | Las fichas llevan más |
 
 ## Resultados
+| Qué | Resultado | Evidencia |
+|---|---|---|
+| Todas las pruebas, SQLite, clon limpio del código final | Pasan | `evidencias/suite-sqlite.txt` |
+| Todas las pruebas, MariaDB 10.11 | Pasan (después solo cambiaron textos, CSS y documentación) | `evidencias/suite-mariadb.txt` |
+| Reglas de acceso con Apache | 54 de 54 | `evidencias/apache.txt` |
+| 135 capturas a 320, 375, 390, 430 y 1280 px, claro y oscuro | Ninguna pantalla se desplaza en horizontal | `evidencias/anchos.txt`, `capturas/` (en el ZIP) |
+| Código de la 4-5 con una cuenta usada en la 6B | Abre y no pierde datos | `evidencias/reversion.txt` |
+| Copias de seguridad entre las dos versiones | Se restauran en los dos sentidos | `evidencias/copias-entre-versiones.txt` |
+
+**Sin verificar:** IA real, Stripe, correo, Hostinger, móviles físicos, iPhone. Ver `PENDIENTES.md`.
