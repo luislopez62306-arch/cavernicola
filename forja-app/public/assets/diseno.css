@@ -405,3 +405,4 @@ fieldset.varios>legend{font-size:var(--t-s);font-weight:600;padding:0;margin-bot
 .estado[hidden]{display:none}
 .gday .tnote{margin-bottom:var(--e3)}
 #progDetalle{scroll-margin-top:88px}
+fieldset.varios>.mas-chk{display:inline-flex;width:calc(50% - 6px)}

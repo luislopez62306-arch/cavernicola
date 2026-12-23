@@ -1416,6 +1416,7 @@ fieldset.varios>legend{font-size:var(--t-s);font-weight:600;padding:0;margin-bot
 .estado[hidden]{display:none}
 .gday .tnote{margin-bottom:var(--e3)}
 #progDetalle{scroll-margin-top:88px}
+fieldset.varios>.mas-chk{display:inline-flex;width:calc(50% - 6px)}
 </style>
 
 <a class="skip" href="#plan">Saltar al plan</a>
@@ -2943,8 +2944,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   // ---------- registro: e1RM, récords y series por músculo ----------
   const kgNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(',','.')); return isFinite(n) ? n : 0; };
   const fmtKg = n => String(Math.round(n*10)/10).replace('.',',');
-  /** Duración: la escrita en el plan clásico; en lo demás, la estimada con lo que toca hoy. */
-  const durDe = (w, d) => clasico() ? d.dur : '≈ ' + GEN.minutosDe(exFor(w, d).map(x => ({ id: x.id, series: x.n, seg: parseRest(x.rest) }))) + ' min';
+  /** Duración estimada con las series que tocan esa semana. */
+  const durDe = (w, d) => '≈ ' + GEN.minutosDe(exFor(w, d).map(x => ({ id: x.id, series: x.n, seg: parseRest(x.rest) }))) + ' min';
   /** Días de la semana en el orden en que tocan. Si se reorganizó, los que se dejaron pasar no cuentan como pendientes. */
   function diasEnOrden(w){ const o = S.over['orden|'+w]; if (!o) return PLAN; const de = n => PLAN.find(d => d.n === n);
     return (o.o || []).map(de).concat(PLAN.filter(d => !(o.o || []).includes(d.n) && !(o.f || []).includes(d.n))).filter(Boolean); }
@@ -3818,7 +3819,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     if ((x.indirectos || []).length) card.append(el('p', null, 'También trabaja: ' + x.indirectos.map(k => MUS_LABEL[k]).join(', ').toLowerCase() + '.'));
     const dias = PLAN.filter(d => exFor(S.week, d).some(y => y.id === x.id)).map(d => 'día ' + d.n);
     card.append(el('p', 'tnote', dias.length ? 'Está en tu plan: ' + dias.join(', ') + '.' : 'No está en tu plan de esta semana.'));
-    const claves = el('ul', 'claves'); [x.instrucciones].concat(cuesFor(x.nombre)).filter(Boolean).forEach(c => claves.append(el('li', null, c)));
+    const claves = el('ul', 'claves'); [...new Set([x.instrucciones].concat(cuesFor(x.nombre)))].filter(c => c && !c.startsWith('Evita: ')).forEach(c => claves.append(el('li', null, c)));
     const extra = [], otros = GEN.alternativas(x.id, Object.assign(perfilAct(), { les: 'ninguna' }), [], 4);
     if (x.errores) extra.push(el('h4', null, 'Errores frecuentes'), el('p', null, x.errores));
     if (x.riesgo) extra.push(el('p', 'tnote', 'Aquí conviene dejar siempre 2 o más repeticiones en reserva: fallar puede ser peligroso.'));
@@ -4506,7 +4507,9 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     PLAN.forEach(d => exFor(S.week, d).forEach(x => {
       if (x.i >= d.ex.length || (S.over[claveSes(S.week, d)] || {}).sub?.[x.i]) return; const o = S.over[d.n + '|' + x.i] || {}, v = S.over['dec|cambio-' + x.id];
       plan.push({ d: d.n, i: x.i, id: x.id, series: +(o.n || d.ex[x.i][2]), reps: String(o.reps || d.ex[x.i][3]) }); estados[x.id] = MOTOR.estancamiento(porEj(x.id));
-      if (conDolor(x.id) || (v && (Date.parse(hoy) - Date.parse(v.f)) / 864e5 < DIAS_VETO)) vetados.push(x.id);
+      // Si el motor pide bajar el peso, primero eso: dos cambios a la vez no dejan saber cuál funcionó
+      const ahora = porEj(x.id).length ? calculoSugerencia(d, S.week, x).R.accion : '';
+      if (conDolor(x.id) || ahora === 'bajar' || ahora === 'parar' || (v && (Date.parse(hoy) - Date.parse(v.f)) / 864e5 < DIAS_VETO)) vetados.push(x.id);
     }));
     const rec = MOTOR.recuperacion({ hoy, historial: histTodo(), checkins: RECUP ? respuestasRec() : {} }), p = perfilAct();
     return GEN.proponerCambios({ nivel: nivelAct(), equipo: p.equipo, excluidos: p.excluidos, recuperacion: rec.nivel, plan, estados, vetados });
@@ -4806,30 +4809,36 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     for (let k = 0; k <= 4; k++) { const p = el('i'); p.dataset.r = k; if (k >= lo && k <= hi) p.className = 'on'; pips.append(p); }
     s.append(el('span',null,'RIR '+r), pips); return s;
   }
+  // [nombre, claves, patrones a los que se pueden aplicar]: un remo para hombro posterior no lleva las claves de un remo de espalda
   const CUES = [
-    [/biserie: extensión/i, ['Extensión con pausa de 1 s arriba y pasa al femoral sin descansar.','En el curl sentado inclina el torso hacia delante para estirar más el femoral.','Descansa solo al terminar los dos ejercicios.']],
-    [/crunch|elevación de (piernas|rodillas)|abdomen/i, ['Enrolla la columna: acerca las costillas a la pelvis.','Exhala fuerte al contraer y baja en 2–3 s.','Sin impulso: si balanceas, el trabajo lo hacen los flexores de cadera.']],
-    [/perfecta|péndulo|hack/i, ['Espalda pegada al respaldo durante todo el recorrido.','Baja hasta el fondo dejando que la rodilla pase la punta del pie.','Sube sin bloquear la rodilla para mantener la tensión.']],
-    [/curl femoral/i, ['Pega la cadera al banco; si se levanta, el peso es excesivo.','Baja en 3 s hasta estirar del todo la rodilla.','Apunta los pies ligeramente hacia ti para cargar más el femoral.']],
-    [/extensión de cuádriceps/i, ['Ajusta el respaldo para que la rodilla quede alineada con el eje de la máquina.','Pausa 1 s arriba apretando el cuádriceps.','Inclina el torso hacia atrás para estirar más el recto femoral.']],
-    [/press militar/i, ['Antebrazos verticales vistos de frente.','Baja hasta la altura de las orejas, sin rebotar.','Aprieta glúteos y abdomen para no arquear la zona lumbar.']],
-    [/prensa/i, ['Baja hasta que la cadera empiece a despegarse del respaldo, no más.','Rodillas en la línea de los pies durante todo el recorrido.','No bloquees las rodillas arriba: mantén la tensión.']],
-    [/sentadilla búlgara/i, ['Torso un poco inclinado para glúteo, recto para cuádriceps.','La rodilla de delante avanza por encima del pie.','Empieza por la pierna más débil y haz las mismas reps con la otra.']],
-    [/sentadilla/i, ['Respira y bloquea el abdomen antes de bajar.','Baja hasta romper el paralelo si tu movilidad lo permite.','Empuja el suelo con todo el pie, sin que se levanten los talones.']],
-    [/peso muerto rumano/i, ['Cadera atrás como si cerraras una puerta con el glúteo.','La barra baja pegada a las piernas; para cuando la espalda deje de estar neutra.','Rodillas ligeramente flexionadas y fijas todo el recorrido.']],
-    [/hip thrust/i, ['Barbilla al pecho y costillas abajo.','Sube hasta que el torso quede paralelo al suelo y aprieta 1 s.','Tibias verticales en la posición de arriba.']],
-    [/fondos/i, ['Torso inclinado hacia delante para cargar el pecho.','Baja hasta notar el estiramiento en el pecho, sin dolor de hombro.','Hombros lejos de las orejas en todo momento.']],
-    [/press|convergente/i, ['Retrae y deprime las escápulas antes de sacar el peso.','Codos a 45–60° del torso, no abiertos a 90°.','Baja controlado y pausa 1 s con el pecho estirado.']],
-    [/elevaci/i, ['Sube con el codo, no con la mano.','Detente a la altura del hombro; más arriba trabaja el trapecio.','Inclínate un poco hacia delante y no balancees el cuerpo.']],
-    [/remo/i, ['Lleva el codo hacia la cadera, no hacia arriba.','Pausa 1 s con la escápula atrás.','Deja que la escápula se adelante al bajar para estirar la espalda.']],
-    [/jalón|dominada|pullover/i, ['Inicia bajando los hombros antes de tirar con los brazos.','Lleva los codos hacia los bolsillos.','Estira por completo arriba en cada repetición.']],
-    [/face pull|pájaros/i, ['Peso ligero y recorrido completo: es un músculo pequeño.','Codos altos y separa las manos al final.','Pausa 1 s atrás apretando la parte posterior del hombro.']],
-    [/aperturas|cruces|peck deck/i, ['Codos ligeramente flexionados y fijos.','Busca el estiramiento abajo sin perder la tensión.','Junta las manos como si abrazaras un árbol.']],
-    [/francés|extensión .*tríceps|extensión sobre la cabeza|pushdown/i, ['Codos fijos: solo se mueve el antebrazo.','Extiende del todo y aprieta 1 s.','En las extensiones sobre la cabeza baja hasta estirar bien el tríceps.']],
-    [/curl/i, ['Codos pegados al costado, sin balanceo.','Baja hasta estirar el brazo por completo.','Gira el meñique hacia arriba al final para apretar el bíceps.']],
-    [/pantorrilla/i, ['Pausa 2 s abajo con el talón estirado.','Sube hasta la punta de los dedos y aprieta.','Sin rebotes: el tendón hace el trabajo si rebotas.']]
+    [/biserie: extensión/i, ['Extensión con pausa de 1 s arriba y pasa al femoral sin descansar.','En el curl sentado inclina el torso hacia delante para estirar más el femoral.','Descansa solo al terminar los dos ejercicios.'], '*'],
+    [/crunch|elevación de (piernas|rodillas)|abdomen/i, ['Enrolla la columna: acerca las costillas a la pelvis.','Exhala fuerte al contraer y baja en 2–3 s.','Sin impulso: si balanceas, el trabajo lo hacen los flexores de cadera.'], 'flexion-tronco'],
+    [/perfecta|péndulo|hack/i, ['Espalda pegada al respaldo durante todo el recorrido.','Baja hasta el fondo dejando que la rodilla pase la punta del pie.','Sube sin bloquear la rodilla para mantener la tensión.'], 'sentadilla'],
+    [/curl femoral/i, ['Pega la cadera al banco; si se levanta, el peso es excesivo.','Baja en 3 s hasta estirar del todo la rodilla.','Apunta los pies ligeramente hacia ti para cargar más el femoral.'], 'curl-rodilla'],
+    [/extensión de cuádriceps/i, ['Ajusta el respaldo para que la rodilla quede alineada con el eje de la máquina.','Pausa 1 s arriba apretando el cuádriceps.','Inclina el torso hacia atrás para estirar más el recto femoral.'], 'extension-rodilla'],
+    [/press militar/i, ['Antebrazos verticales vistos de frente.','Baja hasta la altura de las orejas, sin rebotar.','Aprieta glúteos y abdomen para no arquear la zona lumbar.'], 'empuje-vertical'],
+    [/prensa/i, ['Baja hasta que la cadera empiece a despegarse del respaldo, no más.','Rodillas en la línea de los pies durante todo el recorrido.','No bloquees las rodillas arriba: mantén la tensión.'], 'prensa'],
+    [/sentadilla búlgara/i, ['Torso un poco inclinado para glúteo, recto para cuádriceps.','La rodilla de delante avanza por encima del pie.','Empieza por la pierna más débil y haz las mismas reps con la otra.'], 'sentadilla zancada'],
+    [/sentadilla/i, ['Respira y bloquea el abdomen antes de bajar.','Baja hasta romper el paralelo si tu movilidad lo permite.','Empuja el suelo con todo el pie, sin que se levanten los talones.'], 'sentadilla'],
+    [/peso muerto rumano/i, ['Cadera atrás como si cerraras una puerta con el glúteo.','La barra baja pegada a las piernas; para cuando la espalda deje de estar neutra.','Rodillas ligeramente flexionadas y fijas todo el recorrido.'], 'bisagra'],
+    [/hip thrust/i, ['Barbilla al pecho y costillas abajo.','Sube hasta que el torso quede paralelo al suelo y aprieta 1 s.','Tibias verticales en la posición de arriba.'], 'empuje-cadera'],
+    [/fondos/i, ['Torso inclinado hacia delante para cargar el pecho.','Baja hasta notar el estiramiento en el pecho; para si molesta el hombro.','Hombros lejos de las orejas en todo momento.'], 'empuje-declinado'],
+    [/press|convergente/i, ['Retrae y deprime las escápulas antes de sacar el peso.','Codos a 45–60° del torso, no abiertos a 90°.','Baja controlado y pausa 1 s con el pecho estirado.'], 'empuje-inclinado empuje-horizontal empuje-declinado'],
+    [/elevaci/i, ['Sube con el codo, no con la mano.','Detente a la altura del hombro; más arriba trabaja el trapecio.','Inclínate un poco hacia delante y no balancees el cuerpo.'], 'elevacion-lateral'],
+    [/remo/i, ['Lleva el codo hacia la cadera, no hacia arriba.','Pausa 1 s con la escápula atrás.','Deja que la escápula se adelante al bajar para estirar la espalda.'], 'traccion-horizontal'],
+    [/jalón|dominada|pullover/i, ['Inicia bajando los hombros antes de tirar con los brazos.','Lleva los codos hacia los bolsillos.','Estira por completo arriba en cada repetición.'], 'traccion-vertical extension-hombro'],
+    [/face pull|pájaros/i, ['Peso ligero y recorrido completo: es un músculo pequeño.','Codos altos y separa las manos al final.','Pausa 1 s atrás apretando la parte posterior del hombro.'], 'elevacion-posterior'],
+    [/aperturas|cruces|peck deck/i, ['Codos ligeramente flexionados y fijos.','Busca el estiramiento abajo sin perder la tensión.','Junta las manos como si abrazaras un árbol.'], 'apertura'],
+    [/francés|extensión .*tríceps|extensión sobre la cabeza|pushdown/i, ['Codos fijos: solo se mueve el antebrazo.','Extiende del todo y aprieta 1 s.','En las extensiones sobre la cabeza baja hasta estirar bien el tríceps.'], 'extension-codo extension-codo-cabeza'],
+    [/curl/i, ['Codos pegados al costado, sin balanceo.','Baja hasta estirar el brazo por completo.','Gira el meñique hacia arriba al final para apretar el bíceps.'], 'curl'],
+    [/pantorrilla/i, ['Pausa 2 s abajo con el talón estirado.','Sube hasta la punta de los dedos y aprieta.','Sin rebotes: el tendón hace el trabajo si rebotas.'], 'talon-recta talon-flexionada']
   ];
-  function cuesFor(name){ for (const [re, c] of CUES) if (re.test(name)) return c; return ['Controla la bajada en 2–3 s.','Recorrido completo en cada repetición.','Si la técnica se rompe, termina la serie.']; }
+  function cuesFor(name){
+    const f = MOTOR.porId(MOTOR.ejercicio(name).id), n = f && f.patron ? f.nombre + ' ' + name : name;
+    for (const [re, c, pat] of CUES) if (re.test(n) && (!f || !f.patron || pat === '*' || pat.split(' ').includes(f.patron))) return c;
+    if (f && f.instrucciones) return [f.instrucciones, 'Evita: ' + f.errores.charAt(0).toLowerCase() + f.errores.slice(1)];
+    return ['Controla la bajada en 2–3 s.','Recorrido completo en cada repetición.','Si la técnica se rompe, termina la serie.'];
+  }
   function setCue(X, j, w, tk){
     const [lo] = rirRange(X.rir), heavy = parseRest(X.rest) >= 120, last = j === X.n - 1;
     if (isDeload(w)) return 'Semana de descarga: para con 3–4 repeticiones en reserva y concéntrate en la técnica.';

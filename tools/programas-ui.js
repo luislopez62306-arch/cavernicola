@@ -384,7 +384,9 @@
     PLAN.forEach(d => exFor(S.week, d).forEach(x => {
       if (x.i >= d.ex.length || (S.over[claveSes(S.week, d)] || {}).sub?.[x.i]) return; const o = S.over[d.n + '|' + x.i] || {}, v = S.over['dec|cambio-' + x.id];
       plan.push({ d: d.n, i: x.i, id: x.id, series: +(o.n || d.ex[x.i][2]), reps: String(o.reps || d.ex[x.i][3]) }); estados[x.id] = MOTOR.estancamiento(porEj(x.id));
-      if (conDolor(x.id) || (v && (Date.parse(hoy) - Date.parse(v.f)) / 864e5 < DIAS_VETO)) vetados.push(x.id);
+      // Si el motor pide bajar el peso, primero eso: dos cambios a la vez no dejan saber cuál funcionó
+      const ahora = porEj(x.id).length ? calculoSugerencia(d, S.week, x).R.accion : '';
+      if (conDolor(x.id) || ahora === 'bajar' || ahora === 'parar' || (v && (Date.parse(hoy) - Date.parse(v.f)) / 864e5 < DIAS_VETO)) vetados.push(x.id);
     }));
     const rec = MOTOR.recuperacion({ hoy, historial: histTodo(), checkins: RECUP ? respuestasRec() : {} }), p = perfilAct();
     return GEN.proponerCambios({ nivel: nivelAct(), equipo: p.equipo, excluidos: p.excluidos, recuperacion: rec.nivel, plan, estados, vetados });

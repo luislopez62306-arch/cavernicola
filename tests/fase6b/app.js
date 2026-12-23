@@ -61,10 +61,18 @@ test('W7 semana con menos días: propone qué sesiones hacer y se puede volver a
   await c().getByRole('button', { name: 'Reorganizar esta semana' }).click(); await espera(1500); assert(/Semana reorganizada/.test(await c().textContent()) && over(u)['orden|1'], JSON.stringify(over(u))); await c().getByRole('button', { name: 'Volver al orden normal' }).click(); await espera(1500); assert(!over(u)['orden|1'], 'no se deshizo'); await fin(x);
 });
 test('W8 un ejercicio estancado genera una propuesta con motivo; nada cambia hasta aplicarla y rechazarla la calla', async () => {
-  const sembrar = u => { for (let i = 1; i <= 7; i++) guardar(u, hace(i * 5), { s: [[60, 8, 1], [60, 8, 1], [60, 7, 1]] }); }; const u = L.nuevoUsuario(); sembrar(u);
+  const sembrar = u => { for (let i = 1; i <= 7; i++) guardar(u, hace(i * 5), { obj: '8–10', w: 1, s: [[60, 9, 2], [60, 9, 2], [60, 8, 2]] }); }; const u = L.nuevoUsuario(); sembrar(u);
   const x = await movil(u, 'recomendaciones'), p = x.p, c = p.locator('.cambios'); const t = await c.textContent(); assert(/Press inclinado/.test(t) && await c.getByRole('button', { name: 'Aplicar a mi plan' }).count() === 1, t); assert(!Object.keys(over(u)).some(k => k === '1|0'), 'cambió solo');
   await c.getByRole('button', { name: 'Aplicar a mi plan' }).click(); await espera(1500); assert(over(u)['1|0'] && over(u)['dec|cambio-' + E1].a === 'si', JSON.stringify(over(u))); assert(hist(u).length === 7, 'tocó el historial'); await fin(x);
   const v = L.nuevoUsuario(); sembrar(v); const y = await movil(v, 'recomendaciones'); await y.p.locator('.cambios').getByRole('button', { name: 'Mantenerlo' }).click(); await espera(1500); assert(!over(v)['1|0'] && !(await y.p.locator('.cambios').getByRole('button', { name: 'Aplicar a mi plan' }).count()), 'insiste'); await fin(y);
+});
+test('W8b si toca bajar el peso no se propone además cambiar el programa', async () => {
+  const u = L.nuevoUsuario(); for (let i = 1; i <= 7; i++) guardar(u, hace(i * 5), { s: [[60, 5, 0], [60, 5, 0], [60, 4, 0]] }); const x = await movil(u, 'recomendaciones');
+  const t = await x.p.locator('#recBody').textContent(); assert(/baj/i.test(t) && !(await x.p.getByRole('button', { name: 'Aplicar a mi plan' }).count()), t); await fin(x);
+});
+test('W8c las claves de la ficha son las de ese movimiento', async () => {
+  const x = await movil(undefined, 'biblioteca'), ver = async n => { await x.p.locator('#biblioteca').getByLabel('Buscar').fill(n); await x.p.locator('#biblioteca').getByRole('button', { name: n }).first().click(); return x.p.locator('#bibFicha .claves').textContent(); };
+  assert(!/hacia la cadera, no hacia arriba/.test(await ver('Remo abierto con mancuernas para hombro posterior')), 'claves de remo de espalda'); assert(/hacia la cadera/.test(await ver('Remo con barra')), 'perdió las suyas'); assert(!/respaldo/.test(await ver('Pantorrilla en prensa')), 'claves de la prensa'); await fin(x);
 });
 test('W9 sin autorización ni se pregunta la recuperación ni se usa la molestia, y nada de eso queda en el dispositivo', async () => {
   const x = await movil(undefined, 'generador'), p = x.p; assert(await p.locator('#gRecup').count() === 0, 'pregunta sin permiso'); await p.selectOption('#gLes', 'hombro'); await p.locator('#genForm').evaluate(f => f.requestSubmit()); assert(await p.locator('#genOut .gday').count() === 0, 'usó la molestia'); await espera(1200);

@@ -245,7 +245,7 @@
     if ((x.indirectos || []).length) card.append(el('p', null, 'También trabaja: ' + x.indirectos.map(k => MUS_LABEL[k]).join(', ').toLowerCase() + '.'));
     const dias = PLAN.filter(d => exFor(S.week, d).some(y => y.id === x.id)).map(d => 'día ' + d.n);
     card.append(el('p', 'tnote', dias.length ? 'Está en tu plan: ' + dias.join(', ') + '.' : 'No está en tu plan de esta semana.'));
-    const claves = el('ul', 'claves'); [x.instrucciones].concat(cuesFor(x.nombre)).filter(Boolean).forEach(c => claves.append(el('li', null, c)));
+    const claves = el('ul', 'claves'); [...new Set([x.instrucciones].concat(cuesFor(x.nombre)))].filter(c => c && !c.startsWith('Evita: ')).forEach(c => claves.append(el('li', null, c)));
     const extra = [], otros = GEN.alternativas(x.id, Object.assign(perfilAct(), { les: 'ninguna' }), [], 4);
     if (x.errores) extra.push(el('h4', null, 'Errores frecuentes'), el('p', null, x.errores));
     if (x.riesgo) extra.push(el('p', 'tnote', 'Aquí conviene dejar siempre 2 o más repeticiones en reserva: fallar puede ser peligroso.'));
