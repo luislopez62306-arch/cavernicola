@@ -13,7 +13,15 @@ const FOTO_TIPOS = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'i
 function fotos_permitido(int $uid): bool { return consentimiento($uid, 'fotos', CONSENTIMIENTOS['fotos'][0]); }
 function fotos_max(): int { return max(1, (int)cfg('fotos_max', 120)); }
 function fotos_bytes_max(): int { return max(1, (int)cfg('fotos_mb', 60)) * 1048576; }
-function foto_subida_max(): int { return max(1, (int)cfg('foto_mb', 12)) * 1048576; }
+/** «12M» → bytes (ini_parse_quantity es de PHP 8.2 y la app admite 8.1). */
+function ini_bytes(string $v): int { return (int)$v * (['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr(trim($v), -1))] ?? 1); }
+/** Lo que de verdad se puede subir: el ajuste de config.php o el límite de PHP del servidor, el menor. */
+function foto_subida_max(): int {
+    $l = [max(1, (int)cfg('foto_mb', 12)) * 1048576];
+    foreach (['upload_max_filesize', 'post_max_size'] as $k) if (($n = ini_bytes((string)ini_get($k))) > 0) $l[] = $n;
+    return min($l);
+}
+function foto_pesa_texto(): string { return 'La foto no llegó o pesa más de ' . str_replace('.', ',', (string)round(foto_subida_max() / 1048576, 1)) . ' MB, el máximo de este servidor. Prueba con una más pequeña.'; }
 function fotos_dir(): string { return rtrim((string)(cfg('fotos_dir', '') ?: copia_fuera_de_la_web('fotos-rir')), '/'); }
 /** Motivo por el que no se pueden guardar fotografías en este servidor, o ''. */
 function fotos_problema(): string {

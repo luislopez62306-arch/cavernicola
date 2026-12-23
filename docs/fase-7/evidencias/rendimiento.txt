@@ -1,0 +1,17 @@
+Contenedor de desarrollo, SQLite, servidor de PHP integrado. No representa a Hostinger ni a un móvil real.
+filas: 7665 registros de módulos, 4698 de entrenamiento, 365 mediciones
+app.php: mediana 7 ms, peor 14 ms, 35 KB sin comprimir
+api/progreso.php: mediana 13 ms, peor 15 ms, 216 KB sin comprimir
+api/modulos.php?m=nutri (una página): mediana 7 ms, peor 8 ms, 67 KB sin comprimir
+api/modulos.php?m=desc: mediana 5 ms, peor 6 ms, 18 KB sin comprimir
+api/fotos.php (lista): mediana 4 ms, peor 5 ms, 0 KB sin comprimir
+coach: análisis semanal sin IA: mediana 31 ms, peor 35 ms
+subir una foto de 12 MP (1844 KB, sin reducir en el teléfono): mediana 310 ms, peor 368 ms
+abrir la app en Chromium con la CPU 4 veces más lenta: 1370 ms hasta ver «Hoy»
+cambiar a nutricion: 22 ms
+cambiar a descanso: 22 ms
+cambiar a evolucion: 204 ms
+cambiar a progreso: 123 ms
+ok   medidas
+
+1/1 pruebas pasan

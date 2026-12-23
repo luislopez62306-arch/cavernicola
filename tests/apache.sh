@@ -51,7 +51,7 @@ for r in .git/config .gitignore .claude/skills/entrenador-hipertrofia/SKILL.md t
   forja-app/migracion-fase1b.sql forja-app/bin/clave.php forja-app/bin/reconciliar.php forja-app/bin/vigilar.php forja-app/bin/alertas.php forja-app/bin/probar-servicios.php forja-app/bin/pro.php \
   forja-app/migracion-fase4.sql forja-app/bin/admin.php forja-app/bin/mediciones.php forja-app/src/admin.php forja-app/src/planes.php \
   forja-app/var/claves/app_secret claves-rir/backup.key backups-rir/forja-2026-01-01.json.gz.enc suelta.key \
-  fotos-rir/1/a.jpg forja-app/migracion-fase7.sql forja-app/src/fotos.php forja-app/src/registros.php forja-app/src/coach_modulos.php forja-app/data/alimentos.json; do chk "403" "$r"; done
+  fotos-rir/1/a.jpg forja-app/migracion-fase7.sql forja-app/bin/requisitos.php forja-app/src/fotos.php forja-app/src/registros.php forja-app/src/coach_modulos.php forja-app/data/alimentos.json; do chk "403" "$r"; done
 chk "401" forja-app/api/fotos.php
 chk "401" forja-app/api/modulos.php
 chk "200" forja-app/salud.php

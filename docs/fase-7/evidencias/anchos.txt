@@ -1,0 +1,4 @@
+200 pantallas medidas en 320, 375, 390, 430, 1280 px; 0 con desbordamiento 
+ok   capturas
+
+1/1 pruebas pasan

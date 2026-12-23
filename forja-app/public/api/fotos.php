@@ -35,8 +35,8 @@ if (str_starts_with((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json'
 if (!fotos_permitido($uid)) json_out(['error' => 'Falta tu autorización para guardar fotografías.', 'sin_permiso' => true], 403);
 if (limite_sumar('fotos', (string)$uid, 3600) > 60) json_out(['error' => 'Demasiadas fotos seguidas. Espera un rato.'], 429);
 $f = $_FILES['foto'] ?? null;
-if (!is_array($f) || !is_string($f['tmp_name'] ?? null) || in_array($f['error'] ?? 1, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) json_out(['error' => 'La foto no llegó o pesa demasiado.'], 413);
+if (!is_array($f) || !is_string($f['tmp_name'] ?? null) || in_array($f['error'] ?? 1, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) json_out(['error' => foto_pesa_texto()], 413);
 if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) json_out(['error' => 'La foto no llegó completa. Inténtalo de nuevo.'], 422);
-if (filesize($f['tmp_name']) > foto_subida_max()) json_out(['error' => 'La foto pesa demasiado.'], 413);
+if (filesize($f['tmp_name']) > foto_subida_max()) json_out(['error' => foto_pesa_texto()], 413);
 [$codigo, $r] = foto_guardar($uid, $f['tmp_name'], post_str('fecha'), post_str('vista'));
 json_out($r, $codigo);
