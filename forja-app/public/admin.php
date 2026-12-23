@@ -160,7 +160,7 @@ page_start('Administración', $u);
   <p class="mut small">Total del mes que cuenta contra los límites: <?= (int)$g['n'] ?> consultas, <?= e(ia_dinero($g['coste'])) ?>. El coste sale de tus tarifas de config.php; compáralo con la factura del proveedor.</p>
 
 <?php elseif ($s === 'sistema'):
-    $nombres = ['base_de_datos' => 'Base de datos', 'esquema' => 'Tablas al día', 'registro' => 'Registro de errores', 'copia' => 'Copia reciente', 'clave_copias' => 'Clave de las copias', 'reconciliacion' => 'Reconciliación con Stripe', 'duplicadas' => 'Cobros repetidos', 'direccion' => 'Dirección pública', 'aviso_por_correo' => 'Avisos por correo'];
+    $nombres = ['base_de_datos' => 'Base de datos', 'esquema' => 'Tablas al día', 'registro' => 'Registro de errores', 'copia' => 'Copia reciente', 'clave_copias' => 'Clave de las copias', 'reconciliacion' => 'Reconciliación con Stripe', 'duplicadas' => 'Cobros repetidos', 'fotografias' => 'Fotografías privadas', 'direccion' => 'Dirección pública', 'aviso_por_correo' => 'Avisos por correo'];
     tabla('Estado de los servicios', ['Comprobación', 'Estado', 'Detalle'], array_map(fn($k, $v) => [e($nombres[$k] ?? $k), $v['ok'] ? 'Bien' : ($v['critico'] ? 'Fallo' : 'Revisar'), e($v['detalle'])], array_keys($c = salud_comprobar()), $c));
     $copia = sistema_leer('ultima_copia'); ?>
   <h3>Copias de seguridad</h3>

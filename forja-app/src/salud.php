@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/fotos.php';
 // Comprobaciones del sistema. "critico" = la app no puede funcionar; el resto son avisos para quien administra.
 // Devuelve [nombre => ['ok'=>bool, 'critico'=>bool, 'detalle'=>string, 'alerta'=>código]].
 
@@ -36,6 +37,7 @@ function salud_comprobar(bool $soloCriticas = false): array {
         $n = (int)db()->query("SELECT COUNT(*) FROM stripe_duplicadas WHERE estado IN ('pendiente', 'revisar')")->fetchColumn();
         return [$n === 0, $n . ' cobros repetidos por revisar'];
     });
+    $anotar('fotografias', false, function () { $p = fotos_problema(); return [$p === '', $p === '' ? 'carpeta privada lista' : $p . ': nadie puede subir fotos']; });
     $anotar('direccion', false, fn() => [(bool)preg_match('#^https://|^http://(127\.0\.0\.1|localhost)#', (string)cfg('app_url', '')), 'app_url con https']);
     $anotar('aviso_por_correo', false, fn() => [(string)cfg('alerta_correo', '') !== '', 'alerta_correo en config.php']);
     return $r;

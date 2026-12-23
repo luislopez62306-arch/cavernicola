@@ -4,7 +4,7 @@ Options -Indexes
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule (^|/)\.(?!well-known/) - [F,L]
-RewriteRule ^(tools|tests|docs|node_modules|capacitor|vercel-site|claves-rir|backups-rir)(/|$) - [F,L]
+RewriteRule ^(tools|tests|docs|node_modules|capacitor|vercel-site|claves-rir|backups-rir|fotos-rir)(/|$) - [F,L]
 RewriteRule \.key$ - [F,L]
 RewriteRule (^|/)(package(-lock)?\.json|[^/]+\.(md|py|sh))$ - [F,L]
 </IfModule>

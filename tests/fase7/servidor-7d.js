@@ -49,3 +49,8 @@ test('NF8 la exportación entrega las fotos en un ZIP válido y su ficha en el J
 test('NF9 si la carpeta queda dentro de la web o falta GD, no se guarda nada', async () => {
   const { u, c } = await logueado(); permitir(u, 'fotos'); await conConfig({ fotos_dir: APP + '/public/fotos' }, async () => { const r = await sube(c, gd(300, 300)); assert(r.status === 503, r.text); assert((await lista(c)).disponible === false); }); assert(!fs.existsSync(`${APP}/public/fotos/${u.id}`));
 });
+test('NF10 el panel de administración no enseña fotos, comidas ni descanso, y sin ser administrador no se entra', async () => {
+  const a = await logueado(), b = await logueado(); ['fotos', 'nutricion', 'descanso'].forEach(t => permitir(a.u, t)); const id = (await sube(a.c, gd(300, 300))).j.id; U.poner(a.u, 'nutri', { ['d|' + hoy + '|aaaa']: U.D('com', { n: 'Pozole secreto' }) }); U.poner(a.u, 'desc', { [hoy]: { h: 6.7, fat: 5 } });
+  assert((await b.c.req('admin.php')).status >= 400 || !/Estado de los servicios|Usuarios registrados/.test((await b.c.req('admin.php')).text)); sql('INSERT INTO admins (usuario_id, creado) VALUES (?, ?)', [b.u.id, fecha()]); const inicio = await b.c.req('admin.php'); assert(inicio.status === 200, String(inicio.status)); const sec = [...new Set([...inicio.text.matchAll(/admin\.php\?s=([a-z_]+)/g)].map(m => m[1]))]; assert(sec.length >= 4, sec.join());
+  for (const s of sec.concat('usuarios&q=' + encodeURIComponent(a.u.email))) { const t = (await b.c.req('admin.php?s=' + s)).text; assert(!t.includes(id) && !/Pozole|6[.,]7 h/.test(t), 'el panel enseña datos privados en ' + s); } assert(/Fotografías privadas/.test((await b.c.req('admin.php?s=sistema')).text));
+});
