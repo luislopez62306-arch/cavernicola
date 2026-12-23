@@ -15,9 +15,23 @@ const RECUP_TEXTO = 'Autorizo que se guarden y usen mis respuestas sobre sueño,
 const COACH_VERSION = '1';
 const COACH_TEXTO = 'Autorizo que mis mensajes al coach, las notas que guarde en su memoria, mi rutina y mi registro de entrenamiento se envíen a Anthropic, su proveedor de IA, para responderme. Si además autoricé los datos de salud o de recuperación, también las molestias y el cansancio que mencione o marque. No se envían mi nombre, mi correo ni mis medidas corporales. Puedo retirar esta autorización y borrar la conversación cuando quiera.';
 
+// Módulos opcionales (fase 7). Cada uno se autoriza por separado, y compartirlo con el proveedor de IA es otra decisión distinta.
+const NUTRI_TEXTO = 'Autorizo que se guarden y usen los alimentos, el agua y los objetivos que anote, solo para mostrarme mi diario y sus resúmenes. No es una dieta ni un consejo médico. No se envían a ningún proveedor de IA salvo que lo autorice aparte. Puedo retirar esta autorización y borrar estos datos cuando quiera.';
+const DESCANSO_TEXTO = 'Autorizo que se guarden y usen las horas de sueño y mis respuestas sobre descanso, fatiga, estrés y músculos cargados, solo para mostrarme tendencias y proponerme sesiones más ligeras. Son impresiones mías, no mediciones ni un diagnóstico. No se envían a ningún proveedor de IA salvo que lo autorice aparte. Puedo retirar esta autorización y borrar estos datos cuando quiera.';
+const FOTOS_TEXTO = 'Autorizo que se guarden mis fotografías de progreso en el servidor de esta app, de forma privada, solo para que yo las vea y las compare. Nadie las analiza de forma automática y no se envían a ningún proveedor de IA. Puedo retirar esta autorización y borrarlas cuando quiera.';
+const COACH_NUTRI_TEXTO = 'Autorizo además que un resumen de mi alimentación (promedios de los últimos 7 y 28 días y mis objetivos, sin la lista de alimentos) se envíe a Anthropic, el proveedor del coach IA, para que me lo explique. Puedo retirarlo cuando quiera.';
+const COACH_DESCANSO_TEXTO = 'Autorizo además que un resumen de mi descanso (promedios semanales de sueño, fatiga, estrés y músculos cargados) se envíe a Anthropic, el proveedor del coach IA, para que me lo explique. Puedo retirarlo cuando quiera.';
+/** tipo => [versión, texto]. Subir la versión vuelve a pedir la autorización. */
+const CONSENTIMIENTOS = [
+    'salud' => [SALUD_VERSION, SALUD_TEXTO], 'recuperacion' => [RECUP_VERSION, RECUP_TEXTO], 'coach' => [COACH_VERSION, COACH_TEXTO],
+    'nutricion' => ['1', NUTRI_TEXTO], 'descanso' => ['1', DESCANSO_TEXTO], 'fotos' => ['1', FOTOS_TEXTO],
+    'coach_nutri' => ['1', COACH_NUTRI_TEXTO], 'coach_descanso' => ['1', COACH_DESCANSO_TEXTO],
+];
+
 // Texto libre que habla de salud o de recuperación (coach y sus notas)
 const PATRON_SALUD = '/(duele|duelen|dolor|dolió|lesi[oó]n|molesti|molesta|pinchazo|hormigueo|hernia|tendin|rotura|esguince|operaci|operad|embaraz|hipertensi|presi[oó]n alta|diabet|card[ií]ac|medicamento|medicaci)/iu';
 const PATRON_RECUP = '/(cansad|cansancio|agujeta|fatig|agotad|dormid|dorm[ií]|sue[ñn]o|estr[eé]s)/iu';
+const PATRON_NUTRI = '/(calor[ií]a|kcal|prote[ií]na|carbohidrato|grasa|fibra|dieta|aliment|comida|comer|com[ií]|desayun|cen[ao]|hidrat|agua)/iu';
 
 function consentimiento(int $uid, string $tipo, string $version): bool {
     $s = db()->prepare('SELECT otorgado, version FROM consentimientos WHERE usuario_id = ? AND tipo = ? ORDER BY id DESC LIMIT 1');
@@ -29,7 +43,7 @@ function consentimiento_salud(int $uid): bool { return consentimiento($uid, 'sal
 function consentimiento_recup(int $uid): bool { return consentimiento($uid, 'recuperacion', RECUP_VERSION); }
 function consentimiento_registrar(int $uid, bool $otorgado, string $tipo = 'salud'): void {
     db()->prepare('INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$uid, $tipo, ['salud' => SALUD_VERSION, 'recuperacion' => RECUP_VERSION, 'coach' => COACH_VERSION][$tipo], $otorgado ? 1 : 0, now()]);
+        ->execute([$uid, $tipo, CONSENTIMIENTOS[$tipo][0], $otorgado ? 1 : 0, now()]);
     log_evento('consentimiento_' . $tipo, ['usuario' => $uid, 'otorgado' => $otorgado]);
 }
 

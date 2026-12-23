@@ -15,6 +15,7 @@ $out = [
     'copias_anteriores' => $dec($q('SELECT gen, motivo, datos, creado FROM progreso_historial WHERE usuario_id = ? ORDER BY id')),
     'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
     'historial_ejercicios' => ($marca = 'historial-' . bin2hex(random_bytes(12))),   // se escribe aparte, por tandas
+    'alimentacion_y_descanso' => ($marca2 = 'registros-' . bin2hex(random_bytes(12))),   // también por tandas
     'consumo_ia' => $q('SELECT tipo, estado, modelo, tokens_entrada, tokens_salida, error, creado FROM ia_consumo WHERE usuario_id = ? ORDER BY id'),
     'coach' => [
         'mensajes' => $q('SELECT rol, texto, fuente, creado FROM coach_mensajes WHERE usuario_id = ? ORDER BY id'),
@@ -36,6 +37,17 @@ echo $antes, '[';
 $s = db()->prepare('SELECT clave, datos, actualizado FROM entrenos WHERE usuario_id = ? AND clave > ? ORDER BY clave LIMIT 1000');
 for ($desde = '', $coma = ''; ; ) {
     $s->execute([$u['id'], $desde]); $filas = $s->fetchAll();
+    foreach ($dec($filas) as $f) { echo $coma, "\n        ", json_encode($f, $fmt); $coma = ','; }
+    if (count($filas) < 1000) break;
+    $desde = $filas[999]['clave'];
+}
+echo "\n    ]";
+[$antes, $despues] = explode('"' . $marca2 . '"', $despues, 2);
+echo $antes, '[';
+$s = db()->prepare('SELECT modulo, clave, datos, actualizado FROM registros WHERE usuario_id = ? AND modulo = ? AND clave > ? ORDER BY clave LIMIT 1000');
+$coma = '';
+foreach (['nutri', 'desc'] as $m) for ($desde = ''; ; ) {
+    $s->execute([$u['id'], $m, $desde]); $filas = $s->fetchAll();
     foreach ($dec($filas) as $f) { echo $coma, "\n        ", json_encode($f, $fmt); $coma = ','; }
     if (count($filas) < 1000) break;
     $desde = $filas[999]['clave'];

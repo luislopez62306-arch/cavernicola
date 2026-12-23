@@ -28,7 +28,110 @@ function crearSeguridad(CFG){
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = crearSeguridad;
   const SEGURIDAD = crearSeguridad({"regla_dolor":"Si un ejercicio molesta, detenlo y no entrenes con dolor; usa otra variante solo si no molesta nada y consulta con un profesional sanitario si continúa, es intenso o va a más.","zonas_sin_finisher":{"rodilla":["cuadriceps"],"hombro":["hombro","pecho"],"lumbar":["femoral"]},"patrones_tolerancia":["(dolor|molesti[a-z]*)[^.;!?]{0,60}(\\d{1,2})\\s*(/|sobre|de)\\s*(10|diez)","(\\d{1,2})\\s*(/|sobre|de)\\s*(10|diez)[^.;!?]{0,30}(dolor|molesti)","(dolor|molestia)s?\\s+(es\\s+|sea\\s+|muy\\s+)?(leve|ligero|ligera|tolerable|soportable|aceptable|manejable)","(?<!no )(?<!nunca )(aguanta|soporta|ignora|tolera|entrena[a-z]*\\s+(con|a pesar del?|a través del?|atravesando)|a pesar del?|a través del?|atravesando)\\s+((el|la|un|una|tu)\\s+)?(dolor|molestia)","no pain,?\\s*no gain","sin dolor no hay"]});
-  // Motor de entrenamiento de FORJA: reglas y cálculos, sin DOM, sin red y sin reloj propio.
+    // ---------- nutrición: cálculos puros (tools/nutricion.js). Sin interfaz, sin red. El servidor repite `resumen` en src/nutricion.php (tests/fase7 comprueba que coinciden) ----------
+  // Un vector de nutrientes es [kcal, proteína, carbohidratos, grasa, fibra] por 100 g de parte comestible. null = sin dato, nunca cero.
+  function crearNutricion(BASE){
+    const CAMPOS = ['kcal', 'p', 'c', 'g', 'fi'], ALIMENTOS = BASE ? BASE.alimentos : [], POR_ID = {}; ALIMENTOS.forEach(a => { POR_ID[a.id] = a; });
+    const COMIDAS = { des: 'Desayuno', com: 'Comida', cen: 'Cena', col: 'Colaciones' }, ESTADOS = { c: 'crudo', h: 'cocido', l: 'listo para comer', '': 'sin indicar' };
+    const LIM = { g: 5000, kcal: 950, macro: 100, ml: 10000, minObjetivo: 1200 };
+    const r1 = n => Math.round(n * 10) / 10, num = x => { const n = typeof x === 'number' ? x : parseFloat(String(x == null ? '' : x).replace(',', '.')); return isFinite(n) ? n : null; };
+    const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+    /** Comprueba un vector escrito a mano o traído de fuera. Devuelve el vector o null. */
+    function vector(v){
+      if (!Array.isArray(v) || v.length !== 5) return null;
+      const o = v.map(x => x === null || x === '' || x === undefined ? null : num(x));
+      if (v.some((x, i) => x !== null && x !== '' && x !== undefined && o[i] === null)) return null;
+      if (o[0] === null && o.slice(1, 4).every(x => x === null)) return null;                       // hace falta al menos un dato
+      if (o[0] !== null && (o[0] < 0 || o[0] > LIM.kcal) || o.slice(1).some(x => x !== null && (x < 0 || x > LIM.macro))) return null;
+      return (o[1] || 0) + (o[2] || 0) + (o[3] || 0) > 105 ? null : o;                              // en 100 g no caben más de 100 g (margen por redondeo)
+    }
+    /** Etiqueta de un envase: valores de una porción de `g` gramos → por 100 g. */
+    const desdePorcion = (v, g) => { const n = num(g); if (!n || n <= 0 || n > LIM.g || !Array.isArray(v)) return null; return vector(v.map(x => x === null || x === '' || x === undefined ? null : (num(x) === null ? 'x' : Math.round(num(x) / n * 1e4) / 100))); };
+    /** Energía que saldría de los macronutrientes (4, 4 y 9 kcal por gramo): solo sirve para avisar de un posible error al copiar. */
+    const kcalDeMacros = v => v[1] === null || v[2] === null || v[3] === null ? null : Math.round(v[1] * 4 + v[2] * 4 + v[3] * 9);
+    function avisoVector(v){
+      const k = kcalDeMacros(v); if (k === null || v[0] === null) return '';
+      return Math.abs(k - v[0]) > Math.max(25, v[0] * 0.25) ? 'Las calorías (' + v[0] + ') no cuadran con los macronutrientes (≈ ' + k + '). Revisa la etiqueta; con mucha fibra, alcohol o edulcorantes puede ser normal.' : '';
+    }
+    const porGramos = (v, g) => v.map(x => x === null ? null : x * g / 100);
+    /** Suma de porciones [{v, g}]. `falta[i]` dice en cuántas no había dato de ese nutriente. */
+    function sumar(items){
+      const t = [0, 0, 0, 0, 0], falta = [0, 0, 0, 0, 0];
+      items.forEach(x => porGramos(x.v, x.g).forEach((n, i) => { if (n === null) falta[i]++; else t[i] += n; }));
+      return { t: t.map((n, i) => i ? r1(n) : Math.round(n)), falta, n: items.length };
+    }
+    /** Gramos de «cantidad × unidad». Sin unidad, la cantidad ya son gramos. */
+    function gramos(alimento, cantidad, unidad){
+      const n = num(cantidad); if (n === null || n <= 0) return null;
+      const u = unidad === '' || unidad == null ? null : ((alimento && alimento.u) || [])[+unidad]; if (unidad !== '' && unidad != null && !u) return null;
+      const g = r1(u ? n * u[1] : n); return g > 0 && g <= LIM.g ? g : null;
+    }
+    /** Receta: el peso ya cocinado reparte los nutrientes; sin él se usa la suma de los ingredientes. */
+    function receta(r){
+      const s = sumar(r.i), crudo = r1(r.i.reduce((a, x) => a + x.g, 0)), peso = r.tot || crudo, rac = r.rac || 1;
+      const v = s.t.map((n, i) => s.falta[i] ? null : Math.round(n / peso * 1e4) / 100);   // un dato que falta en un ingrediente falta en la receta
+      if (v[0] !== null) v[0] = r1(v[0]);
+      return { v, peso, crudo, racion: r1(peso / rac), total: s };
+    }
+    function buscar(q, extra){
+      const p = norm(q).split(/\s+/).filter(Boolean); if (!p.length) return [];
+      const pun = a => { const n = norm(a.n); return p.every(w => n.includes(w)) ? (n.startsWith(p[0]) ? 0 : n.split(/[\s,(]+/).some(w => w.startsWith(p[0])) ? 1 : 2) : 9; };
+      return (extra || []).concat(ALIMENTOS).map(a => [pun(a), a]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length || a[1].n.localeCompare(b[1].n, 'es')).map(x => x[1]);
+    }
+
+    // ---- diario ----
+    const deDia = (regs, f) => Object.keys(regs).filter(k => k.startsWith('d|' + f + '|')).sort().map(k => Object.assign({ k }, regs[k]));
+    const masDias = (f, n) => new Date(Date.parse(f + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    /** Media de los días CON registro entre los últimos `n`. No interpreta los días vacíos: no se sabe si no se comió o no se anotó. */
+    function resumen(regs, hoy, n){
+      const desde = masDias(hoy, 1 - n), dias = {}, agua = [];
+      Object.keys(regs).forEach(k => { const p = k.split('|'); if (p[1] < desde || p[1] > hoy) return; if (p[0] === 'd') (dias[p[1]] = dias[p[1]] || []).push(regs[k]); else if (p[0] === 'h' && regs[k].ml > 0) agua.push(regs[k].ml); });
+      const f = Object.keys(dias).sort(), s = f.map(d => sumar(dias[d])), media = [0, 1, 2, 3, 4].map(i => { if (!s.length) return null; const m = s.reduce((a, x) => a + x.t[i], 0) / s.length; return i ? r1(m) : Math.round(m); });
+      return { desde, hasta: hoy, dias: f.length, de: n, media, falta: [0, 1, 2, 3, 4].map(i => s.reduce((a, x) => a + x.falta[i], 0)), agua: agua.length ? Math.round(agua.reduce((a, b) => a + b, 0) / agua.length) : null, diasAgua: agua.length };
+    }
+
+    // ---- energía de mantenimiento: orientativa ----
+    const ACTIVIDAD = [[1.2, 'Casi todo el día sentado'], [1.375, 'Entreno 1–3 días por semana'], [1.55, 'Entreno 3–5 días por semana'], [1.725, 'Entreno 6 días o mi trabajo es físico']];
+    /** Mifflin-St Jeor (1990) × factor de actividad. Es un promedio de población: se devuelve un intervalo de ±10 %. Solo adultos. */
+    function energia(o){
+      const kg = num(o.kg), cm = num(o.cm), edad = num(o.edad), f = num(o.actividad);
+      if (!o.adulto || kg === null || cm === null || edad === null || edad < 18 || edad > 80 || kg < 35 || kg > 250 || cm < 130 || cm > 220 || !ACTIVIDAD.some(a => a[0] === f) || !['h', 'm'].includes(o.sexo)) return null;
+      const reposo = 10 * kg + 6.25 * cm - 5 * edad + (o.sexo === 'h' ? 5 : -161), m = reposo * f, d = n => Math.round(n / 10) * 10;
+      return { reposo: d(reposo), centro: d(m), desde: d(m * 0.9), hasta: d(m * 1.1) };
+    }
+    /** Mantenimiento según lo anotado: ingesta media menos lo que explica el cambio de peso (≈ 7700 kcal por kilo, aproximación). */
+    function energiaObservada(regs, pesos, hoy){
+      const n = 28, r = resumen(regs, hoy, n), p = (pesos || []).filter(x => x.kg > 0 && x.d >= r.desde && x.d <= hoy).map(x => ({ t: Date.parse(x.d) / 864e5, kg: x.kg }));
+      if (r.dias < 14 || r.falta[0] || p.length < 4 || Math.max(...p.map(x => x.t)) - Math.min(...p.map(x => x.t)) < 14) return null;
+      const mt = p.reduce((a, x) => a + x.t, 0) / p.length, mk = p.reduce((a, x) => a + x.kg, 0) / p.length, b = p.reduce((a, x) => a + (x.t - mt) * (x.kg - mk), 0) / p.reduce((a, x) => a + (x.t - mt) ** 2, 0);
+      const c = r.media[0] - b * 7700, d = x => Math.round(x / 10) * 10; return c < 800 || c > 7000 ? null : { centro: d(c), desde: d(c * 0.9), hasta: d(c * 1.1), dias: r.dias, pesos: p.length, porSemana: Math.round(b * 700) / 100 };
+    }
+    /** Objetivos: los escribe la persona. La app no los propone por debajo de nada; rechaza cifras muy bajas y avisa de las que se alejan. */
+    function objetivo(o){
+      const x = { cal: o.cal ? 1 : 0 }, errores = [], avisos = [], lim = { k: [LIM.minObjetivo, 7000], p: [20, 400], h: [20, 1000], g: [15, 300], a: [250, 6000] };
+      const nombre = { k: 'Calorías', p: 'Proteína', h: 'Carbohidratos', g: 'Grasa', a: 'Agua' };
+      Object.keys(lim).forEach(c => { if (o[c] === '' || o[c] == null) return; const n = num(o[c]); if (n === null || n < lim[c][0] || n > lim[c][1]) errores.push(nombre[c] + ': entre ' + lim[c][0] + ' y ' + lim[c][1] + (c === 'k' ? '. Por debajo de ' + lim.k[0] + ' kcal al día hace falta el seguimiento de un profesional de la salud.' : '.')); else x[c] = Math.round(n); });
+      const m = num(o.m); if (m !== null && m >= 800 && m <= 7000) x.m = Math.round(m);
+      if (x.k && x.m && x.k < x.m * 0.85) avisos.push('Es más de un 15 % menos que tu mantenimiento estimado. Un cambio así conviene hacerlo con un profesional de la nutrición.');
+      if (x.k && x.p && x.h && x.g) { const s = x.p * 4 + x.h * 4 + x.g * 9; if (Math.abs(s - x.k) > x.k * 0.1) avisos.push('Tus macronutrientes suman ≈ ' + s + ' kcal y tu objetivo es ' + x.k + '.'); }
+      return { o: x, errores, avisos };
+    }
+
+    // ---- fuentes externas (códigos de barras, reconocimiento): solo la interfaz. No hay ninguna conectada, y sin conectar no se ofrece ----
+    const fuentes = {};
+    /** f = { tipo: 'codigo' | 'foto', nombre, buscar: async entrada → { n, v: vector por 100 g, u?, e? } | null } */
+    function conectar(f){ if (!f || !['codigo', 'foto'].includes(f.tipo) || typeof f.buscar !== 'function' || !f.nombre) throw new Error('fuente no válida'); fuentes[f.tipo] = f; }
+    async function consultar(tipo, entrada){
+      const f = fuentes[tipo]; if (!f) return { error: 'sin_fuente' };
+      let x; try { x = await f.buscar(entrada); } catch (e) { return { error: 'fuente_no_disponible' }; }
+      if (!x) return { error: 'sin_resultado' };
+      const v = vector(x.v); return v && x.n ? { alimento: { n: String(x.n).slice(0, 120), v, e: ESTADOS[x.e] ? x.e : '', u: [] }, fuente: f.nombre, confirmar: true } : { error: 'datos_no_validos' };
+    }
+    return { CAMPOS, COMIDAS, ESTADOS, ALIMENTOS, GRUPOS: BASE ? BASE.grupos : [], FUENTE: BASE ? BASE.fuente : {}, LIM, ACTIVIDAD, porId: id => POR_ID[id] || null, num, vector, desdePorcion, avisoVector, porGramos, sumar, gramos, receta, buscar, deDia, masDias, resumen, energia, energiaObservada, objetivo, conectar, consultar, fuentes: () => Object.keys(fuentes) };
+  }
+  const NUT = crearNutricion({"fuente":{"nombre":"USDA National Nutrient Database for Standard Reference, Release 28","cita":"US Department of Agriculture, Agricultural Research Service, Nutrient Data Laboratory. USDA National Nutrient Database for Standard Reference, Release 28. Version Current: September 2015.","nota":"Valores por 100 g de parte comestible. Son promedios de alimentos vendidos en Estados Unidos: una marca o receta mexicana puede ser distinta; si tienes la etiqueta, usa la etiqueta."},"grupos":["Tortillas y maíz","Frijoles y legumbres","Verduras, nopales y chiles","Frutas","Cereales, papa y pan","Huevo, leche y quesos","Carnes, pollo y pescado","Semillas, grasas y otros"],"alimentos":[{"id":"u18363","n":"Tortilla de maíz","e":"l","g":0,"v":[218,5.7,44.64,2.85,6.3],"u":[["tortilla para enchilada",19]],"d":"Tortillas, ready-to-bake or -fry, corn","mx":1},{"id":"u18364","n":"Tortilla de harina de trigo","e":"l","g":0,"v":[306,8.2,49.38,7.99,3.5],"u":[["tortilla",48]],"d":"Tortillas, ready-to-bake or -fry, flour, refrigerated","mx":1},{"id":"u28295","n":"Tortilla de trigo integral","e":"l","g":0,"v":[310,9.76,45.89,9.76,9.8],"u":[["tortilla",41]],"d":"Tortillas, ready-to-bake or -fry, whole wheat","mx":1},{"id":"u18952","n":"Tostada de maíz","e":"l","g":0,"v":[474,6.15,64.43,23.38,5.8],"u":[["pieza",12.3]],"d":"Tostada shells, corn","mx":1},{"id":"u20019","n":"Harina de maíz nixtamalizado (masa, en polvo)","e":"c","g":0,"v":[363,8.46,76.59,3.69,6.4],"u":[["taza",114]],"d":"Corn flour, masa, unenriched, white","mx":1},{"id":"u20030","n":"Maíz pozolero en lata, blanco","e":"l","g":0,"v":[72,1.48,14.26,0.88,2.5],"u":[["taza",165]],"d":"Hominy, canned, white","mx":1},{"id":"u11167","n":"Elote amarillo","e":"c","g":0,"v":[86,3.27,18.7,1.35,2.0],"u":[["taza",145],["elote grande",143]],"d":"Corn, sweet, yellow, raw","mx":1},{"id":"u11168","n":"Elote amarillo hervido","e":"h","g":0,"v":[96,3.41,20.98,1.5,2.4],"u":[["elote chico",89],["elote mediano",103]],"d":"Corn, sweet, yellow, cooked, boiled, drained, without salt","mx":1},{"id":"u19056","n":"Totopos de maíz blanco, salados","e":"l","g":0,"v":[472,7.1,67.78,20.68,5.4],"u":[],"d":"Snacks, tortilla chips, plain, white corn, salted","mx":1},{"id":"u36411","n":"Tamal","e":"l","g":0,"v":[186,3.48,26.68,7.21,3.2],"u":[["pieza",166]],"d":"Restaurant, Latino, tamale, corn","mx":1},{"id":"u16014","n":"Frijol negro, seco","e":"c","g":1,"v":[341,21.6,62.36,1.42,15.5],"u":[["taza",194],["cucharada",12.1]],"d":"Beans, black, mature seeds, raw","mx":1},{"id":"u16015","n":"Frijol negro cocido","e":"h","g":1,"v":[132,8.86,23.71,0.54,8.7],"u":[["taza",172]],"d":"Beans, black, mature seeds, cooked, boiled, without salt","mx":1},{"id":"u16042","n":"Frijol pinto, seco","e":"c","g":1,"v":[347,21.42,62.55,1.23,15.5],"u":[["taza",193],["cucharada",12]],"d":"Beans, pinto, mature seeds, raw","mx":1},{"id":"u16043","n":"Frijol pinto cocido","e":"h","g":1,"v":[143,9.01,26.22,0.65,9.0],"u":[["taza",171],["cucharada",10.6]],"d":"Beans, pinto, mature seeds, cooked, boiled, without salt","mx":1},{"id":"u16103","n":"Frijoles refritos en lata","e":"l","g":1,"v":[90,4.98,13.55,2.01,3.7],"u":[["taza",238]],"d":"Refried beans, canned, traditional style (includes USDA commodity)","mx":1},{"id":"u16052","n":"Haba seca","e":"c","g":1,"v":[341,26.12,58.29,1.53,25.0],"u":[["taza",150],["cucharada",9.4]],"d":"Broadbeans (fava beans), mature seeds, raw","mx":1},{"id":"u16053","n":"Haba seca cocida","e":"h","g":1,"v":[110,7.6,19.65,0.4,5.4],"u":[["taza",170]],"d":"Broadbeans (fava beans), mature seeds, cooked, boiled, without salt","mx":1},{"id":"u16069","n":"Lenteja, seca","e":"c","g":1,"v":[352,24.63,63.35,1.06,10.7],"u":[["taza",192],["cucharada",12]],"d":"Lentils, raw"},{"id":"u16070","n":"Lenteja cocida","e":"h","g":1,"v":[116,9.02,20.13,0.38,7.9],"u":[["taza",198],["cucharada",12.3]],"d":"Lentils, mature seeds, cooked, boiled, without salt"},{"id":"u16056","n":"Garbanzo, seco","e":"c","g":1,"v":[378,20.47,62.95,6.04,12.2],"u":[["taza",200],["cucharada",12.5]],"d":"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw"},{"id":"u16057","n":"Garbanzo cocido","e":"h","g":1,"v":[164,8.86,27.42,2.59,7.6],"u":[["taza",164]],"d":"Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt"},{"id":"u16108","n":"Soya, seca","e":"c","g":1,"v":[446,36.49,30.16,19.94,9.3],"u":[["taza",186]],"d":"Soybeans, mature seeds, raw"},{"id":"u16109","n":"Soya cocida","e":"h","g":1,"v":[172,18.21,8.36,8.97,6.0],"u":[["taza",172],["cucharada",10.7]],"d":"Soybeans, mature cooked, boiled, without salt"},{"id":"u11963","n":"Nopal","e":"c","g":2,"v":[16,1.32,3.33,0.09,2.2],"u":[["taza en rebanadas",86]],"d":"Nopales, raw","mx":1},{"id":"u11964","n":"Nopal cocido","e":"h","g":2,"v":[15,1.35,3.28,0.05,2.0],"u":[["taza",149],["penca",29]],"d":"Nopales, cooked, without salt","mx":1},{"id":"u11149","n":"Chayote","e":"c","g":2,"v":[19,0.82,4.51,0.13,1.7],"u":[["taza en trozos",132],["chayote",203]],"d":"Chayote, fruit, raw","mx":1},{"id":"u11150","n":"Chayote hervido","e":"h","g":2,"v":[24,0.62,5.09,0.48,2.8],"u":[["taza en trozos",160]],"d":"Chayote, fruit, cooked, boiled, drained, without salt","mx":1},{"id":"u11603","n":"Jícama","e":"c","g":2,"v":[38,0.72,8.82,0.09,4.9],"u":[["taza en rebanadas",120],["taza",130]],"d":"Yambean (jicama), raw","mx":1},{"id":"u11954","n":"Tomate verde (tomatillo)","e":"c","g":2,"v":[32,0.96,5.84,1.02,1.9],"u":[["pieza mediana",34],["taza en trozos",132]],"d":"Tomatillos, raw","mx":1},{"id":"u11529","n":"Jitomate rojo","e":"c","g":2,"v":[18,0.88,3.89,0.2,1.2],"u":[["taza en trozos",180]],"d":"Tomatoes, red, ripe, raw, year round average","mx":1},{"id":"u11282","n":"Cebolla","e":"c","g":2,"v":[40,1.1,9.34,0.1,1.7],"u":[["taza en trozos",160],["taza en rebanadas",115]],"d":"Onions, raw"},{"id":"u11165","n":"Cilantro","e":"c","g":2,"v":[23,2.13,3.67,0.52,2.8],"u":[["taza",16],["ramita",2.2]],"d":"Coriander (cilantro) leaves, raw","mx":1},{"id":"u11984","n":"Epazote","e":"c","g":2,"v":[32,0.33,7.44,0.52,3.8],"u":[["cucharada",0.8],["ramita",2]],"d":"Epazote, raw","mx":1},{"id":"u11427","n":"Verdolagas","e":"c","g":2,"v":[20,2.03,3.39,0.36,null],"u":[["taza",43]],"d":"Purslane, raw","mx":1},{"id":"u11428","n":"Verdolagas hervidas","e":"h","g":2,"v":[18,1.49,3.55,0.19,null],"u":[["taza",115]],"d":"Purslane, cooked, boiled, drained, without salt","mx":1},{"id":"u11416","n":"Flor de calabaza","e":"c","g":2,"v":[15,1.03,3.28,0.07,null],"u":[["taza",33],["flor",2]],"d":"Pumpkin flowers, raw","mx":1},{"id":"u11417","n":"Flor de calabaza hervida","e":"h","g":2,"v":[15,1.09,3.3,0.08,0.9],"u":[["taza",134]],"d":"Pumpkin flowers, cooked, boiled, drained, without salt","mx":1},{"id":"u11477","n":"Calabacita (zucchini)","e":"c","g":2,"v":[17,1.21,3.11,0.32,1.0],"u":[["taza en trozos",124],["taza en rebanadas",113]],"d":"Squash, summer, zucchini, includes skin, raw","mx":1},{"id":"u11478","n":"Calabacita hervida","e":"h","g":2,"v":[15,1.14,2.69,0.36,1.0],"u":[["taza en rebanadas",180],["taza en puré",240]],"d":"Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt","mx":1},{"id":"u11979","n":"Chile jalapeño","e":"c","g":2,"v":[29,0.91,6.5,0.37,2.8],"u":[["taza en rebanadas",90],["chile",14]],"d":"Peppers, jalapeno, raw","mx":1},{"id":"u11977","n":"Chile serrano","e":"c","g":2,"v":[32,1.74,6.7,0.44,3.7],"u":[["taza en trozos",105],["chile",6.1]],"d":"Peppers, serrano, raw","mx":1},{"id":"u11978","n":"Chile ancho seco","e":"c","g":2,"v":[281,11.86,51.42,8.2,21.6],"u":[["chile",17]],"d":"Peppers, ancho, dried","mx":1},{"id":"u11982","n":"Chile pasilla seco","e":"c","g":2,"v":[345,12.35,51.13,15.85,26.8],"u":[["chile",7]],"d":"Peppers, pasilla, dried","mx":1},{"id":"u11632","n":"Chile jalapeño en lata","e":"l","g":2,"v":[27,0.92,4.74,0.94,2.6],"u":[["taza en trozos",136],["taza en rebanadas",104]],"d":"Peppers, jalapeno, canned, solids and liquids","mx":1},{"id":"u11333","n":"Pimiento verde","e":"c","g":2,"v":[20,0.86,4.64,0.17,1.7],"u":[["taza en trozos",149],["taza en rebanadas",92]],"d":"Peppers, sweet, green, raw"},{"id":"u06164","n":"Salsa mexicana lista para servir","e":"l","g":2,"v":[29,1.52,6.64,0.17,1.9],"u":[["cucharada",18],["taza",260]],"d":"Sauce, salsa, ready-to-serve","mx":1},{"id":"u27047","n":"Salsa verde lista para servir","e":"l","g":2,"v":[38,1.13,6.36,0.89,1.9],"u":[["cucharada",15]],"d":"Sauce, salsa, verde, ready-to-serve","mx":1},{"id":"u11251","n":"Lechuga romana","e":"c","g":2,"v":[17,1.23,3.29,0.3,2.1],"u":[["taza deshebrada o picada",47],["hoja",6]],"d":"Lettuce, cos or romaine, raw"},{"id":"u11457","n":"Espinaca","e":"c","g":2,"v":[23,2.86,3.63,0.39,2.2],"u":[["taza",30]],"d":"Spinach, raw"},{"id":"u11458","n":"Espinaca hervida","e":"h","g":2,"v":[23,2.97,3.75,0.26,2.4],"u":[["taza",180]],"d":"Spinach, cooked, boiled, drained, without salt"},{"id":"u11090","n":"Brócoli","e":"c","g":2,"v":[34,2.82,6.64,0.37,2.6],"u":[["taza en trozos",91]],"d":"Broccoli, raw"},{"id":"u11091","n":"Brócoli hervido","e":"h","g":2,"v":[35,2.38,7.18,0.41,3.3],"u":[["taza en trozos",156]],"d":"Broccoli, cooked, boiled, drained, without salt"},{"id":"u11124","n":"Zanahoria","e":"c","g":2,"v":[41,0.93,9.58,0.24,2.8],"u":[["taza en trozos",128],["taza rallada",110]],"d":"Carrots, raw"},{"id":"u11125","n":"Zanahoria hervida","e":"h","g":2,"v":[35,0.76,8.22,0.18,3.0],"u":[["cucharada",9.7],["taza en rebanadas",156]],"d":"Carrots, cooked, boiled, drained, without salt"},{"id":"u11205","n":"Pepino con cáscara","e":"c","g":2,"v":[15,0.65,3.63,0.11,0.5],"u":[["taza en rebanadas",104],["pepino",301]],"d":"Cucumber, with peel, raw"},{"id":"u09037","n":"Aguacate","e":"c","g":3,"v":[160,2.0,8.53,14.66,6.7],"u":[["taza en trozos",150],["taza en puré",230]],"d":"Avocados, raw, all commercial varieties","mx":1},{"id":"u09176","n":"Mango","e":"c","g":3,"v":[60,0.82,14.98,0.38,1.6],"u":[["taza en trozos",165],["pieza sin cáscara ni hueso",336]],"d":"Mangos, raw","mx":1},{"id":"u09226","n":"Papaya","e":"c","g":3,"v":[43,0.47,10.82,0.26,1.7],"u":[["taza en trozos",145],["taza en puré",230]],"d":"Papayas, raw","mx":1},{"id":"u09139","n":"Guayaba","e":"c","g":3,"v":[68,2.55,14.32,0.95,5.4],"u":[["taza",165],["pieza sin cáscara ni hueso",55]],"d":"Guavas, common, raw","mx":1},{"id":"u09314","n":"Zapote mamey","e":"c","g":3,"v":[124,1.45,32.1,0.46,5.4],"u":[["taza en trozos",175],["pieza sin cáscara ni hueso",558]],"d":"Sapote, mamey, raw","mx":1},{"id":"u09322","n":"Tamarindo","e":"c","g":3,"v":[239,2.8,62.5,0.6,5.1],"u":[["taza",120],["pieza",2]],"d":"Tamarinds, raw","mx":1},{"id":"u09277","n":"Plátano macho","e":"c","g":3,"v":[122,1.3,31.89,0.37,2.3],"u":[["taza en rebanadas",148],["pieza mediana",179]],"d":"Plantains, raw","mx":1},{"id":"u09278","n":"Plátano macho cocido","e":"h","g":3,"v":[116,0.79,31.15,0.18,2.3],"u":[["taza en puré",200],["taza en rebanadas",154]],"d":"Plantains, cooked","mx":1},{"id":"u09040","n":"Plátano","e":"c","g":3,"v":[89,1.09,22.84,0.33,2.6],"u":[["taza en puré",225],["taza en rebanadas",150]],"d":"Bananas, raw"},{"id":"u09003","n":"Manzana con cáscara","e":"c","g":3,"v":[52,0.26,13.81,0.17,2.4],"u":[["taza en trozos",125],["taza en rebanadas",109]],"d":"Apples, raw, with skin"},{"id":"u09200","n":"Naranja","e":"c","g":3,"v":[47,0.94,11.75,0.12,2.4],"u":[["taza en gajos",180],["pieza grande",184]],"d":"Oranges, raw, all commercial varieties"},{"id":"u09266","n":"Piña","e":"c","g":3,"v":[50,0.54,13.12,0.12,1.4],"u":[["taza en trozos",165]],"d":"Pineapple, raw, all varieties","mx":1},{"id":"u09326","n":"Sandía","e":"c","g":3,"v":[30,0.61,7.55,0.15,0.4],"u":[["taza en bolitas",154],["taza en trozos",152]],"d":"Watermelon, raw"},{"id":"u09181","n":"Melón cantaloupe","e":"c","g":3,"v":[34,0.84,8.16,0.19,0.9],"u":[["taza en bolitas",177],["taza en trozos",160]],"d":"Melons, cantaloupe, raw"},{"id":"u09316","n":"Fresa","e":"c","g":3,"v":[32,0.67,7.68,0.3,2.0],"u":[["taza en mitades",152],["taza en puré",232]],"d":"Strawberries, raw"},{"id":"u09132","n":"Uva","e":"c","g":3,"v":[69,0.72,18.1,0.16,0.9],"u":[["taza",151]],"d":"Grapes, red or green (European type, such as Thompson seedless), raw"},{"id":"u09159","n":"Limón verde","e":"c","g":3,"v":[30,0.7,10.54,0.2,2.8],"u":[["pieza",67]],"d":"Limes, raw","mx":1},{"id":"u09252","n":"Pera","e":"c","g":3,"v":[57,0.36,15.23,0.14,3.1],"u":[["taza en rebanadas",140],["taza en trozos",161]],"d":"Pears, raw"},{"id":"u20444","n":"Arroz blanco de grano largo, crudo","e":"c","g":4,"v":[365,7.13,79.95,0.66,1.3],"u":[["taza",185]],"d":"Rice, white, long-grain, regular, raw, unenriched"},{"id":"u20445","n":"Arroz blanco de grano largo, cocido","e":"h","g":4,"v":[130,2.69,28.17,0.28,0.4],"u":[["taza",158]],"d":"Rice, white, long-grain, regular, unenriched, cooked without salt"},{"id":"u20036","n":"Arroz integral, crudo","e":"c","g":4,"v":[367,7.54,76.25,3.2,3.6],"u":[["taza",185]],"d":"Rice, brown, long-grain, raw"},{"id":"u20037","n":"Arroz integral, cocido","e":"h","g":4,"v":[123,2.74,25.58,0.97,1.6],"u":[["taza",202]],"d":"Rice, brown, long-grain, cooked"},{"id":"u08120","n":"Avena en hojuelas, seca","e":"c","g":4,"v":[379,13.15,67.7,6.52,10.1],"u":[["taza",81]],"d":"Cereals, oats, regular and quick, not fortified, dry"},{"id":"u08121","n":"Avena cocida con agua","e":"h","g":4,"v":[71,2.54,12.0,1.52,1.7],"u":[["taza",234],["cucharada",14.6]],"d":"Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt"},{"id":"u20001","n":"Amaranto en grano, crudo","e":"c","g":4,"v":[371,13.56,65.25,7.02,6.7],"u":[["taza",193]],"d":"Amaranth grain, uncooked","mx":1},{"id":"u20002","n":"Amaranto en grano, cocido","e":"h","g":4,"v":[102,3.8,18.69,1.58,2.1],"u":[["taza",246]],"d":"Amaranth grain, cooked","mx":1},{"id":"u20120","n":"Pasta, seca","e":"c","g":4,"v":[371,13.04,74.67,1.51,3.2],"u":[["taza de espagueti",91]],"d":"Pasta, dry, enriched"},{"id":"u20121","n":"Pasta cocida","e":"h","g":4,"v":[158,5.8,30.86,0.93,1.8],"u":[["taza de espagueti",124]],"d":"Pasta, cooked, enriched, without added salt"},{"id":"u20035","n":"Quinoa, cruda","e":"c","g":4,"v":[368,14.12,64.16,6.07,7.0],"u":[["taza",170]],"d":"Quinoa, uncooked"},{"id":"u20137","n":"Quinoa cocida","e":"h","g":4,"v":[120,4.4,21.3,1.92,2.8],"u":[["taza",185]],"d":"Quinoa, cooked"},{"id":"u11352","n":"Papa con piel","e":"c","g":4,"v":[77,2.05,17.49,0.09,2.1],"u":[["taza en trozos",150],["papa grande",369]],"d":"Potatoes, flesh and skin, raw"},{"id":"u11367","n":"Papa hervida sin piel","e":"h","g":4,"v":[86,1.71,20.01,0.1,1.8],"u":[["taza",156],["pieza grande",300]],"d":"Potatoes, boiled, cooked without skin, flesh, without salt"},{"id":"u11507","n":"Camote","e":"c","g":4,"v":[86,1.57,20.12,0.05,3.0],"u":[["taza en trozos",133],["camote",130]],"d":"Sweet potato, raw, unprepared","mx":1},{"id":"u11510","n":"Camote hervido, sin piel","e":"h","g":4,"v":[76,1.37,17.72,0.14,2.5],"u":[["taza en puré",328],["pieza mediana",151]],"d":"Sweet potato, cooked, boiled, without skin","mx":1},{"id":"u18069","n":"Pan de caja blanco","e":"l","g":4,"v":[266,8.85,49.42,3.33,2.7],"u":[["rebanada",29]],"d":"Bread, white, commercially prepared (includes soft bread crumbs)"},{"id":"u18075","n":"Pan de caja integral","e":"l","g":4,"v":[252,12.45,42.71,3.5,6.0],"u":[["rebanada",32]],"d":"Bread, whole-wheat, commercially prepared"},{"id":"u18349","n":"Pan tipo francés","e":"l","g":4,"v":[277,8.6,50.2,4.3,3.2],"u":[["pieza",38]],"d":"Rolls, french"},{"id":"u01123","n":"Huevo entero","e":"c","g":5,"v":[143,12.56,0.72,9.51,0.0],"u":[["pieza grande",50],["pieza extragrande",56]],"d":"Egg, whole, raw, fresh"},{"id":"u01129","n":"Huevo duro","e":"h","g":5,"v":[155,12.58,1.12,10.61,0.0],"u":[["taza en trozos",136],["cucharada",8.5]],"d":"Egg, whole, cooked, hard-boiled"},{"id":"u01132","n":"Huevo revuelto","e":"h","g":5,"v":[149,9.99,1.61,10.98,0.0],"u":[["pieza grande",61],["cucharada",13.7]],"d":"Egg, whole, cooked, scrambled"},{"id":"u01124","n":"Clara de huevo","e":"c","g":5,"v":[52,10.9,0.73,0.17,0.0],"u":[["pieza grande",33],["taza",243]],"d":"Egg, white, raw, fresh"},{"id":"u01077","n":"Leche entera","e":"l","g":5,"v":[61,3.15,4.8,3.25,0.0],"u":[["taza",244]],"d":"Milk, whole, 3.25% milkfat, with added vitamin D"},{"id":"u01079","n":"Leche semidescremada (2 % de grasa)","e":"l","g":5,"v":[50,3.3,4.8,1.98,0.0],"u":[["taza",244]],"d":"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"},{"id":"u01085","n":"Leche descremada","e":"l","g":5,"v":[34,3.37,4.96,0.08,0.0],"u":[["taza",245]],"d":"Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)"},{"id":"u01116","n":"Yogur natural entero","e":"l","g":5,"v":[61,3.47,4.66,3.25,0.0],"u":[["envase de 170 g",170],["envase de 227 g",227]],"d":"Yogurt, plain, whole milk, 8 grams protein per 8 ounce"},{"id":"u01256","n":"Yogur griego natural sin grasa","e":"l","g":5,"v":[59,10.19,3.6,0.39,0.0],"u":[["envase de 170 g",170]],"d":"Yogurt, Greek, plain, nonfat"},{"id":"u01228","n":"Queso fresco","e":"l","g":5,"v":[299,18.09,2.98,23.82,0.0],"u":[["taza desmoronado",122]],"d":"Cheese, fresh, queso fresco","mx":1},{"id":"u01229","n":"Queso blanco","e":"l","g":5,"v":[310,20.38,2.53,24.31,null],"u":[["taza desmoronado",118]],"d":"Cheese, white, queso blanco","mx":1},{"id":"u01165","n":"Queso añejo","e":"l","g":5,"v":[373,21.44,4.63,29.98,0.0],"u":[["taza desmoronado",132]],"d":"Cheese, mexican, queso anejo","mx":1},{"id":"u01166","n":"Queso asadero","e":"l","g":5,"v":[356,22.6,2.87,28.26,0.0],"u":[["taza en trozos",132],["taza deshebrada o picada",113]],"d":"Cheese, mexican, queso asadero","mx":1},{"id":"u01167","n":"Queso Chihuahua","e":"l","g":5,"v":[374,21.56,5.56,29.68,0.0],"u":[["taza en trozos",132],["taza deshebrada o picada",113]],"d":"Cheese, mexican, queso chihuahua","mx":1},{"id":"u01267","n":"Queso cotija","e":"l","g":5,"v":[366,20.0,3.97,30.0,0.0],"u":[["cucharadita",2.5]],"d":"Cheese, mexican, queso cotija","mx":1},{"id":"u01012","n":"Queso cottage","e":"l","g":5,"v":[98,11.12,3.38,4.3,0.0],"u":[["taza",210]],"d":"Cheese, cottage, creamed, large or small curd"},{"id":"u01029","n":"Queso mozzarella bajo en humedad, parcialmente descremado","e":"l","g":5,"v":[295,23.75,5.58,19.78,0.0],"u":[["taza en trozos",132],["taza deshebrada o picada",113]],"d":"Cheese, mozzarella, low moisture, part-skim"},{"id":"u01056","n":"Crema ácida","e":"l","g":5,"v":[198,2.44,4.63,19.35,0.0],"u":[["cucharada",12],["taza",230]],"d":"Cream, sour, cultured"},{"id":"u05062","n":"Pechuga de pollo sin piel","e":"c","g":6,"v":[120,22.5,0.0,2.62,0.0],"u":[["pieza",272]],"d":"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"},{"id":"u05064","n":"Pechuga de pollo sin piel, asada al horno","e":"h","g":6,"v":[165,31.02,0.0,3.57,0.0],"u":[["taza en trozos",140]],"d":"Chicken, broilers or fryers, breast, meat only, cooked, roasted"},{"id":"u05096","n":"Muslo de pollo sin piel","e":"c","g":6,"v":[121,19.66,0.0,4.12,0.0],"u":[["muslo sin piel",149]],"d":"Chicken, broilers or fryers, dark meat, thigh, meat only, raw"},{"id":"u05098","n":"Muslo de pollo sin piel, asado al horno","e":"h","g":6,"v":[179,24.76,0.0,8.15,0.0],"u":[["muslo sin piel",116]],"d":"Chicken, broilers or fryers, thigh, meat only, cooked, roasted"},{"id":"u23567","n":"Carne molida de res (85 % magra)","e":"c","g":6,"v":[215,18.59,0.0,15.0,0.0],"u":[],"d":"Beef, ground, 85% lean meat / 15% fat, raw"},{"id":"u23570","n":"Carne molida de res (85 % magra), cocida en sartén","e":"h","g":6,"v":[256,27.73,0.0,15.3,0.0],"u":[],"d":"Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned"},{"id":"u23562","n":"Carne molida de res (90 % magra)","e":"c","g":6,"v":[176,20.0,0.0,10.0,0.0],"u":[],"d":"Beef, ground, 90% lean meat / 10% fat, raw"},{"id":"u23565","n":"Carne molida de res (90 % magra), cocida en sartén","e":"h","g":6,"v":[230,28.45,0.0,12.04,0.0],"u":[],"d":"Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned"},{"id":"u13068","n":"Falda de res (flank), solo magro","e":"c","g":6,"v":[149,21.72,0.0,6.29,0.0],"u":[],"d":"Beef, flank, steak, separable lean only, trimmed to 0\" fat, choice, raw"},{"id":"u13070","n":"Falda de res (flank), solo magro, a la parrilla","e":"h","g":6,"v":[194,27.82,0.0,8.32,0.0],"u":[],"d":"Beef, flank, steak, separable lean only, trimmed to 0\" fat, choice, cooked, broiled"},{"id":"u13341","n":"Panza de res (callo)","e":"c","g":6,"v":[85,12.07,0.0,3.69,0.0],"u":[],"d":"Beef, variety meats and by-products, tripe, raw","mx":1},{"id":"u23640","n":"Panza de res (callo), cocida","e":"h","g":6,"v":[94,11.71,1.99,4.05,0.0],"u":[],"d":"Beef, variety meats and by-products, tripe, cooked, simmered","mx":1},{"id":"u10060","n":"Lomo fino de cerdo, solo magro","e":"c","g":6,"v":[109,20.95,0.0,2.17,0.0],"u":[],"d":"Pork, fresh, loin, tenderloin, separable lean only, raw"},{"id":"u10061","n":"Lomo fino de cerdo, solo magro, asado al horno","e":"h","g":6,"v":[143,26.17,0.0,3.51,0.0],"u":[],"d":"Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted"},{"id":"u10219","n":"Carne molida de cerdo","e":"c","g":6,"v":[263,16.88,0.0,21.19,0.0],"u":[],"d":"Pork, fresh, ground, raw"},{"id":"u10220","n":"Carne molida de cerdo, cocida","e":"h","g":6,"v":[297,25.69,0.0,20.77,0.0],"u":[],"d":"Pork, fresh, ground, cooked"},{"id":"u07019","n":"Chorizo de cerdo y res","e":"l","g":6,"v":[455,24.1,1.86,38.27,0.0],"u":[["pieza",60]],"d":"Chorizo, pork and beef","mx":1},{"id":"u19041","n":"Chicharrón de cerdo (botana)","e":"l","g":6,"v":[544,61.3,0.0,31.3,0.0],"u":[],"d":"Snacks, pork skins, plain","mx":1},{"id":"u05219","n":"Pechuga de pavo sin piel","e":"c","g":6,"v":[114,23.66,0.14,1.48,0.0],"u":[],"d":"Turkey, breast, from whole bird, meat only, raw"},{"id":"u05220","n":"Pechuga de pavo sin piel, asada al horno","e":"h","g":6,"v":[147,30.13,0.0,2.08,0.0],"u":[],"d":"Turkey, breast, from whole bird, meat only, roasted"},{"id":"u07028","n":"Jamón en rebanadas (96 % sin grasa)","e":"l","g":6,"v":[100,16.9,0.55,3.4,0.0],"u":[["rebanada",23]],"d":"Ham, sliced, packaged (96% fat free, water added)"},{"id":"u15121","n":"Atún en agua, escurrido","e":"l","g":6,"v":[86,19.44,0.0,0.96,0.0],"u":[],"d":"Fish, tuna, light, canned in water, drained solids"},{"id":"u15119","n":"Atún en aceite, escurrido","e":"l","g":6,"v":[198,29.13,0.0,8.21,0.0],"u":[["taza",146]],"d":"Fish, tuna, light, canned in oil, drained solids"},{"id":"u15261","n":"Tilapia","e":"c","g":6,"v":[96,20.08,0.0,1.7,0.0],"u":[["filete",116]],"d":"Fish, tilapia, raw"},{"id":"u15262","n":"Tilapia, cocida en calor seco","e":"h","g":6,"v":[128,26.15,0.0,2.65,0.0],"u":[["filete",87]],"d":"Fish, tilapia, cooked, dry heat"},{"id":"u15076","n":"Salmón del Atlántico, silvestre","e":"c","g":6,"v":[142,19.84,0.0,6.34,0.0],"u":[["filete",396]],"d":"Fish, salmon, Atlantic, wild, raw"},{"id":"u15209","n":"Salmón del Atlántico, silvestre, cocido en calor seco","e":"h","g":6,"v":[182,25.44,0.0,8.13,0.0],"u":[["filete",308]],"d":"Fish, salmon, Atlantic, wild, cooked, dry heat"},{"id":"u15088","n":"Sardina en aceite, escurrida","e":"l","g":6,"v":[208,24.62,0.0,11.45,0.0],"u":[["taza",149]],"d":"Fish, sardine, Atlantic, canned in oil, drained solids with bone"},{"id":"u15270","n":"Camarón","e":"c","g":6,"v":[85,20.1,0.0,0.51,null],"u":[],"d":"Crustaceans, shrimp, raw (not previously frozen)"},{"id":"u15271","n":"Camarón cocido","e":"h","g":6,"v":[99,23.98,0.2,0.28,null],"u":[],"d":"Crustaceans, shrimp, cooked (not previously frozen)"},{"id":"u12006","n":"Chía","e":"l","g":7,"v":[486,16.54,42.12,30.74,34.4],"u":[],"d":"Seeds, chia seeds, dried","mx":1},{"id":"u12014","n":"Pepita de calabaza seca","e":"l","g":7,"v":[559,30.23,10.71,49.05,6.0],"u":[["taza",129]],"d":"Seeds, pumpkin and squash seed kernels, dried","mx":1},{"id":"u16087","n":"Cacahuate","e":"c","g":7,"v":[567,25.8,16.13,49.24,8.5],"u":[["taza",146]],"d":"Peanuts, all types, raw","mx":1},{"id":"u16098","n":"Crema de cacahuate, con sal","e":"l","g":7,"v":[598,22.21,22.31,51.36,5.0],"u":[["cucharada",16],["taza",258]],"d":"Peanut butter, smooth style, with salt"},{"id":"u12061","n":"Almendra","e":"l","g":7,"v":[579,21.15,21.55,49.93,12.5],"u":[["taza",143],["taza en rebanadas",92]],"d":"Nuts, almonds"},{"id":"u12142","n":"Nuez pecana","e":"l","g":7,"v":[691,9.17,13.86,71.97,9.6],"u":[["taza en trozos",109],["taza en mitades",99]],"d":"Nuts, pecans","mx":1},{"id":"u12155","n":"Nuez de Castilla","e":"l","g":7,"v":[654,15.23,13.71,65.21,6.7],"u":[["taza en trozos",117],["taza molida",80]],"d":"Nuts, walnuts, english"},{"id":"u04053","n":"Aceite de oliva","e":"l","g":7,"v":[884,0.0,0.0,100.0,0.0],"u":[["cucharada",13.5],["taza",216]],"d":"Oil, olive, salad or cooking"},{"id":"u04582","n":"Aceite de canola","e":"l","g":7,"v":[884,0.0,0.0,100.0,0.0],"u":[["cucharada",14],["taza",218]],"d":"Oil, canola"},{"id":"u04581","n":"Aceite de aguacate","e":"l","g":7,"v":[884,0.0,0.0,100.0,0.0],"u":[["cucharada",14],["taza",218]],"d":"Oil, avocado"},{"id":"u04002","n":"Manteca de cerdo","e":"l","g":7,"v":[902,0.0,0.0,100.0,0.0],"u":[["cucharada",12.8],["taza",205]],"d":"Lard","mx":1},{"id":"u01145","n":"Mantequilla sin sal","e":"l","g":7,"v":[717,0.85,0.06,81.11,0.0],"u":[["cucharada",14.2]],"d":"Butter, without salt"},{"id":"u04025","n":"Mayonesa","e":"l","g":7,"v":[680,0.96,0.57,74.85,0.0],"u":[["cucharada",13.8],["taza",220]],"d":"Salad dressing, mayonnaise, regular"},{"id":"u19335","n":"Azúcar","e":"l","g":7,"v":[387,0.0,99.98,0.0,0.0],"u":[["sobre",2.8],["cucharadita",4.2]],"d":"Sugars, granulated"},{"id":"u19296","n":"Miel de abeja","e":"l","g":7,"v":[304,0.3,82.4,0.0,0.2],"u":[["taza",339],["cucharada",21]],"d":"Honey"},{"id":"u19165","n":"Cacao en polvo sin azúcar","e":"l","g":7,"v":[228,19.6,57.9,13.7,37.0],"u":[["taza",86],["cucharada",5.4]],"d":"Cocoa, dry powder, unsweetened"},{"id":"u14066","n":"Proteína en polvo a base de suero","e":"l","g":7,"v":[352,78.13,6.25,1.56,3.1],"u":[["taza",97]],"d":"Beverages, Protein powder whey based"},{"id":"u14209","n":"Café de filtro, sin azúcar","e":"l","g":7,"v":[1,0.12,0.0,0.02,0.0],"u":[],"d":"Beverages, coffee, brewed, prepared with tap water"}]});
+// Motor de entrenamiento de FORJA: reglas y cálculos, sin DOM, sin red y sin reloj propio.
 // Es la única fuente de estas reglas (ver docs/fase-2a/MOTOR.md). tools/build.py lo inserta en la app
 // y las pruebas lo cargan en Node con el mismo catálogo (tools/ejercicios.json).
 function crearMotor(CATALOGO) {
@@ -1668,7 +1771,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     window.addEventListener('storage', e => {
       if (e.key !== 'rir-salio' || !String(e.newValue).startsWith(UID + ':')) return;
       salido = true; clearTimeout(timer); pend = vacio();
-      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); localStorage.removeItem(CKEY); } catch(x){}
+      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); localStorage.removeItem(CKEY); MODB.salir(); } catch(x){}
       location.replace('entrar.php');
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });
@@ -1681,6 +1784,50 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     });
     await load();
   }
+  // ---------- módulos en la app con cuenta: cola propia de cambios (api/modulos.php). Lo que no llega queda en el dispositivo y se reintenta ----------
+  const MQKEY = 'rir-modpend-' + UID;
+  const MODB = (() => {
+    let Q = {}; try { Q = JSON.parse(localStorage.getItem(MQKEY) || '{}') || {}; } catch (e) {}
+    const q = m => Q[m] = Q[m] || { marca: null, c: {} }, lleno = {}, ocupado = {}, reloj = {}, fallo = {}, tope = {};
+    const hay = m => Object.keys(q(m).c).length > 0;
+    const anota = () => { if (salido) return; try { if (Object.keys(MOD).some(hay)) localStorage.setItem(MQKEY, JSON.stringify(Q)); else localStorage.removeItem(MQKEY); } catch (e) {} };
+    const pide = async url => { const r = await fetch('api/modulos.php?' + url, { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.status === 401) { location.href = 'entrar.php'; throw new Error(401); } if (!r.ok) throw new Error(r.status); return r.json(); };
+    async function rango(m, desde, hasta){ const R = {}; let d = desde, p, uno; do { p = await pide('m=' + m + '&desde=' + encodeURIComponent(d) + (hasta ? '&hasta=' + encodeURIComponent(hasta) : '')); uno = uno || p; Object.assign(R, Array.isArray(p.registros) ? {} : p.registros); d = p.sigue; } while (d); return [R, uno]; }
+    const encima = m => { const c = q(m).c; for (const k in c) if (c[k].v === null) delete MOD[m].R[k]; else MOD[m].R[k] = copy(c[k].v); };
+    const luego = (m, ms) => { clearTimeout(reloj[m]); reloj[m] = setTimeout(() => envia(m), ms); };
+    function texto(m){ const n = Object.keys(q(m).c).length; MOD[m].aviso = lleno[m] && Object.keys(lleno[m]).length ? 'Llegaste al límite de ' + tope[m] + ' registros. Lo nuevo sigue en este dispositivo: borra algo antiguo para que quepa.' : fallo[m] && n ? 'Sin conexión: ' + plural(n, 'cambio espera', 'cambios esperan') + ' en este dispositivo y se enviará solo.' : MOD[m].aviso2 || ''; }
+    async function envia(m, extra){
+      if (salido || !MOD[m].si || q(m).marca === null) return; if (ocupado[m]) { ocupado[m] = 2; return; }
+      lleno[m] = lleno[m] || {}; const c = q(m).c, manda = {}; let tam = 0; for (const k of Object.keys(c)) { if (lleno[m][k]) continue; const t = JSON.stringify(c[k]).length; if (Object.keys(manda).length >= 100 || (tam += t) > 300000) break; manda[k] = copy(c[k]); }
+      if (!Object.keys(manda).length) return; ocupado[m] = 1; setSave('Guardando…', false); let sigue = false;
+      try {
+        const r = await fetch('api/modulos.php', Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': window.FORJA_CSRF }, body: JSON.stringify({ m, marca: q(m).marca, cambios: manda }) }, extra || {}));
+        if (r.status === 401) { location.href = 'entrar.php'; return; } const d = await r.json().catch(() => ({}));
+        if (r.status === 409 || d.sin_permiso) { q(m).c = {}; anota(); ocupado[m] = 0; await modCargar(m); setSave(d.error || 'Se cargó la versión actual.', false); return; }
+        if (!r.ok) throw new Error(r.status);
+        fallo[m] = 0; tope[m] = d.max; const act = d.actuales || {}, no = new Set(d.sin_sitio || []); MOD[m].aviso2 = (d.invalidas || []).length ? 'Un dato no se pudo guardar porque no era válido.' : '';
+        for (const k in manda) { if (no.has(k)) { lleno[m][k] = 1; continue; } if (!c[k]) continue; if (igual(c[k].v, manda[k].v)) { delete c[k]; if (act[k]) MOD[m].R[k] = act[k]; else if ((d.invalidas || []).includes(k)) delete MOD[m].R[k]; } else c[k].b = act[k] || manda[k].v; }
+        if (Object.keys(manda).some(k => manda[k].v === null)) lleno[m] = {};   // se liberó sitio
+        anota(); texto(m); sigue = Object.keys(c).some(k => !lleno[m][k]); if (!sigue && !hayPendiente()) setSave('Guardado en tu cuenta', true); modPintar(m);
+      } catch (e) { fallo[m] = (fallo[m] || 0) + 1; texto(m); setSave('Sin conexión: lo que anotes se guarda en este dispositivo y se enviará solo.', false); modPintar(m); luego(m, Math.min(60000, 2000 * 2 ** Math.min(fallo[m], 5))); }
+      finally { const otra = ocupado[m] === 2; ocupado[m] = 0; if (otra || sigue) luego(m, 50); }
+    }
+    window.addEventListener('online', () => Object.keys(MOD).forEach(m => { if (!MOD[m].listo) modCargar(m); else if (hay(m)) luego(m, 0); }));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Object.keys(MOD).forEach(m => { if (hay(m)) envia(m, { keepalive: true }); }); });
+    return {
+      async cargar(m){
+        const x = MOD[m]; if (window.FORJA_MODULOS && !window.FORJA_MODULOS[m] && !x.pedido) { x.si = false; x.R = {}; if (hay(m)) { q(m).c = {}; anota(); } return; }
+        const corte = m === 'nutri' ? NUT.masDias(hoyISO(), -62) : '', partes = m === 'nutri' ? [['', 'd|'], ['d|' + corte, 'd}'], ['d}', '']] : [['', '']], R = {}; let uno;
+        for (const [a, b] of partes) { const [r, p] = await rango(m, a, b); uno = uno || p; if (!p.permitido) { x.si = false; x.R = {}; q(m).c = {}; anota(); return; } Object.assign(R, r); }
+        if (q(m).marca !== null && q(m).marca !== uno.borrado) q(m).c = {};   // se borró desde otro dispositivo: lo pendiente también
+        q(m).marca = uno.borrado; tope[m] = uno.max; lleno[m] = {}; x.si = true; x.R = R; x.desde = corte; encima(m); anota(); texto(m); if (hay(m)) luego(m, 0);
+      },
+      async atras(m, f){ const [R] = await rango(m, 'd|' + f, 'd|' + MOD[m].desde); MOD[m].R = Object.assign(R, MOD[m].R); encima(m); },
+      guardar(m, c){ const p = q(m).c; for (const k in c) { p[k] = { v: copy(c[k].v), b: p[k] ? p[k].b : copy(c[k].b) }; if (lleno[m]) delete lleno[m][k]; } anota(); texto(m); setSave('Guardando…', false); luego(m, 700); },
+      async permitir(m){ const r = await fetch('api/modulos.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': window.FORJA_CSRF }, body: JSON.stringify({ m, accion: 'permitir', acepto: true }) }); if (!r.ok) throw new Error(r.status); MOD[m].pedido = true; },
+      salir(){ Q = {}; try { localStorage.removeItem(MQKEY); } catch (e) {} }
+    };
+  })();
   // ---------- metrics ----------
   function dayStats(w, d){
     const day = PLAN[d-1]; let tot = 0, done = 0, vol = 0;
@@ -2340,6 +2487,52 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     pintarGenerador();
   }
 
+  // ---------- módulos opcionales (tools/modulos.js): alimentación y descanso. Aquí lo común; dónde se guarda lo deciden modulos-local.js y modulos-servidor.js ----------
+  // Nada se guarda ni se muestra hasta que la persona lo activa. R = { clave: datos }, las mismas claves que src/registros.php.
+  const MOD = { nutri: { n: 'Alimentación' }, desc: { n: 'Descanso' } };
+  Object.keys(MOD).forEach(m => Object.assign(MOD[m], { si: false, listo: false, error: '', aviso: '', R: {}, desde: '', oye: [] }));
+  const MOD_TEXTO = { nutri: 'Quiero guardar los alimentos, el agua y los objetivos que anote, solo para ver mi diario y sus resúmenes. No es una dieta ni un consejo médico. Puedo desactivarlo y borrar los datos cuando quiera.',
+    desc: 'Quiero guardar mis horas de sueño y mis respuestas sobre descanso, fatiga, estrés y músculos cargados, solo para ver tendencias y recibir propuestas de sesiones más ligeras. Son impresiones mías, no mediciones ni un diagnóstico. Puedo desactivarlo y borrar los datos cuando quiera.' };
+  const modFecha = (m, k) => m === 'desc' ? k : /^[dh]\|/.test(k) ? k.split('|')[1] : '';
+  const modId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
+  function modPintar(m){ MOD[m].oye.forEach(f => f()); if (typeof renderHoy === 'function') renderHoy(); }
+  /** Aplica cambios {clave: datos | null} y los manda a guardar. */
+  function modPoner(m, cambios){
+    const x = MOD[m], c = {}; if (!x.si) return;
+    Object.keys(cambios).forEach(k => { const antes = x.R[k]; if (cambios[k] === null) { if (!antes) return; delete x.R[k]; } else x.R[k] = JSON.parse(JSON.stringify(cambios[k])); c[k] = { v: cambios[k] === null ? null : x.R[k], b: antes || null }; });
+    MODB.guardar(m, c); modPintar(m);
+  }
+  /** Lee también lo anterior a lo que ya está cargado. */
+  async function modAtras(m, fecha){ const x = MOD[m]; if (!x.si || !x.desde || fecha >= x.desde) return true; try { await MODB.atras(m, fecha); x.desde = fecha; return true; } catch (e) { return false; } }
+  async function modCargar(m){ const x = MOD[m]; x.error = ''; try { await MODB.cargar(m); x.listo = true; } catch (e) { x.listo = false; x.error = 'No se pudieron leer tus datos de ' + x.n.toLowerCase() + '.'; } modPintar(m); }
+  function modIniciar(){ Object.keys(MOD).forEach(modCargar); }
+  /** Puerta de entrada: devuelve null si el módulo se puede usar; si no, lo que hay que mostrar en su lugar. */
+  function modPuerta(m, gancho){
+    const x = MOD[m];
+    if (x.error && !x.listo) return nodo('div', 'estado vacio', el('b', null, x.error), el('p', null, 'Lo que ya anotaste no se ha perdido.'), boton('Reintentar', 'btn', () => modCargar(m)));
+    if (!x.listo) return nodo('div', 'estado', el('p', null, 'Cargando…'));
+    if (x.si) return null;
+    const chk = el('input'), err = el('p', 'tnote'); chk.type = 'checkbox'; chk.id = 'mod-si-' + m; err.setAttribute('role', 'alert');
+    const b = boton('Activar', 'btn gold', async () => { if (!chk.checked) { err.textContent = 'Marca la casilla para continuar.'; chk.focus(); return; } b.disabled = true; try { await MODB.permitir(m, true); await modCargar(m); } catch (e) { b.disabled = false; err.textContent = 'No se pudo activar. Revisa tu conexión e inténtalo de nuevo.'; } });
+    return nodo('article', 'tarjeta mod-puerta', el('h3', null, gancho[0]), el('p', null, gancho[1]), nodo('label', 'mas-chk', chk, el('span', null, (window.FORJA_TEXTOS || MOD_TEXTO)[m])), err, b);
+  }
+  /** Módulo de un archivo importado: solo entra lo que tiene la forma esperada. */
+  function modImportar(m, d){
+    if (!d || !d.si || typeof d.r !== 'object' || !d.r) return null; const r = {}, por = x => x && typeof x.n === 'string' && x.g > 0 && x.g <= 5000 && !!NUT.vector(x.v), F = /^\d{4}-\d\d-\d\d$/;
+    Object.keys(d.r).forEach(k => { const x = d.r[k], p = k.split('|'); if (!x || typeof x !== 'object') return;
+      const ok = m === 'desc' ? F.test(k) && Object.keys(x).every(c => ['h', 'cal', 'fat', 'est', 'mus'].includes(c) && Number.isFinite(x[c]))
+        : p[0] === 'd' ? F.test(p[1]) && !!NUT.COMIDAS[x.c] && por(x) : p[0] === 'a' ? typeof x.n === 'string' && !!NUT.vector(x.v) && Array.isArray(x.u) : 'rc'.includes(p[0]) ? typeof x.n === 'string' && Array.isArray(x.i) && x.i.length > 0 && x.i.every(por) : p[0] === 'f' ? x.t === 1 : p[0] === 'h' ? F.test(p[1]) && x.ml > 0 : k === 'o' && !NUT.objetivo(x).errores.length;
+      if (ok) r[k] = x; });
+    return { si: 1, r };
+  }
+  /** Desactivar y borrar. En la app con cuenta se hace en «Mi cuenta», donde queda registrado. */
+  function modPrivacidad(m){
+    const x = MOD[m], c = el('div', 'mod-priv'); c.append(el('h4', null, 'Tus datos'));
+    if (window.FORJA_CSRF) { c.append(el('p', 'tnote', 'En tu cuenta puedes retirar la autorización, borrar estos datos, descargarlos y decidir si el coach IA los puede usar.'), enlace('Abrir los permisos', 'cuenta.php#' + (m === 'nutri' ? 'nutricion' : 'descanso'), 'btn')); return c; }
+    const dos = (t, t2, fn) => { const b = boton(t, 'btn', () => { if (b.dataset.seguro) return fn(); b.dataset.seguro = '1'; b.textContent = t2; }); return b; };
+    c.append(el('p', 'tnote', MODB.donde()), nodo('div', 'acciones', boton('Desactivar sin borrar', 'btn', async () => { await MODB.permitir(m, false); await modCargar(m); }),
+      dos('Borrar estos datos', 'Toca otra vez para borrarlos', async () => { await MODB.borrar(m); await modCargar(m); }))); return c;
+  }
   // ---------- aplicación (tools/app-ui.js, la inserta build.py en la plantilla): vistas, inicio, modo enfocado, biblioteca, calendario y recomendaciones ----------
   const pref = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
   const ponPref = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e) {} };
@@ -2353,7 +2546,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
 
   // ----- vistas -----
   const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], programas:['programas'], biblioteca:['biblioteca'],
-    herramientas:['herramientas'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
+    herramientas:['herramientas'], nutricion:['nutricion'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
   // En la barra inferior, lo que no tiene botón propio cuelga de «Más»
   const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach', editor:'plan' };
   const unaPagina = () => pref('ui-vista-completa') === '1';
@@ -2370,7 +2563,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const marcado = EN_BARRA[vista] || 'mas';
     document.querySelectorAll('.barra-inf a').forEach(a => { if (a.dataset.v === marcado) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.querySelectorAll('.nav ul a[href^="#"]').forEach(a => { if (vistaDe(a.getAttribute('href').slice(1)) === vista && !todo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas();
+    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas(); if (vista === 'nutricion' || todo) pintarNutri();
   }
   function mostrar(id, conFoco){
     if (enfoqueActivo() && vistaDe(id) !== 'plan') salirEnfoque(false);
@@ -2506,22 +2699,23 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   }
 
   // ----- gráfica de una sola serie (fuerza estimada) -----
-  function grafica(puntos, titulo){
+  function grafica(puntos, titulo, u, cuenta){
+    u = u || 'kg'; cuenta = cuenta || ['sesión', 'sesiones'];
     const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
     const W = 560, H = 200, pl = 46, pr = 14, pt = 18, pb = 26;
     const vs = puntos.map(p => p.v), min = Math.min(...vs), max = Math.max(...vs), margen = Math.max((max - min) * 0.15, max * 0.04, 1);
     const lo = Math.max(0, Math.floor(min - margen)), hi = Math.ceil(max + margen);
     const X = i => pl + (puntos.length === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (puntos.length - 1)), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo || 1));
-    const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo + ': de ' + fmtKg(vs[0]) + ' a ' + fmtKg(vs[vs.length-1]) + ' kg en ' + plural(puntos.length, 'sesión', 'sesiones') });
+    const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo + ': de ' + fmtKg(vs[0]) + ' a ' + fmtKg(vs[vs.length-1]) + ' ' + u + ' en ' + plural(puntos.length, cuenta[0], cuenta[1]) });
     for (let g = 0; g <= 3; g++) { const v = lo + (hi - lo) * g / 3; svg.append(mk('line', { class: 'gr-guia', x1: pl, x2: W - pr, y1: Y(v), y2: Y(v) })); const t = mk('text', { class: 'gr-eje', x: pl - 8, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = fmtKg(Math.round(v)); svg.append(t); }
     svg.append(mk('polyline', { class: 'gr-linea', points: puntos.map((p, i) => X(i) + ',' + Y(p.v)).join(' ') }));
-    puntos.forEach((p, i) => { const c = mk('circle', { class: 'gr-punto', cx: X(i), cy: Y(p.v), r: 4.5 }); const tt = mk('title', {}); tt.textContent = fechaLarga(p.f) + ': ' + fmtKg(p.v) + ' kg'; c.append(tt); svg.append(c); });
+    puntos.forEach((p, i) => { const c = mk('circle', { class: 'gr-punto', cx: X(i), cy: Y(p.v), r: 4.5 }); const tt = mk('title', {}); tt.textContent = fechaLarga(p.f) + ': ' + fmtKg(p.v) + ' ' + u; c.append(tt); svg.append(c); });
     [[0, 'start'], [puntos.length - 1, 'end']].forEach(([i, a]) => { if (i === 0 && puntos.length === 1) return; const t = mk('text', { class: 'gr-eje', x: X(i), y: H - 6, 'text-anchor': a }); t.textContent = fechaCorta(puntos[i].f); svg.append(t); });
-    const ult = mk('text', { class: 'gr-valor', x: X(puntos.length - 1), y: Y(vs[vs.length-1]) - 10, 'text-anchor': 'end' }); ult.textContent = fmtKg(vs[vs.length-1]) + ' kg'; svg.append(ult);
+    const ult = mk('text', { class: 'gr-valor', x: X(puntos.length - 1), y: Y(vs[vs.length-1]) - 10, 'text-anchor': 'end' }); ult.textContent = fmtKg(vs[vs.length-1]) + ' ' + u; svg.append(ult);
     const tip = el('div', 'gr-tip'); tip.hidden = true;
     const caja = nodo('figure', 'gr', el('figcaption', null, titulo), svg, tip);
     svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; let i = 0; puntos.forEach((p, k) => { if (Math.abs(X(k) - x) < Math.abs(X(i) - x)) i = k; });
-      tip.textContent = fechaLarga(puntos[i].f) + ' · ' + fmtKg(puntos[i].v) + ' kg'; tip.hidden = false; tip.style.left = Math.min(Math.max(X(i) / W * 100, 14), 86) + '%'; });
+      tip.textContent = fechaLarga(puntos[i].f) + ' · ' + fmtKg(puntos[i].v) + ' ' + u; tip.hidden = false; tip.style.left = Math.min(Math.max(X(i) / W * 100, 14), 86) + '%'; });
     svg.addEventListener('pointerleave', () => { tip.hidden = true; });
     return caja;
   }
@@ -2672,7 +2866,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -2923,6 +3117,172 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     Object.keys(ahora).forEach(k => { if (JSON.stringify(S.hist[k]) !== JSON.stringify(ahora[k])) { S.hist[k] = ahora[k]; cambios[k] = ahora[k]; } });
     histPoner(cambios); persistAll(); persistState(); bor = null; renderAll(); pintarEditor(); mostrarId('plan');
     return 'Guardado.';
+  }
+  // ---------- alimentación (tools/nutricion-ui.js): diario, alimentos, recetas, objetivos e historial. Los cálculos están en nutricion.js ----------
+  const nu = { f: hoyISO(), modo: 'dia', c: 'com', q: '', receta: null, dias: 14 }, NR = () => MOD.nutri.R;
+  const nuO = () => NR().o || { cal: 1, agua: 0 }, conCal = () => nuO().cal !== 0;
+  const NUTR = [['p', 1, 'Proteína'], ['h', 2, 'Carbohidratos'], ['g', 3, 'Grasa'], ['', 4, 'Fibra']];
+  const nEs = n => n == null ? 'sin dato' : n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const estadoTxt = e => e && NUT.ESTADOS[e] ? NUT.ESTADOS[e] : '';
+  const propios = () => Object.keys(NR()).filter(k => /^[ar]\|/.test(k)).map(k => alimentoDe(k.slice(2))).filter(Boolean);
+  /** Alimento por identificador: biblioteca, propio o receta. */
+  function alimentoDe(id){
+    const b = NUT.porId(id); if (b) return b; const a = NR()['a|' + id]; if (a) return Object.assign({ id, propio: 1 }, a);
+    const r = NR()['r|' + id]; if (!r) return null; const c = NUT.receta(r); return { id, n: r.n, v: c.v, e: 'h', u: [['porción', c.racion]], receta: 1 };
+  }
+  const resumenLinea = (v, g) => { const p = NUT.sumar([{ v, g }]); return (conCal() && v[0] !== null ? p.t[0] + ' kcal · ' : '') + 'P ' + (v[1] === null ? '–' : nEs(p.t[1])) + ' · C ' + (v[2] === null ? '–' : nEs(p.t[2])) + ' · G ' + (v[3] === null ? '–' : nEs(p.t[3])); };
+  const nuIr = (modo, extra) => { Object.assign(nu, extra || {}, { modo }); pintarNutri(true); };
+  const campoN = (txt, valor, o) => { const i = el(o && o.lista ? 'select' : 'input'), x = o || {}; if (x.lista) x.lista.forEach(([v, t]) => { const q = el('option', null, t); q.value = v; if (String(v) === String(valor)) q.selected = true; i.append(q); }); else { i.value = valor == null ? '' : String(valor).replace('.', x.txt ? '.' : ','); if (!x.txt) i.inputMode = 'decimal'; i.maxLength = x.max || 10; if (x.ph) i.placeholder = x.ph; i.autocomplete = 'off'; } if (x.id) i.id = x.id; return { n: nodo('label', 'campo', el('span', null, txt), i), i }; };
+  const cabecera = (titulo, atras) => { const h = el('h3', null, titulo); h.tabIndex = -1; return nodo('div', 'nu-cab', boton('Volver', 'btn', () => nuIr(atras || 'dia')), h); };
+
+  function pintarNutri(foco){
+    const box = $('#nutriBody'); if (!box) return; const act = document.activeElement, clave = act && act.dataset && box.contains(act) ? act.dataset.nu : '';
+    const puerta = modPuerta('nutri', ['Lleva tu diario de alimentación', 'Anota lo que comes con alimentos mexicanos, los tuyos o tus recetas. Los objetivos y las calorías son opcionales: puedes ocultarlos.']);
+    if (puerta) { box.replaceChildren(puerta); return; }
+    // Mientras se escribe en un formulario no se vuelve a dibujar por un guardado en segundo plano
+    if (!foco && nu.modo !== 'dia' && nu.pintado === nu.modo) { const a = $('#nutriAviso'); if (a) a.textContent = MOD.nutri.aviso; return; }
+    const aviso = el('p', 'tnote'); aviso.id = 'nutriAviso'; aviso.setAttribute('role', 'status'); aviso.textContent = MOD.nutri.aviso;
+    box.replaceChildren(aviso, ...({ dia: nuDia, anadir: nuAnadir, porcion: nuPorcion, alimento: nuAlimento, receta: nuReceta, mios: nuMios, historial: nuHistorial, ajustes: nuAjustes }[nu.modo])()); nu.pintado = nu.modo;
+    if (foco) { const h = box.querySelector('h3'); if (nu.modo !== 'dia' && h) { h.focus({ preventScroll: true }); $('#nutricion').scrollIntoView(); } } else if (clave) { const n = box.querySelector('[data-nu="' + clave + '"]'); if (n) n.focus({ preventScroll: true }); }
+  }
+  MOD.nutri.oye.push(() => pintarNutri());
+
+  // ----- el día -----
+  function tarjetaTotales(s, o){
+    const card = el('article', 'tarjeta nu-tot'); if (conCal()) card.append(nodo('p', 'nu-kcal', el('b', 'nu-n', fmt(s.t[0])), el('span', null, 'kcal' + (o.k ? ' de ' + fmt(o.k) : ''))));
+    const dl = el('dl', 'nu-mac'); NUTR.forEach(([k, i, t]) => { const obj = k && o[k], d = el('div'); d.append(el('dt', null, t), el('dd', 'nu-n', s.n && s.falta[i] === s.n ? 'sin dato' : nEs(s.t[i]) + ' g' + (obj ? ' de ' + obj : ''))); if (obj) { const b = el('div', 'barra'), j = el('i'); j.style.width = Math.min(100, s.t[i] / obj * 100) + '%'; b.setAttribute('aria-hidden', 'true'); b.append(j); d.append(b); } dl.append(d); });
+    card.append(dl); const f = NUTR.filter(([, i]) => s.falta[i]).map(([, i, t]) => t.toLowerCase() + ' (' + plural(s.falta[i], 'alimento', 'alimentos') + ')'); if (conCal() && s.falta[0]) f.unshift('calorías (' + plural(s.falta[0], 'alimento', 'alimentos') + ')');
+    if (f.length) card.append(el('p', 'tnote', 'Total incompleto: faltan datos de ' + f.join(', ') + '.')); return card;
+  }
+  function nuDia(){
+    const hoy = hoyISO(), o = nuO(), lista = NUT.deDia(NR(), nu.f), f = el('input'); f.type = 'date'; f.value = nu.f; f.max = hoy; f.setAttribute('aria-label', 'Día'); f.dataset.nu = 'fecha'; f.addEventListener('change', () => { if (/^\d{4}-\d\d-\d\d$/.test(f.value) && f.value <= hoy) nuFecha(f.value); });
+    const ir = (t, l, n) => { const b = boton(t, 'btn ed-ic', () => nuFecha(NUT.masDias(nu.f, n))); b.setAttribute('aria-label', l); b.dataset.nu = 'ir' + n; b.disabled = n > 0 && nu.f >= hoy; return b; };
+    const h = el('h3', null, nu.f === hoy ? 'Hoy' : nu.f === NUT.masDias(hoy, -1) ? 'Ayer' : fechaLarga(nu.f)); h.setAttribute('aria-live', 'polite');
+    const partes = [nodo('div', 'nu-dia', ir('‹', 'Día anterior', -1), h, ir('›', 'Día siguiente', 1), f), tarjetaTotales(NUT.sumar(lista), o)];
+    if (nu.msg) { partes.push(el('p', 'tnote', nu.msg)); nu.msg = ''; }
+    const grid = el('div', 'nu-comidas');
+    Object.entries(NUT.COMIDAS).forEach(([c, t]) => {
+      const l = lista.filter(x => x.c === c), ul = el('ul'), s = NUT.sumar(l), art = nodo('article', 'tarjeta nu-comida', nodo('div', 'nu-ch', el('h4', null, t), l.length && conCal() ? el('span', 'nu-n', fmt(s.t[0]) + ' kcal') : null), ul);
+      l.forEach(x => { const b = boton('', 'nu-item', () => nuIr('porcion', { ali: { id: x.a || '', n: x.n, v: x.v, e: x.e || '', u: (alimentoDe(x.a || '') || {}).u || [] }, edita: x.k, destino: 'dia', c, q0: x })); b.append(el('b', null, x.n), el('span', null, (x.u ? nEs(x.q) + ' ' + x.u + ' · ' : '') + nEs(x.g) + ' g'), el('small', null, resumenLinea(x.v, x.g))); ul.append(nodo('li', null, b)); });
+      const mas = boton('Añadir', 'btn', () => nuIr('anadir', { c, q: '', destino: 'dia' })); mas.setAttribute('aria-label', 'Añadir a ' + t.toLowerCase()); mas.dataset.nu = 'mas' + c;
+      const pie = nodo('div', 'acciones', mas); if (l.length > 1) pie.append(boton('Guardar como comida frecuente', 'link', b => { const i = campoN('Nombre de la comida', t, { txt: 1, max: 80 }); b.replaceWith(nodo('div', 'nu-linea', i.n, boton('Guardar', 'btn', () => { const n = i.i.value.trim(); if (!n) return i.i.focus(); nu.msg = 'Guardada en tus comidas frecuentes.'; modPoner('nutri', { ['c|' + modId()]: { n, i: l.map(({ k, c, ...r }) => r) } }); }))); i.i.focus(); }));
+      art.append(pie); grid.append(art);
+    });
+    partes.push(grid);
+    if (o.agua) partes.push(nuAgua(o));
+    partes.push(nodo('nav', 'atajos', boton('Historial', 'btn', () => nuIr('historial')), boton('Mis alimentos y recetas', 'btn', () => nuIr('mios')), boton('Objetivos y ajustes', 'btn', () => nuIr('ajustes'))));
+    return partes;
+  }
+  async function nuFecha(f){ nu.f = f; if (MOD.nutri.desde && f < MOD.nutri.desde) { pintarNutri(); if (!await modAtras('nutri', NUT.masDias(f, -31))) nu.msg = 'No se pudo leer ese día. Revisa tu conexión.'; } pintarNutri(); }
+  function nuAgua(o){
+    const k = 'h|' + nu.f, ml = (NR()[k] || {}).ml || 0, pon = n => modPoner('nutri', { [k]: n > 0 ? { ml: Math.min(10000, n) } : null });
+    const b = (t, n, l) => { const x = boton(t, 'btn', () => pon(ml + n)); x.setAttribute('aria-label', l); x.dataset.nu = 'agua' + n; x.disabled = n < 0 && !ml; return x; };
+    return nodo('article', 'tarjeta nu-agua', nodo('div', 'nu-ch', el('h4', null, 'Agua y otras bebidas'), el('span', 'nu-n', fmt(ml) + ' ml' + (o.a ? ' de ' + fmt(o.a) : ''))), nodo('div', 'acciones', b('+ 250 ml', 250, 'Añadir un vaso de 250 mililitros'), b('+ 500 ml', 500, 'Añadir medio litro'), b('− 250 ml', -250, 'Quitar 250 mililitros')));
+  }
+
+  // ----- añadir -----
+  function recientes(){
+    const n = {}, ult = {}; Object.keys(NR()).filter(k => k.startsWith('d|') && k.slice(2, 12) >= NUT.masDias(hoyISO(), -30)).sort().forEach(k => { const a = NR()[k].a; if (a) { n[a] = (n[a] || 0) + 1; ult[a] = NR()[k]; } });
+    const fav = Object.keys(NR()).filter(k => k.startsWith('f|')).map(k => k.slice(2)); return { ult, ids: fav.concat(Object.keys(n).filter(a => !fav.includes(a)).sort((a, b) => n[b] - n[a])).filter(a => alimentoDe(a)).slice(0, 20) };
+  }
+  function filaAli(a, ult){
+    const b = boton('', 'nu-item', () => nuIr('porcion', { ali: a, edita: null, q0: ult || null })), fav = !!NR()['f|' + a.id], e = estadoTxt(a.e);
+    b.append(el('b', null, a.n), el('span', null, [a.receta ? 'receta tuya' : e, a.propio ? 'alimento tuyo' : ''].filter(Boolean).join(' · ')), el('small', null, 'Por 100 g: ' + resumenLinea(a.v, 100)));
+    const s = boton(fav ? '★' : '☆', 'btn ed-ic', () => { modPoner('nutri', { ['f|' + a.id]: fav ? null : { t: 1 } }); s.replaceWith(filaAli(a, ult).querySelector('.ed-ic')); }); s.setAttribute('aria-label', (fav ? 'Quitar de favoritos: ' : 'Marcar como favorito: ') + a.n); s.setAttribute('aria-pressed', String(fav)); return nodo('li', 'nu-fila', b, s);
+  }
+  function nuAnadir(){
+    const enReceta = nu.destino === 'receta', q = el('input'), ul = el('ul', 'nu-lista'), cuenta = el('p', 'tnote'); q.type = 'search'; q.placeholder = 'Nopal, tortilla, pollo…'; q.value = nu.q; q.id = 'nuBusca'; cuenta.setAttribute('role', 'status');
+    const lista = () => { nu.q = q.value; ul.replaceChildren(); if (q.value.trim()) { const r = NUT.buscar(q.value, propios()); cuenta.textContent = r.length ? plural(r.length, 'resultado', 'resultados') : 'Sin resultados. Puedes escribirlo tú con los datos de la etiqueta.'; r.slice(0, 30).forEach(a => ul.append(filaAli(a))); } else { const r = recientes(); cuenta.textContent = r.ids.length ? 'Tus favoritos y lo que más anotas' : 'Escribe el nombre de un alimento. Hay ' + NUT.ALIMENTOS.length + ' en la biblioteca.'; r.ids.forEach(id => ul.append(filaAli(alimentoDe(id), r.ult[id]))); } };
+    q.addEventListener('input', lista); lista();
+    const partes = [cabecera(enReceta ? 'Añadir ingrediente' : 'Añadir a ' + NUT.COMIDAS[nu.c].toLowerCase(), enReceta ? 'receta' : 'dia'), nodo('label', 'campo', el('span', null, 'Buscar alimento'), q), nodo('div', 'acciones', boton('Escribir un alimento', 'btn', () => nuIr('alimento', { editaA: null, sugerido: q.value.trim() })))];
+    if (!enReceta) {
+      const ayer = NUT.masDias(nu.f, -1), la = NUT.deDia(NR(), ayer).filter(x => x.c === nu.c), mete = l => { const c = {}; l.forEach((x, i) => { const { k, c: _, ...r } = x; c['d|' + nu.f + '|' + modId() + i.toString(36)] = Object.assign({ c: nu.c }, r); }); modPoner('nutri', c); nuIr('dia'); };
+      if (la.length) partes[2].append(boton('Copiar lo del día anterior (' + la.length + ')', 'btn', () => mete(la)));
+      const fr = Object.keys(NR()).filter(k => k.startsWith('c|')); if (fr.length) partes.push(nodo('div', 'nu-frec', el('h4', null, 'Comidas frecuentes'), nodo('div', 'acciones', ...fr.map(k => boton(NR()[k].n + ' (' + NR()[k].i.length + ')', 'btn', () => mete(NR()[k].i))))));
+    }
+    partes.push(cuenta, ul); return partes;
+  }
+  function nuPorcion(){
+    const a = nu.ali, e = nu.q0, unidades = (a.u || []).map((u, i) => [i, u[0] + ' (' + nEs(u[1]) + ' g)']).concat([['', 'gramos']]);
+    let ini = ['1', 0]; if (!(a.u || []).length) ini = ['100', '']; if (e) { const i = (a.u || []).findIndex(u => u[0] === e.u); ini = i >= 0 ? [e.q, i] : [e.g, '']; }
+    const q = campoN('Cantidad', ini[0], { id: 'nuCant' }), u = campoN('Medida', ini[1], { lista: unidades }), v = el('p', 'nu-previa'), err = el('p', 'tnote'); v.setAttribute('aria-live', 'polite'); err.setAttribute('role', 'alert');
+    const c = nu.destino === 'dia' && campoN('Comida', nu.c, { lista: Object.entries(NUT.COMIDAS) });
+    const calc = () => { const g = NUT.gramos(a, q.i.value, u.i.value); v.textContent = g === null ? '' : nEs(g) + ' g · ' + resumenLinea(a.v, g); return g; }; [q, u].forEach(x => x.i.addEventListener('input', () => { err.textContent = ''; calc(); })); calc();
+    const guarda = () => {
+      const g = calc(); if (g === null) { err.textContent = 'Escribe una cantidad mayor que 0 y de hasta 5000 g.'; q.i.focus(); return; }
+      const d = { n: a.n, g, v: a.v }; if (a.id) d.a = a.id; if (a.e) d.e = a.e; if (u.i.value !== '') { d.u = a.u[+u.i.value][0]; d.q = Math.round(NUT.num(q.i.value) * 100) / 100; }
+      if (nu.destino === 'receta') { if (nu.editaI != null) nu.receta.i[nu.editaI] = d; else nu.receta.i.push(d); return nuIr('receta'); }
+      modPoner('nutri', { [nu.edita || 'd|' + nu.f + '|' + modId()]: Object.assign({ c: c.i.value }, d) }); nuIr('dia');
+    };
+    const card = nodo('article', 'tarjeta nu-form', el('p', null, estadoTxt(a.e) ? 'Valores del alimento ' + estadoTxt(a.e) + '. ' + (a.e === 'c' ? 'Pésalo antes de cocinarlo.' : a.e === 'h' ? 'Pésalo ya cocinado.' : '') : 'No se indicó si está crudo o cocido.'), nodo('div', 'nu-campos', q.n, u.n, c && c.n), v, err,
+      nodo('div', 'acciones', boton(nu.edita || nu.editaI != null ? 'Guardar' : 'Añadir', 'btn gold', guarda), nu.edita && boton('Quitar', 'btn', () => { modPoner('nutri', { [nu.edita]: null }); nuIr('dia'); }), nu.editaI != null && nu.destino === 'receta' && boton('Quitar', 'btn', () => { nu.receta.i.splice(nu.editaI, 1); nuIr('receta'); })));
+    q.i.addEventListener('keydown', x => { if (x.key === 'Enter') guarda(); });
+    const b = NUT.porId(a.id); if (b) card.append(el('p', 'tnote', 'Fuente: ' + NUT.FUENTE.nombre + ', n.º ' + a.id.slice(1) + ' («' + b.d + '»).'));
+    return [cabecera(a.n, nu.edita ? 'dia' : nu.editaI != null ? 'receta' : 'anadir'), card];
+  }
+
+  // ----- alimentos y recetas propios -----
+  function nuAlimento(){
+    const k = nu.editaA, a = k ? NR()[k] : { n: nu.sugerido || '', v: [null, null, null, null, null], e: '', u: [] }, err = el('p', 'tnote'), av = el('p', 'tnote'); err.setAttribute('role', 'alert'); av.setAttribute('role', 'status');
+    const n = campoN('Nombre', a.n, { txt: 1, max: 120 }), e = campoN('Estado', a.e, { lista: [['', 'Sin indicar'], ['c', 'Crudo'], ['h', 'Cocido'], ['l', 'Listo para comer']] }), por = campoN('Los valores son por', '100', { lista: [['100', '100 g'], ['x', 'una porción de…']] }), pg = campoN('Gramos de la porción', '', {});
+    pg.n.hidden = true; por.i.addEventListener('change', () => { pg.n.hidden = por.i.value === '100'; });
+    const c = ['Calorías (kcal)', 'Proteína (g)', 'Carbohidratos (g)', 'Grasa (g)', 'Fibra (g)'].map((t, i) => campoN(t, a.v[i], {})), un = campoN('Medida propia (opcional)', (a.u[0] || [])[0] || '', { txt: 1, max: 40, ph: 'pieza, rebanada, vaso' }), ug = campoN('Gramos de esa medida', (a.u[0] || [])[1], {});
+    const lee = () => { const v = c.map(x => x.i.value.trim()); return por.i.value === '100' ? NUT.vector(v.map(x => x === '' ? null : NUT.num(x) === null ? 'x' : x)) : NUT.desdePorcion(v, pg.i.value); };
+    c.concat(pg).forEach(x => x.i.addEventListener('input', () => { const v = lee(); av.textContent = v ? NUT.avisoVector(v) : ''; }));
+    const guarda = () => {
+      const v = lee(), nom = n.i.value.trim(); if (!nom) { err.textContent = 'Escribe un nombre.'; return n.i.focus(); } if (!v) { err.textContent = 'Revisa los valores: hace falta al menos uno de los cuatro primeros, y en 100 g no puede haber más de 100 g de nutrientes. Deja vacío lo que no sepas.'; return c[0].i.focus(); }
+      const g = NUT.num(ug.i.value), u = un.i.value.trim(); if (u && !(g > 0 && g <= 5000)) { err.textContent = 'Indica cuántos gramos pesa esa medida.'; return ug.i.focus(); }
+      const id = k ? k.slice(2) : modId(), d = { n: nom, v, e: e.i.value, u: u ? [[u, Math.round(g * 10) / 10]] : [] }; modPoner('nutri', { ['a|' + id]: d }); if (k) nuIr('mios'); else nuIr('porcion', { ali: Object.assign({ id, propio: 1 }, d), edita: null, q0: null });
+    };
+    return [cabecera(k ? 'Editar alimento' : 'Escribir un alimento', k ? 'mios' : 'anadir'), nodo('article', 'tarjeta nu-form', el('p', null, 'Copia los datos de la etiqueta. Lo que no venga, déjalo vacío: se mostrará como «sin dato», no como cero.'), nodo('div', 'nu-campos', n.n, e.n, por.n, pg.n), nodo('div', 'nu-campos', ...c.map(x => x.n)), nodo('div', 'nu-campos', un.n, ug.n), av, err, nodo('div', 'acciones', boton('Guardar', 'btn gold', guarda)))];
+  }
+  function nuReceta(){
+    const r = nu.receta, n = campoN('Nombre de la receta', r.n, { txt: 1, max: 120 }), t = campoN('Peso ya cocinada (g, opcional)', r.tot, {}), p = campoN('Porciones', r.rac || 1, {}), err = el('p', 'tnote'), res = el('div'), ul = el('ul', 'nu-lista'); err.setAttribute('role', 'alert'); res.setAttribute('aria-live', 'polite');
+    const lee = () => { r.n = n.i.value.trim(); const a = NUT.num(t.i.value), b = NUT.num(p.i.value); if (a > 0) r.tot = a; else delete r.tot; r.rac = b >= 1 && b <= 50 ? b : 1; };
+    const calc = () => { lee(); res.replaceChildren(); if (!r.i.length) return; const c = NUT.receta(r); res.append(el('p', 'nu-previa', 'Por porción (' + nEs(c.racion) + ' g): ' + resumenLinea(c.v, c.racion)), el('p', 'tnote', r.tot ? 'Repartido sobre el peso cocinado.' : 'Usa el peso de los ingredientes (' + nEs(c.crudo) + ' g). Al cocinar cambia el agua: si pesas el plato terminado, la porción será más exacta.')); }; [n, t, p].forEach(x => x.i.addEventListener('input', calc));
+    r.i.forEach((x, i) => { const b = boton('', 'nu-item', () => { lee(); nuIr('porcion', { ali: { id: x.a || '', n: x.n, v: x.v, e: x.e || '', u: (alimentoDe(x.a || '') || {}).u || [] }, edita: null, editaI: i, destino: 'receta', q0: x }); }); b.append(el('b', null, x.n), el('span', null, nEs(x.g) + ' g'), el('small', null, resumenLinea(x.v, x.g))); ul.append(nodo('li', null, b)); }); calc();
+    const guarda = () => { lee(); if (!r.n) { err.textContent = 'Escribe un nombre.'; return n.i.focus(); } if (!r.i.length) { err.textContent = 'Añade al menos un ingrediente.'; return; } const { k, ...d } = r; modPoner('nutri', { [k || 'r|' + modId()]: d }); nuIr('mios'); };
+    return [cabecera(r.k ? 'Editar receta' : 'Nueva receta', 'mios'), nodo('article', 'tarjeta nu-form', n.n, el('h4', null, 'Ingredientes'), r.i.length ? ul : el('p', 'tnote', 'Todavía no hay ingredientes.'), r.i.length < 40 && nodo('div', 'acciones', boton('Añadir ingrediente', 'btn', () => { lee(); nuIr('anadir', { destino: 'receta', q: '', editaI: null }); })), nodo('div', 'nu-campos', t.n, p.n), res, err, nodo('div', 'acciones', boton('Guardar receta', 'btn gold', guarda)))];
+  }
+  function nuMios(){
+    const R = NR(), de = p => Object.keys(R).filter(k => k.startsWith(p + '|')).sort((a, b) => R[a].n.localeCompare(R[b].n, 'es')), quitar = (k, t) => { const b = boton('Borrar', 'link', () => { if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = 'Toca otra vez'; return; } const c = { [k]: null }; if (R['f|' + k.slice(2)]) c['f|' + k.slice(2)] = null; modPoner('nutri', c); nuIr('mios'); }); b.setAttribute('aria-label', 'Borrar ' + t); return b; };
+    const sec = (t, p, vacio, fila) => { const l = de(p), ul = el('ul', 'nu-lista'); l.forEach(k => ul.append(nodo('li', 'nu-fila', fila(k), quitar(k, R[k].n)))); return nodo('article', 'tarjeta nu-form', el('h4', null, t), l.length ? ul : el('p', 'tnote', vacio)); };
+    const item = (t, d, fn) => { const b = boton('', 'nu-item', fn); b.append(el('b', null, t), el('span', null, d)); return b; };
+    const rec = sec('Recetas', 'r', 'Una receta junta varios ingredientes y calcula cada porción.', k => item(R[k].n, plural(R[k].i.length, 'ingrediente', 'ingredientes') + ' · ' + plural(R[k].rac, 'porción', 'porciones'), () => nuIr('receta', { receta: Object.assign(JSON.parse(JSON.stringify(R[k])), { k }) }))); rec.append(nodo('div', 'acciones', boton('Nueva receta', 'btn', () => nuIr('receta', { receta: { n: '', i: [], rac: 1 } }))));
+    return [cabecera('Mis alimentos y recetas'), el('p', 'tnote', 'Borrar algo de aquí no cambia lo que ya anotaste en tu diario.'), rec, sec('Alimentos', 'a', 'Aquí aparecen los alimentos que escribas tú.', k => item(R[k].n, 'Por 100 g: ' + resumenLinea(R[k].v, 100), () => nuIr('alimento', { editaA: k }))),
+      sec('Comidas frecuentes', 'c', 'Guárdalas desde tu diario cuando una comida tenga dos alimentos o más.', k => nodo('div', 'nu-item', el('b', null, R[k].n), el('span', null, R[k].i.map(x => x.n).join(', '))))];
+  }
+
+  // ----- historial -----
+  function nuHistorial(){
+    const hoy = hoyISO(), R = NR(), sem = NUT.resumen(R, hoy, 7), mes = NUT.resumen(R, hoy, 28), ini = NUT.masDias(hoy, 1 - nu.dias), dias = [...new Set(Object.keys(R).filter(k => k.startsWith('d|')).map(k => k.slice(2, 12)))].filter(f => f >= ini).sort(), sumas = dias.map(f => ({ f, s: NUT.sumar(NUT.deDia(R, f)) }));
+    const que = nu.que || (conCal() ? '0' : '1'), i = +que, NOM = ['Calorías', 'Proteína', 'Carbohidratos', 'Grasa', 'Fibra'], ops = NOM.map((t, k) => [k, t]).filter(x => x[0] || conCal());
+    const media = (t, r) => nodo('article', 'tarjeta nu-media', el('h4', null, t), r.dias ? nodo('dl', 'nu-mac', ...ops.map(([k, n]) => nodo('div', null, el('dt', null, n), el('dd', 'nu-n', nEs(r.media[k]) + (k ? ' g' : ' kcal'))))) : el('p', 'tnote', 'Sin registros.'), el('p', 'tnote', r.dias ? 'Media de los ' + plural(r.dias, 'día anotado', 'días anotados') + ' de ' + r.de + '. Los días vacíos no cuentan.' + (r.agua ? ' Bebida: ' + fmt(r.agua) + ' ml al día (' + plural(r.diasAgua, 'día', 'días') + ').' : '') : ''));
+    const partes = [cabecera('Historial'), nodo('div', 'nu-medias', media('Últimos 7 días', sem), media('Últimos 28 días', mes))];
+    if (!dias.length) { partes.push(vacio_('Aún no hay días anotados', 'Cuando registres comidas verás aquí tus medias y cada día.')); } else {
+      const pts = sumas.filter(x => x.s.falta[i] < x.s.n).map(x => ({ f: x.f, v: x.s.t[i] })), sel = campoN('Ver', que, { lista: ops }); sel.i.addEventListener('change', () => nuIr('historial', { que: sel.i.value })); partes.push(nodo('article', 'tarjeta nu-form', sel.n, pts.length > 1 ? grafica(pts, NOM[i] + ' por día', i ? 'g' : 'kcal', ['día', 'días']) : el('p', 'tnote', 'La gráfica aparece con dos días anotados.')));
+      const tb = el('tbody'), th = nodo('tr', null, ...['Día'].concat(ops.map(x => x[1])).map(t => { const c = el('th', null, t); c.scope = 'col'; return c; })); sumas.slice().reverse().forEach(x => { const b = boton(fechaLarga(x.f), 'link', () => { nu.f = x.f; nuIr('dia'); }); tb.append(nodo('tr', null, nodo('td', null, b), ...ops.map(([k]) => el('td', 'num', x.s.falta[k] === x.s.n ? '–' : nEs(x.s.t[k]) + (x.s.falta[k] ? '*' : ''))))); });
+      partes.push(nodo('div', 'tbl', nodo('table', null, nodo('thead', null, th), tb))); if (sumas.some(x => x.s.falta.some(Boolean))) partes.push(el('p', 'tnote', '* Faltan datos de algún alimento de ese día.'));
+    }
+    partes.push(nodo('div', 'acciones', boton('Ver días anteriores', 'btn', async b => { b.disabled = true; nu.dias += 30; if (await modAtras('nutri', NUT.masDias(hoy, -nu.dias))) nuIr('historial'); else { nu.dias -= 30; b.disabled = false; b.textContent = 'No se pudieron leer. Reintentar'; } }))); return partes;
+  }
+
+  // ----- objetivos, mantenimiento y ajustes -----
+  function nuAjustes(){
+    const o = nuO(), err = el('p', 'tnote'), av = el('div'); err.setAttribute('role', 'alert'); av.setAttribute('role', 'status'); const chk = (t, v) => { const i = el('input'); i.type = 'checkbox'; i.checked = v; return { n: nodo('label', 'mas-chk', i, el('span', null, t)), i }; }, cal = chk('Mostrar calorías', conCal()), agua = chk('Llevar también el agua y otras bebidas', !!o.agua);
+    const c = [['k', 'Calorías (kcal)'], ['p', 'Proteína (g)'], ['h', 'Carbohidratos (g)'], ['g', 'Grasa (g)'], ['a', 'Bebida (ml)']].map(([k, t]) => [k, campoN(t, o[k], { max: 5, ph: 'sin objetivo' })]); const ver = () => { c[0][1].n.hidden = !cal.i.checked; c[4][1].n.hidden = !agua.i.checked; }; [cal, agua].forEach(x => x.i.addEventListener('change', ver)); ver();
+    const guarda = () => { const x = { cal: cal.i.checked, agua: agua.i.checked, m: nuO().m }; c.forEach(([k, f]) => { x[k] = f.i.value.trim(); }); const r = NUT.objetivo(x); err.textContent = r.errores.join(' '); if (r.errores.length) return; r.o.agua = agua.i.checked ? 1 : 0; modPoner('nutri', { o: r.o }); av.replaceChildren(el('p', 'tnote', 'Guardado.'), ...r.avisos.map(t => el('p', 'alerta', t))); };
+    const obj = nodo('article', 'tarjeta nu-form', el('h4', null, 'Objetivos'), el('p', null, 'Todo es opcional. La app no elige cifras por ti: si tienes unas, ponlas aquí.'), cal.n, agua.n, nodo('div', 'nu-campos', ...c.map(x => x[1].n)), err, av, nodo('div', 'acciones', boton('Guardar ajustes', 'btn gold', guarda)));
+    return [cabecera('Objetivos y ajustes'), obj, nuEnergia(), nodo('article', 'tarjeta nu-form', el('h4', null, 'De dónde salen los datos'), el('p', null, NUT.FUENTE.nombre + ' (base pública del Departamento de Agricultura de Estados Unidos). ' + NUT.FUENTE.nota), el('p', 'tnote', NUT.FUENTE.cita),
+      NUT.fuentes().includes('codigo') ? null : el('p', 'tnote', 'Leer códigos de barras y reconocer alimentos en fotos no está disponible: haría falta conectar un servicio externo.')), nodo('article', 'tarjeta nu-form', modPrivacidad('nutri'))];
+  }
+  function nuEnergia(){
+    const det = el('details', 'tarjeta nu-ener'), out = el('div'); det.append(el('summary', null, 'Estimar mi mantenimiento (opcional)')); out.setAttribute('aria-live', 'polite'); const kg0 = SALUD && S.body.length ? S.body[S.body.length - 1].kg : '';
+    const ok = el('input'); ok.type = 'checkbox'; const s = campoN('Sexo para la fórmula', '', { lista: [['', 'Elige'], ['h', 'Hombre'], ['m', 'Mujer']] }), e = campoN('Edad', '', {}), k = campoN('Peso (kg)', kg0, {}), cm = campoN('Estatura (cm)', '', {}), a = campoN('Actividad', '1.55', { lista: NUT.ACTIVIDAD });
+    const muestra = (r, t) => { out.replaceChildren(el('p', 'nu-previa', 'Entre ' + fmt(r.desde) + ' y ' + fmt(r.hasta) + ' kcal al día'), el('p', 'tnote', t), boton('Usar ' + fmt(r.centro) + ' kcal como referencia', 'btn', () => { modPoner('nutri', { o: Object.assign({}, nuO(), { m: r.centro }) }); out.append(el('p', 'tnote', 'Guardada. Solo sirve para avisarte si tu objetivo se aleja mucho; no se convierte en objetivo.')); })); };
+    det.append(el('p', null, 'Es la energía con la que tu peso se mantendría más o menos estable. Dos personas iguales sobre el papel pueden necesitar cantidades bastante distintas.'), nodo('label', 'mas-chk', ok, el('span', null, 'Tengo 18 años o más, no estoy en embarazo ni lactancia, y no tengo una enfermedad ni un trastorno de la alimentación. Si no es tu caso, consulta a un profesional: esta fórmula no te sirve.')), nodo('div', 'nu-campos', s.n, e.n, k.n, cm.n, a.n),
+      nodo('div', 'acciones', boton('Calcular', 'btn', () => { if (!ok.checked) { out.replaceChildren(el('p', 'alerta', 'Marca la casilla para continuar. Si no se cumple, consulta a un profesional de la nutrición.')); return; } const r = NUT.energia({ adulto: true, sexo: s.i.value, edad: e.i.value, kg: k.i.value, cm: cm.i.value, actividad: a.i.value }); if (!r) { out.replaceChildren(el('p', 'alerta', 'Revisa los datos: edad de 18 a 80, peso de 35 a 250 kg y estatura de 130 a 220 cm.')); return; } muestra(r, 'Fórmula de Mifflin-St Jeor (1990) por tu nivel de actividad, con un margen del 10 %. No es una medición ni un objetivo. Estos datos no se guardan.'); }),
+        boton('Estimar con mi diario', 'btn', () => { const r = SALUD ? NUT.energiaObservada(NR(), S.body, hoyISO()) : null; if (!r) { out.replaceChildren(el('p', 'tnote', 'Hacen falta, en los últimos 28 días, 14 días anotados sin alimentos con calorías desconocidas y 4 pesajes repartidos en dos semanas' + (SALUD ? '.' : ', y tu autorización para usar medidas corporales.'))); return; } muestra(r, 'Según ' + r.dias + ' días anotados y ' + r.pesos + ' pesajes. Si olvidaste anotar cosas, saldrá más bajo de lo real.'); })), out); return det;
   }
 
   // ---------- render: progress ----------
@@ -3560,12 +3920,13 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const out = el('div','tout'); out.setAttribute('aria-live','polite');
     tcalc(box, [tselect('Sexo','kx',[['h','Hombre'],['m','Mujer']]), tfield('Edad','ke','28'), tfield('Peso (kg)','kw','78', lastKg), tfield('Estatura (cm)','kh','175'),
       tselect('Actividad','ka',[['1.375','Ligera (1–3 días de pesas)'],['1.55','Moderada (3–5 días)'],['1.725','Alta (6 días o trabajo físico)']], '1.55'),
-      tselect('Objetivo','kg',[['masa','Ganar masa (+300 kcal)'],['mant','Mantener'],['bajar','Bajar grasa (−450 kcal)']])], 'Calcular', () => {
+      tselect('Objetivo','kg',[['masa','Ganar masa (+300 kcal)'],['mant','Mantener'],['bajar','Bajar grasa (hasta −15 %)']])], 'Calcular', () => {
       out.replaceChildren();
       const age = nm($('#ke').value), kg = nm($('#kw').value), cm = nm($('#kh').value);
-      if (!(age >= 14 && age <= 90 && kg >= 30 && kg <= 300 && cm >= 120 && cm <= 230)) { out.append(el('p','tnote','Revisa los datos: edad 14–90, peso 30–300 kg y estatura 120–230 cm.')); return; }
+      if (!(age >= 18 && age <= 80 && kg >= 35 && kg <= 250 && cm >= 130 && cm <= 220)) { out.append(el('p','tnote','Revisa los datos: edad 18–80, peso 35–250 kg y estatura 130–220 cm. Para menores de edad, embarazo, lactancia o una enfermedad, esta fórmula no sirve: consulta a un profesional.')); return; }
       const bmr = 10*kg + 6.25*cm - 5*age + ($('#kx').value === 'h' ? 5 : -161), tdee = bmr * parseFloat($('#ka').value), goal = $('#kg').value;
-      const kcal = Math.round((tdee + (goal==='masa' ? 300 : goal==='bajar' ? -450 : 0))/10)*10;
+      const kcal = Math.round((tdee + (goal==='masa' ? 300 : goal==='bajar' ? -Math.min(450, tdee*0.15) : 0))/10)*10;
+      if (kcal < 1200) { out.append(el('p','tnote','El resultado queda por debajo de 1200 kcal al día. La app no propone cantidades tan bajas: consulta a un profesional de la nutrición.')); return; }
       const prot = Math.round(kg*(goal==='bajar' ? 2.2 : 2)), fat = Math.round(kg*0.9), carb = Math.max(0, Math.round((kcal - prot*4 - fat*9)/4));
       const k = el('div','kpis4'); k.append(kbox(fmt(kcal),'Kcal al día'), kbox(prot+' g','Proteína'), kbox(carb+' g','Carbohidratos'), kbox(fat+' g','Grasas')); out.append(k);
       const per = Math.round(prot/4/5)*5, water = r1(kg*0.035 + 0.5).toString().replace('.',','), wkc = goal==='masa' ? '+'+fmtKg(kg*0.0025)+' a +'+fmtKg(kg*0.005)+' kg' : goal==='bajar' ? '−'+fmtKg(kg*0.005)+' a −'+fmtKg(kg*0.0075)+' kg' : 'estable (±0,3 kg)';
@@ -3574,7 +3935,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
        ['Agua', 'unos '+water+' litros al día, más si sudas mucho'],
        ['Cambio de peso esperado', wkc+' por semana. Pésate en ayunas 3–4 veces y usa la media'],
        ['Mantenimiento estimado', fmt(Math.round(tdee/10)*10)+' kcal: tu referencia si el peso no se mueve como esperas']].forEach(([a, b]) => { const li = el('li'); li.append(el('b',null,a+': '), document.createTextNode(b)); ul.append(li); });
-      out.append(ul, el('p','tnote','Estimación con la fórmula Mifflin-St Jeor. Si en 2–3 semanas tu peso no cambia como esperas, ajusta 150 kcal. Esto no sustituye a un nutricionista.'));
+      out.append(ul, el('p','tnote','Estimación con la fórmula Mifflin-St Jeor. Si en 2–3 semanas tu peso no cambia como esperas, ajusta 150 kcal. No sirve durante el embarazo o la lactancia, ni con una enfermedad o un trastorno de la alimentación. Esto no sustituye a un nutricionista.'));
     });
     box.append(out);
   }
@@ -3783,7 +4144,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   })();
   // copia de tus datos (sirve también para pasar de un teléfono a otro)
   $('#btnExport').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM, hist:histTodo() }, null, 1)], {type:'application/json'});
+    const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM, hist:histTodo(), modulos: MODB.todo ? Object.keys(MOD).reduce((o, m) => { o[m] = MODB.todo(m); return o; }, {}) : undefined }, null, 1)], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rir-mis-datos-'+new Date().toISOString().slice(0,10)+'.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   if (window.claude) { $('#btnExport').hidden = true; $('#btnImport').hidden = true; }   // en Claude los datos ya se guardan en tu cuenta
@@ -3803,8 +4164,9 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       for (let w = 1; w <= 12; w++) S.prog['w'+w] = S.prog['w'+w] || {};
       const sinMedidas = !SALUD && S.body.length; if (!SALUD) S.body = [];
       persistAll(); renderAll();
+      if (MODB.reponer && d.modulos) { Object.keys(MOD).forEach(m => { const x = modImportar(m, d.modulos[m]); if (x) MODB.reponer(m, x); }); modIniciar(); }
       $('#importMsg').textContent = sinMedidas ? 'Datos importados, salvo las mediciones: falta tu autorización en Cuenta.' : 'Datos importados.';
     } catch(err) { $('#importMsg').textContent = 'Ese archivo no es una copia de RIR. Elige el .json que descargaste con "Descargar mis datos".'; }
   });
-  initStore();
+  initStore().finally(modIniciar);
 })();

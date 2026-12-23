@@ -75,4 +75,8 @@ return [
     // Medidas corporales por cuenta: al llegar al tope se avisa y no se borra nada
     'mediciones_max'    => 3660,
     'mediciones_pagina' => 500,
+
+    // Módulos opcionales: registros por cuenta. Al llegar al tope se avisa y no se borra nada
+    'nutricion_max' => 60000,
+    'descanso_max'  => 3660,
 ];

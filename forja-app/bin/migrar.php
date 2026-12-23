@@ -47,6 +47,9 @@ foreach ([
     'pagos' => "id VARCHAR(80) NOT NULL PRIMARY KEY, tipo VARCHAR(10) NOT NULL, usuario_id $int NULL, importe BIGINT NOT NULL, moneda VARCHAR(3) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL",
     'cuotas' => "usuario_id $int NOT NULL PRIMARY KEY, ia_dia $int NULL, ia_mes $int NULL, actualizado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'incidencias' => "id $id, titulo VARCHAR(120) NOT NULL, severidad VARCHAR(8) NOT NULL, estado VARCHAR(8) NOT NULL, notas TEXT NOT NULL, creada DATETIME NOT NULL, actualizada DATETIME NOT NULL",
+    // fase 7
+    'registros' => "usuario_id $int NOT NULL, modulo VARCHAR(8) NOT NULL, clave VARCHAR(60)" . ($mysql ? ' CHARACTER SET ascii COLLATE ascii_bin' : '') . " NOT NULL, datos TEXT NOT NULL, actualizado DATETIME NOT NULL, PRIMARY KEY (usuario_id, modulo, clave), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'fotos' => "id CHAR(32) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, fecha CHAR(10) NOT NULL, vista VARCHAR(8) NOT NULL, bytes $int NOT NULL, ancho $int NOT NULL, alto $int NOT NULL, huella CHAR(64) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'stripe_duplicadas' => "sub VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(12) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
 ] as $t => $cols) {
     if (!$existe("SELECT 1 FROM $t LIMIT 1")) { $pdo->exec("CREATE TABLE $t ($cols)$fin"); $hecho[] = $t; }
@@ -63,7 +66,7 @@ $s = $pdo->prepare("UPDATE usuarios SET pro_hasta = ? WHERE plan = 'pro' AND pro
 $s->execute([date('Y-m-d H:i:s', time() + 3 * 86400)]);
 if ($s->rowCount()) $hecho[] = 'fecha provisional a ' . $s->rowCount() . ' Pro';
 foreach (['idx_usu_customer' => 'usuarios (stripe_customer)', 'idx_usu_sub' => 'usuarios (stripe_sub)', 'idx_hist_usuario' => 'progreso_historial (usuario_id, id)',
-    'idx_cons_usuario' => 'consentimientos (usuario_id, tipo, id)', 'idx_verif_hash' => 'verif_tokens (token_hash)', 'idx_ia_creado' => 'ia_consumo (creado)'] as $nombre => $sobre) {
+    'idx_cons_usuario' => 'consentimientos (usuario_id, tipo, id)', 'idx_verif_hash' => 'verif_tokens (token_hash)', 'idx_ia_creado' => 'ia_consumo (creado)', 'idx_foto_usuario' => 'fotos (usuario_id, fecha)'] as $nombre => $sobre) {
     try { $pdo->exec("CREATE INDEX $nombre ON $sobre"); $hecho[] = $nombre; } catch (PDOException $e) { /* ya existe */ }
 }
 // Fase 2A: la versión 1B marcaba como borradas rutinas cuyas indicaciones seguían dentro (filas sin la clave "les").

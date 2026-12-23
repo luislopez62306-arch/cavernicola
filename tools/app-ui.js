@@ -11,7 +11,7 @@
 
   // ----- vistas -----
   const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], programas:['programas'], biblioteca:['biblioteca'],
-    herramientas:['herramientas'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
+    herramientas:['herramientas'], nutricion:['nutricion'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
   // En la barra inferior, lo que no tiene botón propio cuelga de «Más»
   const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach', editor:'plan' };
   const unaPagina = () => pref('ui-vista-completa') === '1';
@@ -28,7 +28,7 @@
     const marcado = EN_BARRA[vista] || 'mas';
     document.querySelectorAll('.barra-inf a').forEach(a => { if (a.dataset.v === marcado) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.querySelectorAll('.nav ul a[href^="#"]').forEach(a => { if (vistaDe(a.getAttribute('href').slice(1)) === vista && !todo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas();
+    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas(); if (vista === 'nutricion' || todo) pintarNutri();
   }
   function mostrar(id, conFoco){
     if (enfoqueActivo() && vistaDe(id) !== 'plan') salirEnfoque(false);
@@ -164,22 +164,23 @@
   }
 
   // ----- gráfica de una sola serie (fuerza estimada) -----
-  function grafica(puntos, titulo){
+  function grafica(puntos, titulo, u, cuenta){
+    u = u || 'kg'; cuenta = cuenta || ['sesión', 'sesiones'];
     const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
     const W = 560, H = 200, pl = 46, pr = 14, pt = 18, pb = 26;
     const vs = puntos.map(p => p.v), min = Math.min(...vs), max = Math.max(...vs), margen = Math.max((max - min) * 0.15, max * 0.04, 1);
     const lo = Math.max(0, Math.floor(min - margen)), hi = Math.ceil(max + margen);
     const X = i => pl + (puntos.length === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (puntos.length - 1)), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo || 1));
-    const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo + ': de ' + fmtKg(vs[0]) + ' a ' + fmtKg(vs[vs.length-1]) + ' kg en ' + plural(puntos.length, 'sesión', 'sesiones') });
+    const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo + ': de ' + fmtKg(vs[0]) + ' a ' + fmtKg(vs[vs.length-1]) + ' ' + u + ' en ' + plural(puntos.length, cuenta[0], cuenta[1]) });
     for (let g = 0; g <= 3; g++) { const v = lo + (hi - lo) * g / 3; svg.append(mk('line', { class: 'gr-guia', x1: pl, x2: W - pr, y1: Y(v), y2: Y(v) })); const t = mk('text', { class: 'gr-eje', x: pl - 8, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = fmtKg(Math.round(v)); svg.append(t); }
     svg.append(mk('polyline', { class: 'gr-linea', points: puntos.map((p, i) => X(i) + ',' + Y(p.v)).join(' ') }));
-    puntos.forEach((p, i) => { const c = mk('circle', { class: 'gr-punto', cx: X(i), cy: Y(p.v), r: 4.5 }); const tt = mk('title', {}); tt.textContent = fechaLarga(p.f) + ': ' + fmtKg(p.v) + ' kg'; c.append(tt); svg.append(c); });
+    puntos.forEach((p, i) => { const c = mk('circle', { class: 'gr-punto', cx: X(i), cy: Y(p.v), r: 4.5 }); const tt = mk('title', {}); tt.textContent = fechaLarga(p.f) + ': ' + fmtKg(p.v) + ' ' + u; c.append(tt); svg.append(c); });
     [[0, 'start'], [puntos.length - 1, 'end']].forEach(([i, a]) => { if (i === 0 && puntos.length === 1) return; const t = mk('text', { class: 'gr-eje', x: X(i), y: H - 6, 'text-anchor': a }); t.textContent = fechaCorta(puntos[i].f); svg.append(t); });
-    const ult = mk('text', { class: 'gr-valor', x: X(puntos.length - 1), y: Y(vs[vs.length-1]) - 10, 'text-anchor': 'end' }); ult.textContent = fmtKg(vs[vs.length-1]) + ' kg'; svg.append(ult);
+    const ult = mk('text', { class: 'gr-valor', x: X(puntos.length - 1), y: Y(vs[vs.length-1]) - 10, 'text-anchor': 'end' }); ult.textContent = fmtKg(vs[vs.length-1]) + ' ' + u; svg.append(ult);
     const tip = el('div', 'gr-tip'); tip.hidden = true;
     const caja = nodo('figure', 'gr', el('figcaption', null, titulo), svg, tip);
     svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; let i = 0; puntos.forEach((p, k) => { if (Math.abs(X(k) - x) < Math.abs(X(i) - x)) i = k; });
-      tip.textContent = fechaLarga(puntos[i].f) + ' · ' + fmtKg(puntos[i].v) + ' kg'; tip.hidden = false; tip.style.left = Math.min(Math.max(X(i) / W * 100, 14), 86) + '%'; });
+      tip.textContent = fechaLarga(puntos[i].f) + ' · ' + fmtKg(puntos[i].v) + ' ' + u; tip.hidden = false; tip.style.left = Math.min(Math.max(X(i) / W * 100, 14), 86) + '%'; });
     svg.addEventListener('pointerleave', () => { tip.hidden = true; });
     return caja;
   }
@@ -330,7 +331,7 @@
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();

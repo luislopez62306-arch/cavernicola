@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 // Orden de restauración: primero usuarios (las demás dependen). No se copian enlaces temporales, contadores ni alertas.
 const COPIA_TABLAS = ['usuarios', 'progreso', 'progreso_historial', 'rutinas', 'stripe_eventos', 'consentimientos', 'stripe_disputas', 'stripe_duplicadas', 'entrenos', 'ia_consumo', 'coach_mensajes', 'coach_memoria', 'coach_propuestas', 'coach_perfil', 'mediciones',
-    'admins', 'admin_auditoria', 'actividad', 'pagos', 'cuotas', 'incidencias'];
+    'admins', 'admin_auditoria', 'actividad', 'pagos', 'cuotas', 'incidencias', 'registros', 'fotos'];
 const COPIA_MAGIA = "RIRBK2\n";   // cabecera de una copia cifrada: magia + id de clave (8) + nonce (24) + texto cifrado
 
 function copia_conexion(): PDO {

@@ -434,3 +434,39 @@ fieldset.varios>.mas-chk{display:inline-flex;width:calc(50% - 6px)}
 .lugar-hoy{margin:var(--e2) 0 var(--e3)}
 .fst>summary{cursor:pointer;min-height:var(--toque);display:flex;align-items:center;font-size:var(--t-s);color:var(--fg2)}
 @media(min-width:720px){.ed-campos{grid-template-columns:repeat(4,minmax(0,1fr))}.ed-res{padding:var(--e5)}}
+/* ---- módulos: alimentación y descanso (fase 7) ---- */
+.nutri,.descanso{display:flex;flex-direction:column;gap:var(--e4);min-width:0}
+.mod-puerta,.nu-form,.nu-tot,.nu-comida,.nu-agua,.nu-media,.mod-priv{display:flex;flex-direction:column;gap:var(--e3);min-width:0}
+.mod-puerta .btn,.mod-priv>.btn{align-self:flex-start}
+.nutri h4,.descanso h4{margin:0;font-size:var(--t-m)}
+.nu-cab{display:flex;align-items:center;gap:var(--e3)}
+.nu-cab h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.nu-dia{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--e2)}
+.nu-dia h3{margin:0;text-align:center}
+.nu-dia input{grid-column:1/-1;min-height:var(--toque);padding:0 var(--e3);border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface-2);color:var(--fg);font:inherit}
+.nu-kcal{display:flex;align-items:baseline;gap:var(--e2);margin:0}
+.nu-kcal b{font-size:var(--t-xl);line-height:1}
+.nu-mac{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e3);margin:0}
+.nu-mac dt{font-size:var(--t-s);color:var(--mut)}
+.nu-mac dd{margin:0;font-weight:600}
+.nu-mac .barra{margin-top:var(--e1)}
+.nu-comidas,.nu-medias{display:grid;gap:var(--e4);min-width:0}
+.nu-ch{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e3);flex-wrap:wrap}
+.nu-comida ul,.nu-lista{list-style:none;margin:0;padding:0}
+.nu-comida li+li,.nu-lista li+li{border-top:1px solid var(--line)}
+.nu-item{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;min-height:var(--toque);padding:var(--e2) 0;background:none;border:0;color:var(--fg);font:inherit;text-align:left;overflow-wrap:anywhere}
+button.nu-item{cursor:pointer}
+.nu-item span,.nu-item small{font-size:var(--t-s);color:var(--mut)}
+.nu-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--e2)}
+.nu-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--e3);align-items:end}
+.nu-campos input,.nu-campos select,.nu-form .campo input,.nu-form .campo select{width:100%;min-width:0}
+.nu-linea{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:flex-end}
+.nu-previa{margin:0;font-size:var(--t-m);font-weight:600}
+.nu-ener>summary{cursor:pointer;min-height:var(--toque);display:flex;align-items:center;font-weight:600}
+.nu-ener[open]>*+*{margin-top:var(--e3)}
+.nutri .alerta,.descanso .alerta{margin:0;padding:var(--e3);border:1px solid var(--error);border-radius:var(--r-md)}
+.nutri .atajos .btn{flex:1 1 auto}
+.nutri [hidden]{display:none}
+@media(min-width:720px){.nu-comidas,.nu-medias{grid-template-columns:repeat(2,minmax(0,1fr))}.nu-mac{grid-template-columns:repeat(4,minmax(0,1fr))}.nu-comidas .nu-mac,.nu-medias .nu-mac{grid-template-columns:repeat(2,minmax(0,1fr))}.nu-dia{grid-template-columns:auto 1fr auto auto}.nu-dia input{grid-column:auto}}
+.nu-n{font-variant-numeric:tabular-nums;font-weight:600}
+.nu-mac dd.nu-n{font-size:var(--t-m)}

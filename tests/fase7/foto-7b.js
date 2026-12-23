@@ -1,0 +1,11 @@
+const hace = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), v = (n, a, g, x, extra) => Object.assign({ c: extra || 'com', n, a, g, v: x, e: 'h' }, {});
+module.exports = { nombre: '7b', semilla(u, L) {
+  const pon = (k, d) => L.sql('INSERT INTO registros (usuario_id, modulo, clave, datos, actualizado) VALUES (?, ?, ?, ?, ?)', [u.id, 'nutri', k, JSON.stringify(d), L.fecha()]);
+  L.sql("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'nutricion', '1', 1, ?)", [u.id, L.fecha()]);
+  for (let i = 0; i < 12; i++) { if (i === 4 || i === 9) continue; const d = 'd|' + hace(i) + '|x'; pon(d + 'aaa', Object.assign(v('Huevo revuelto', 'u01132', 122, [149, 9.99, 1.61, 10.98, 0], 'des'), { u: 'pieza grande', q: 2 })); pon(d + 'bbb', Object.assign(v('Frijol negro cocido', 'u16015', 172, [132, 8.86, 23.71, 0.54, 8.7]), { u: 'taza', q: 1 })); pon(d + 'ccc', v('Pechuga de pollo sin piel, asada al horno', 'u05064', 150 + i * 12, [165, 31.02, 0, 3.57, 0])); pon(d + 'ddd', v('Arroz blanco de grano largo, cocido', 'u20045', 158 + i * 8, [130, 2.69, 28.17, 0.28, 0.4])); pon(d + 'eee', Object.assign(v('Tortilla de maíz', 'u18363', 57, [218, 5.7, 44.64, 2.85, 6.3], 'cen'), { e: 'l' })); }
+  pon('h|' + hace(0), { ml: 1250 }); pon('o', { cal: 1, agua: 1, k: 2300, p: 150, a: 2500 });
+}, async fotos(p, n, X) {
+  const b = (t, o) => p.locator('#nutriBody').getByRole('button', Object.assign({ name: t }, o)); await X.ir(p, 'nutricion'); await X.foto(p, 'alimentacion-dia' + n); await X.ir(p, 'nutricion', '.nu-comidas'); await X.foto(p, 'alimentacion-comidas' + n);
+  await b('Añadir a comida').click(); await p.fill('#nuBusca', 'nopal'); await X.ir(p, 'nutricion'); await X.foto(p, 'alimentacion-buscar' + n); await p.locator('.nu-lista .nu-item').nth(0).click(); await X.ir(p, 'nutricion'); await X.foto(p, 'alimentacion-porcion' + n); await b('Volver').click(); await b('Volver').click();
+  await b('Historial').click(); await X.ir(p, 'nutricion'); await X.foto(p, 'alimentacion-historial' + n); await b('Volver').click(); await b('Objetivos y ajustes').click(); await p.locator('.nu-ener summary').click(); await X.ir(p, 'nutricion'); await X.foto(p, 'alimentacion-ajustes' + n);
+} };

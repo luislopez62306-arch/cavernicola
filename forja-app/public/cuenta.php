@@ -4,10 +4,17 @@ require __DIR__ . '/../src/layout.php';
 require __DIR__ . '/../src/stripe.php';
 require __DIR__ . '/../src/planes.php';
 require __DIR__ . '/../src/admin.php';
+require __DIR__ . '/../src/registros.php';
 $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
-$msg = ''; $err = ''; $msgRecup = ''; $msgSalud = '';
+$msg = ''; $err = ''; $msgRecup = ''; $msgSalud = ''; $msgMod = ''; $tipoMod = '';
+// tipo => [título, casilla para borrar, mensaje al borrar, autorización aparte para el coach IA]
+const PANELES_MODULO = [
+    'nutricion' => ['Alimentación', 'Entiendo que se borran mi diario, mis alimentos, recetas y objetivos, y no se puede deshacer.', 'Se borraron tus datos de alimentación.', 'coach_nutri'],
+    'descanso' => ['Descanso', 'Entiendo que se borran mis registros de descanso y no se puede deshacer.', 'Se borraron tus registros de descanso.', 'coach_descanso'],
+    'coach_nutri' => ['Compartir mi alimentación con el coach IA'], 'coach_descanso' => ['Compartir mi descanso con el coach IA'],
+];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
     $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$u['id']]);
@@ -19,6 +26,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif (post_str('acepto') !== '1') $msgRecup = 'Marca la casilla para continuar.';
         elseif ($accion === 'recup_si') { consentimiento_registrar($uid, true, 'recuperacion'); $msgRecup = 'Autorización registrada.'; }
         else { borrar_datos_recup($uid); $msgRecup = 'Se borraron tus respuestas de recuperación y molestias marcadas.'; }
+    } elseif (in_array(post_str('accion'), ['mod_si', 'mod_no', 'mod_borrar'], true) && in_array(post_str('tipo'), array_keys(PANELES_MODULO), true)) {
+        $accion = post_str('accion'); $uid = (int)$u['id']; $tipoMod = post_str('tipo');
+        if (limite_sumar('salud', (string)$uid, 900) > 30) { http_response_code(429); $msgMod = 'Demasiados cambios seguidos. Espera unos minutos.'; }
+        elseif ($accion === 'mod_no') {
+            foreach ([$tipoMod, PANELES_MODULO[$tipoMod][3] ?? null] as $t) if ($t && consentimiento($uid, $t, CONSENTIMIENTOS[$t][0])) consentimiento_registrar($uid, false, $t);
+            $msgMod = isset(PANELES_MODULO[$tipoMod][2]) ? 'Autorización retirada. Lo que anotaste queda guardado, pero ya no se muestra ni se usa.' : 'Autorización retirada. Ya no se enviará al coach IA.';
+        }
+        elseif (post_str('acepto') !== '1') $msgMod = 'Marca la casilla para continuar.';
+        elseif ($accion === 'mod_si') { consentimiento_registrar($uid, true, $tipoMod); $msgMod = 'Autorización registrada.'; }
+        elseif (isset(PANELES_MODULO[$tipoMod][2])) { borrar_modulo($uid, $tipoMod); $msgMod = PANELES_MODULO[$tipoMod][2]; }
     } elseif (in_array(post_str('accion'), ['salud_si', 'salud_no', 'salud_borrar'], true)) {
         $accion = post_str('accion'); $uid = (int)$u['id'];
         if (limite_sumar('salud', (string)$uid, 900) > 30) { http_response_code(429); $msgSalud = 'Demasiados cambios seguidos. Espera unos minutos.'; }
@@ -109,6 +126,26 @@ page_start('Cuenta', $u);
         <label class="small" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="acepto" value="1" required style="margin-top:4px"><span>Entiendo que se borran mis respuestas y molestias marcadas y no se puede deshacer.</span></label>
         <button class="btn" type="submit">Borrar estas respuestas</button></form>
     </div>
+    <?php
+    $uidP = (int)$u['id'];
+    $casilla = fn(string $t) => '<label class="small" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="acepto" value="1" required style="margin-top:4px"><span>' . e($t) . '</span></label>';
+    $form = fn(string $accion, string $tipo, string $dentro, string $boton, string $cls = '') => '<form method="post" action="cuenta.php#' . e($tipo) . '" style="display:flex;flex-direction:column;gap:12px">' . csrf_field()
+        . '<input type="hidden" name="accion" value="' . $accion . '"><input type="hidden" name="tipo" value="' . e($tipo) . '">' . $dentro . '<button class="btn' . $cls . '" type="submit">' . e($boton) . '</button></form>';
+    foreach (PANELES_MODULO as $tipo => $d): if (count($d) < 2) continue; $si = consentimiento($uidP, $tipo, CONSENTIMIENTOS[$tipo][0]); $ia = $d[3] ?? null; ?>
+    <div class="panel" id="<?= e($tipo) ?>" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
+      <div class="eyebrow">Privacidad</div><h3><?= e($d[0]) ?></h3>
+      <?php if ($msgMod && ($tipoMod === $tipo || $tipoMod === $ia)): ?><div class="alert ok" role="status"><?= e($msgMod) ?></div><?php endif; ?>
+      <p class="mut small">Estado: <b><?= $si ? 'autorizado' : 'sin autorizar' ?></b>.</p>
+      <?php if (!$si) echo $form('mod_si', $tipo, $casilla(CONSENTIMIENTOS[$tipo][1]), 'Autorizar', ' gold');
+      else { echo '<p class="mut small">' . e(CONSENTIMIENTOS[$tipo][1]) . '</p>', $form('mod_no', $tipo, '', 'Retirar autorización'); } ?>
+      <?php if ($si && $ia): $siIa = consentimiento($uidP, $ia, CONSENTIMIENTOS[$ia][0]); ?>
+        <div id="<?= e($ia) ?>" style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px"><b class="small"><?= e(PANELES_MODULO[$ia][0]) ?>: <?= $siIa ? 'autorizado' : 'sin autorizar' ?></b>
+        <?php if (!$siIa) echo $form('mod_si', $ia, $casilla(CONSENTIMIENTOS[$ia][1]), 'Permitir que el coach lo use');
+        else echo '<p class="mut small">' . e(CONSENTIMIENTOS[$ia][1]) . '</p>', $form('mod_no', $ia, '', 'Dejar de compartirlo'); ?></div>
+      <?php endif; ?>
+      <div style="border-top:1px solid var(--line);padding-top:14px"><?= $form('mod_borrar', $tipo, $casilla($d[1]), 'Borrar estos datos') ?></div>
+    </div>
+    <?php endforeach; ?>
     <div class="panel" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
       <div class="eyebrow">Tus datos</div><h3>Descargar o borrar</h3>
       <form method="post" action="exportar.php"><?= csrf_field() ?><button class="btn" type="submit">Descargar mis datos (JSON)</button></form>

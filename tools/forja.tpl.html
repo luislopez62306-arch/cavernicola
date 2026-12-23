@@ -1225,6 +1225,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   </div>
 </section>
 
+<section id="nutricion">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Alimentación</h2></div><p class="mut">Anota lo que comes si te ayuda. Puedes hacerlo sin objetivos y sin ver calorías.</p></div>
+    <div id="nutriBody" class="nutri"></div>
+  </div>
+</section>
+
 <section id="herramientas">
   <div class="wrap">
     <div class="sec-head"><div><h2>Mide, calcula y ajusta</h2></div><p class="mut">Registra tu peso y tus medidas, calcula calorías y proteína, estima tu 1RM y el peso para tus próximas reps, y monta la barra con sus series de aproximación.</p></div>
@@ -1599,6 +1606,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       renderAll();
     } catch(e) { store = {kind:'local'}; setSave('Guardado en este navegador', true); }
   }
+
+  /*__MODULOS_LOCAL__*/
 
   // ---------- metrics ----------
   function dayStats(w, d){
@@ -2303,12 +2312,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const out = el('div','tout'); out.setAttribute('aria-live','polite');
     tcalc(box, [tselect('Sexo','kx',[['h','Hombre'],['m','Mujer']]), tfield('Edad','ke','28'), tfield('Peso (kg)','kw','78', lastKg), tfield('Estatura (cm)','kh','175'),
       tselect('Actividad','ka',[['1.375','Ligera (1–3 días de pesas)'],['1.55','Moderada (3–5 días)'],['1.725','Alta (6 días o trabajo físico)']], '1.55'),
-      tselect('Objetivo','kg',[['masa','Ganar masa (+300 kcal)'],['mant','Mantener'],['bajar','Bajar grasa (−450 kcal)']])], 'Calcular', () => {
+      tselect('Objetivo','kg',[['masa','Ganar masa (+300 kcal)'],['mant','Mantener'],['bajar','Bajar grasa (hasta −15 %)']])], 'Calcular', () => {
       out.replaceChildren();
       const age = nm($('#ke').value), kg = nm($('#kw').value), cm = nm($('#kh').value);
-      if (!(age >= 14 && age <= 90 && kg >= 30 && kg <= 300 && cm >= 120 && cm <= 230)) { out.append(el('p','tnote','Revisa los datos: edad 14–90, peso 30–300 kg y estatura 120–230 cm.')); return; }
+      if (!(age >= 18 && age <= 80 && kg >= 35 && kg <= 250 && cm >= 130 && cm <= 220)) { out.append(el('p','tnote','Revisa los datos: edad 18–80, peso 35–250 kg y estatura 130–220 cm. Para menores de edad, embarazo, lactancia o una enfermedad, esta fórmula no sirve: consulta a un profesional.')); return; }
       const bmr = 10*kg + 6.25*cm - 5*age + ($('#kx').value === 'h' ? 5 : -161), tdee = bmr * parseFloat($('#ka').value), goal = $('#kg').value;
-      const kcal = Math.round((tdee + (goal==='masa' ? 300 : goal==='bajar' ? -450 : 0))/10)*10;
+      const kcal = Math.round((tdee + (goal==='masa' ? 300 : goal==='bajar' ? -Math.min(450, tdee*0.15) : 0))/10)*10;
+      if (kcal < 1200) { out.append(el('p','tnote','El resultado queda por debajo de 1200 kcal al día. La app no propone cantidades tan bajas: consulta a un profesional de la nutrición.')); return; }
       const prot = Math.round(kg*(goal==='bajar' ? 2.2 : 2)), fat = Math.round(kg*0.9), carb = Math.max(0, Math.round((kcal - prot*4 - fat*9)/4));
       const k = el('div','kpis4'); k.append(kbox(fmt(kcal),'Kcal al día'), kbox(prot+' g','Proteína'), kbox(carb+' g','Carbohidratos'), kbox(fat+' g','Grasas')); out.append(k);
       const per = Math.round(prot/4/5)*5, water = r1(kg*0.035 + 0.5).toString().replace('.',','), wkc = goal==='masa' ? '+'+fmtKg(kg*0.0025)+' a +'+fmtKg(kg*0.005)+' kg' : goal==='bajar' ? '−'+fmtKg(kg*0.005)+' a −'+fmtKg(kg*0.0075)+' kg' : 'estable (±0,3 kg)';
@@ -2317,7 +2327,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
        ['Agua', 'unos '+water+' litros al día, más si sudas mucho'],
        ['Cambio de peso esperado', wkc+' por semana. Pésate en ayunas 3–4 veces y usa la media'],
        ['Mantenimiento estimado', fmt(Math.round(tdee/10)*10)+' kcal: tu referencia si el peso no se mueve como esperas']].forEach(([a, b]) => { const li = el('li'); li.append(el('b',null,a+': '), document.createTextNode(b)); ul.append(li); });
-      out.append(ul, el('p','tnote','Estimación con la fórmula Mifflin-St Jeor. Si en 2–3 semanas tu peso no cambia como esperas, ajusta 150 kcal. Esto no sustituye a un nutricionista.'));
+      out.append(ul, el('p','tnote','Estimación con la fórmula Mifflin-St Jeor. Si en 2–3 semanas tu peso no cambia como esperas, ajusta 150 kcal. No sirve durante el embarazo o la lactancia, ni con una enfermedad o un trastorno de la alimentación. Esto no sustituye a un nutricionista.'));
     });
     box.append(out);
   }
@@ -2526,7 +2536,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   })();
   // copia de tus datos (sirve también para pasar de un teléfono a otro)
   $('#btnExport').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM, hist:histTodo() }, null, 1)], {type:'application/json'});
+    const blob = new Blob([JSON.stringify({ app:'rir', v:1, fecha:new Date().toISOString(), prog:S.prog, over:S.over, body:S.body, custom:CUSTOM, hist:histTodo(), modulos: MODB.todo ? Object.keys(MOD).reduce((o, m) => { o[m] = MODB.todo(m); return o; }, {}) : undefined }, null, 1)], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rir-mis-datos-'+new Date().toISOString().slice(0,10)+'.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   if (window.claude) { $('#btnExport').hidden = true; $('#btnImport').hidden = true; }   // en Claude los datos ya se guardan en tu cuenta
@@ -2546,9 +2556,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       for (let w = 1; w <= 12; w++) S.prog['w'+w] = S.prog['w'+w] || {};
       const sinMedidas = !SALUD && S.body.length; if (!SALUD) S.body = [];
       persistAll(); renderAll();
+      if (MODB.reponer && d.modulos) { Object.keys(MOD).forEach(m => { const x = modImportar(m, d.modulos[m]); if (x) MODB.reponer(m, x); }); modIniciar(); }
       $('#importMsg').textContent = sinMedidas ? 'Datos importados, salvo las mediciones: falta tu autorización en Cuenta.' : 'Datos importados.';
     } catch(err) { $('#importMsg').textContent = 'Ese archivo no es una copia de RIR. Elige el .json que descargaste con "Descargar mis datos".'; }
   });
-  initStore();
+  initStore().finally(modIniciar);
 })();
 </script>

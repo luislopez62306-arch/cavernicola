@@ -500,7 +500,7 @@
     window.addEventListener('storage', e => {
       if (e.key !== 'rir-salio' || !String(e.newValue).startsWith(UID + ':')) return;
       salido = true; clearTimeout(timer); pend = vacio();
-      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); localStorage.removeItem(CKEY); } catch(x){}
+      try { localStorage.removeItem(PKEY); localStorage.removeItem('rir-descartado-' + UID); localStorage.removeItem(CKEY); MODB.salir(); } catch(x){}
       location.replace('entrar.php');
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hayPendiente()) flush(); });

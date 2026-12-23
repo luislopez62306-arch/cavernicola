@@ -48,10 +48,17 @@ tpl = tpl.replace('  /*__PROGRAMAS_UI__*/', prog_ui)
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1
 tpl = tpl.replace('  /*__MOTOR_UI__*/', ui)
-app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('app-ui.js', 'retencion-ui.js', 'editor-ui.js'))
+app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('modulos.js', 'app-ui.js', 'retencion-ui.js', 'editor-ui.js', 'nutricion-ui.js'))
 assert tpl.count('  /*__APP_UI__*/') == 1 and '</script' not in app
 tpl = tpl.replace('  /*__APP_UI__*/', app)
-tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + catalogo + ');\n' + gen + '\n  const GEN = crearGenerador(MOTOR.CATALOGO, ' + reglas + ', ' + programas + ');')
+leer = lambda f: open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n')
+assert tpl.count('  /*__MODULOS_LOCAL__*/') == 1
+tpl = tpl.replace('  /*__MODULOS_LOCAL__*/', leer('modulos-local.js'))
+# Nutrición: cálculos + biblioteca de alimentos (tools/alimentos.py la crea a partir de la base del USDA)
+nut = leer('nutricion.js'); nut = nut[:nut.index("if (typeof module !== 'undefined'")].rstrip('\n'); alimentos = compacto('alimentos.json')
+assert '</' not in nut + alimentos
+nut += '\n  const NUT = crearNutricion(' + alimentos + ');'
+tpl = tpl.replace('/*__MOTOR__*/', nut + '\n' + motor + '\n  const MOTOR = crearMotor(' + catalogo + ');\n' + gen + '\n  const GEN = crearGenerador(MOTOR.CATALOGO, ' + reglas + ', ' + programas + ');')
 full = tpl.replace('__PLAN__', plan)
 
 os.makedirs(os.path.join(T, 'dist'), exist_ok=True)
@@ -98,7 +105,7 @@ js_start = find('(function(){', find('<script>'))
 js_end = max(i for i, l in enumerate(L) if l.strip() == '})();')
 js = L[js_start:js_end + 1]; base = js_start
 def idx(prefix, after=0): return find(prefix, after) - base
-NEW = open(os.path.join(T, 'php-sync.js'), encoding='utf-8').read().rstrip('\n').split('\n')
+NEW = (leer('php-sync.js') + '\n' + leer('modulos-servidor.js')).split('\n')
 a = idx('let sampleFn'); b = idx('// ---------- cuestionario'); js[a:b] = ['']
 a = idx('function persistAllClear'); b = idx('function persistState') + 1; js[a:b] = ['']
 a = idx('function loadLocal'); b = idx('// ---------- metrics'); js[a:b] = NEW
