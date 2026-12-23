@@ -19,7 +19,8 @@ function salud_comprobar(bool $soloCriticas = false): array {
 
     $anotar('base_de_datos', true, function () { db()->query('SELECT 1'); return [true, 'responde']; });
     $anotar('esquema', true, function () {
-        db()->query('SELECT email_estado, pro_bloqueo FROM usuarios LIMIT 1'); db()->query('SELECT 1 FROM alertas LIMIT 1');
+        db()->query('SELECT email_estado, pro_bloqueo, stripe_cancela, pago_fallido_ts FROM usuarios LIMIT 1'); db()->query('SELECT 1 FROM alertas LIMIT 1');
+        db()->query('SELECT 1 FROM actividad LIMIT 1'); db()->query('SELECT 1 FROM cuotas LIMIT 1');
         return [true, 'al día'];
     });
     $anotar('registro', true, fn() => [is_writable(var_dir('log')), 'carpeta var/log']);

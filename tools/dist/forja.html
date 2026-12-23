@@ -1301,6 +1301,36 @@ button.cal-d{cursor:pointer;color:var(--fg);font-weight:650}
 #recordAviso p{margin:0;flex:1;min-width:0;display:flex;flex-direction:column;font-size:var(--t-s)}
 #recordAviso .btn{width:var(--toque);min-height:var(--toque);padding:0;justify-content:center;flex:none}
 @media print{#recordAviso,#metas{display:none!important}}
+
+/* ---- 11. Administración y planes ---- */
+.admin { display: flex; flex-direction: column; gap: 20px; padding-block: 40px; }
+.admin h3 { margin-top: 12px; }
+.admin-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--fg); text-decoration: none; }
+.admin-nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.cifra { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.cifra b { font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tabla { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tabla table { width: 100%; min-width: 0; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.tabla.ancha table { min-width: 640px; }
+.tabla thead th { font-size: .8rem; }
+.tabla:not(.ancha) th, .tabla:not(.ancha) td { white-space: normal; overflow-wrap: anywhere; padding-inline: 8px; }
+.tabla th, .tabla td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tabla tbody tr:last-child > * { border-bottom: 0; }
+.tabla td form { display: inline-flex; gap: 6px; margin: 0 6px 6px 0; }
+.tabla .cuota .input { width: 5.5em; }
+.busca, .admin-fila, .paginas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.busca .input, .admin-fila .input { flex: 1 1 200px; min-width: 0; }
+.admin-form { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.admin-form .notas { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin .dinero { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-variant-numeric: tabular-nums; }
+.admin .dinero dd { margin: 0; font-weight: 700; }
+.admin > .btn, .admin > form .btn { align-self: flex-start; }
+.admin .vacio { color: var(--mut); }
+.planes .tabla th, .planes .tabla td { white-space: normal; padding: 10px 8px; overflow-wrap: break-word; }
+.planes .tabla thead th { font-size: .85rem; }
+.planes .tabla tbody th { font-size: .9rem; font-weight: 500; color: var(--fg); letter-spacing: 0; text-transform: none; }
 </style>
 
 <a class="skip" href="#plan">Saltar al plan</a>

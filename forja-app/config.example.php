@@ -24,7 +24,10 @@ return [
     'stripe_secret'         => '',   // sk_live_... (usa sk_test_... para probar)
     'stripe_price'          => '',   // price_...
     'stripe_webhook_secret' => '',
-    'pro_precio'            => '4,99 € al mes',   // texto que se muestra en Precios (debe coincidir con tu precio en Stripe)   // whsec_... (Stripe → Developers → Webhooks)
+    'pro_precio'            => '',   // texto libre del precio; o usa plan_pro_precio y moneda
+    'plan_pro_precio'       => null,       // p. ej. 9.5 (null = «Precio por confirmar»). Debe coincidir con el precio de Stripe
+    'plan_pro_periodo'      => 'mes',      // 'mes' o 'año'
+    'moneda'                => 'USD',      // código de 3 letras que se muestra en los planes   // texto que se muestra en Precios (debe coincidir con tu precio en Stripe)   // whsec_... (Stripe → Developers → Webhooks)
 
     'stripe_gracia_dias' => 7,               // días de acceso mientras Stripe reintenta un cobro fallido
     'stripe_reembolso_quita_pro' => true,    // un reembolso total suspende Pro

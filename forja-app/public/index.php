@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
+require __DIR__ . '/../src/planes.php';
 $u = current_user();
 $p = plan_data();
 $dia1 = $p['dias'][0];
@@ -124,7 +125,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
         <a class="btn" href="registro.php">Crear cuenta</a>
       </div>
       <div class="panel price pro">
-        <h3>Pro</h3><div class="amt"><?= e(cfg('pro_precio', 'Mensual')) ?></div>
+        <h3>Pro</h3><div class="amt"><?= e(precio_pro_texto()) ?></div>
         <ul><li>Todo lo del plan gratis</li><li>Rutinas generadas sin límite</li><li>Coach IA</li></ul>
         <a class="btn gold" href="registro.php">Empieza gratis</a>
       </div>

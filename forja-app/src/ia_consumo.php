@@ -43,6 +43,13 @@ function ia_interruptor(bool $apagar): void {
     });
 }
 
+/** Límites de consultas de una cuenta: los de config.php salvo que el panel haya fijado otros. */
+function ia_cuota(PDO $pdo, int $uid): array {
+    $s = $pdo->prepare('SELECT ia_dia, ia_mes FROM cuotas WHERE usuario_id = ?'); $s->execute([$uid]);
+    $f = $s->fetch(PDO::FETCH_ASSOC) ?: [];
+    return ['dia' => (int)($f['ia_dia'] ?? cfg('ia_limite_dia', 30)), 'mes' => (int)($f['ia_mes'] ?? cfg('ia_limite_mes', 300))];
+}
+
 /** Consultas, tokens y dinero (en millonésimas) que cuentan desde $desde. $uid null = toda la web. */
 function ia_gastado(PDO $pdo, ?int $uid, int $desde, string $tipo = ''): array {
     $sql = "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN estado = 'reservada' THEN tokens_reservados ELSE tokens_entrada + tokens_salida END), 0) AS t,
@@ -90,10 +97,11 @@ function ia_reservar(int $uid, string $tipo, string $clave, string $huella, int 
             $pdo->prepare('UPDATE ia_consumo SET clave = ? WHERE id = ?')->execute([substr($clave, 0, 64) . '#' . $previa['id'], $previa['id']]);
         }
         $dia = strtotime('today'); $mes = strtotime(date('Y-m-01 00:00:00'));
-        if (ia_gastado($pdo, $uid, $dia)['n'] >= (int)cfg('ia_limite_dia', 30)) return $no('limite_dia');
+        $cuota = ia_cuota($pdo, $uid);
+        if (ia_gastado($pdo, $uid, $dia)['n'] >= $cuota['dia']) return $no('limite_dia');
         if ($tipo === 'rutina' && ia_gastado($pdo, $uid, $dia, 'rutina')['n'] >= (int)cfg('ia_max_por_dia', 10)) return $no('limite_dia');
         $m = ia_gastado($pdo, $uid, $mes);
-        if ($m['n'] >= (int)cfg('ia_limite_mes', 300) || $m['tokens'] + $estimados > (int)cfg('ia_tokens_mes', 600000)) return $no('limite_mes');
+        if ($m['n'] >= $cuota['mes'] || $m['tokens'] + $estimados > (int)cfg('ia_tokens_mes', 600000)) return $no('limite_mes');
         if (ia_gastado($pdo, null, $dia)['n'] >= (int)cfg('ia_global_dia', 1000)) return $no('limite_dia');
         $g = ia_gastado($pdo, null, $mes);
         if ($g['tokens'] + $estimados > (int)cfg('ia_global_tokens_mes', 20000000)) return $no('limite_mes');

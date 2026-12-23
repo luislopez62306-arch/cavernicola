@@ -25,6 +25,7 @@ const srv = http.createServer((q, r) => { let b = ''; q.on('data', d => b += d);
   if ((m = ruta.match(/^subscriptions\/([^/]+)$/))) {
     const s = S.subs[m[1]]; if (!s) return noExiste(r);
     if (q.method === 'DELETE') s.status = 'canceled';
+    if (q.method === 'POST' && body.has('cancel_at_period_end')) s.cancel_at_period_end = body.get('cancel_at_period_end') === 'true';
     return responder(r, 200, s);
   }
   if ((m = ruta.match(/^charges\/([^/]+)$/))) return S.cargos[m[1]] ? responder(r, 200, S.cargos[m[1]]) : noExiste(r);

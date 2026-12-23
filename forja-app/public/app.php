@@ -15,6 +15,7 @@ $plan = [
 page_start('Mi plan', $u, ['#hoy' => 'Hoy', '#plan' => 'Entrenar', '#progreso' => 'Progreso', '#coach' => 'Coach', '#biblioteca' => 'Ejercicios', '#mas' => 'Más']);
 ?>
 <main id="main">
+<?php if (pago_fallido($u)): ?><div class="wrap" style="padding-top:20px"><div class="alert" role="alert">No pudimos cobrar tu suscripción. <a href="cuenta.php#suscripcion">Revisar el pago</a></div></div><?php endif; ?>
 <?php if ($av = aviso_verificacion($u)): ?><div class="wrap" style="padding-top:20px"><?= $av ?></div><?php endif; ?>
 <?php readfile(__DIR__ . '/../src/app_body.html'); ?>
 <script id="plan-data" type="application/json"><?= json_encode($plan, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>

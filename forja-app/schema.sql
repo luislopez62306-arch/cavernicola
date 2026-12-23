@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
   checkout_url TEXT NULL,
   checkout_expira INT UNSIGNED NOT NULL DEFAULT 0,
   checkout_n INT UNSIGNED NOT NULL DEFAULT 0,
+  stripe_cancela INT UNSIGNED NOT NULL DEFAULT 0,     -- fin programado de la suscripción (0 = se renueva)
+  pago_fallido_ts INT UNSIGNED NOT NULL DEFAULT 0,    -- último cobro fallido sin resolver
   INDEX idx_usu_customer (stripe_customer),
   INDEX idx_usu_sub (stripe_sub),
   creado DATETIME NOT NULL
@@ -221,4 +223,55 @@ CREATE TABLE IF NOT EXISTS mediciones (
   actualizado DATETIME NOT NULL,
   PRIMARY KEY (usuario_id, fecha),
   CONSTRAINT fk_med_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Administración, operaciones y cobros (fase 5)
+CREATE TABLE IF NOT EXISTS admins (
+  usuario_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  creado DATETIME NOT NULL,
+  CONSTRAINT fk_adm_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS admin_auditoria (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  admin_id INT UNSIGNED NULL,
+  accion VARCHAR(40) NOT NULL,
+  objetivo VARCHAR(80) NOT NULL DEFAULT '',
+  detalle VARCHAR(200) NOT NULL DEFAULT '',
+  creado DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS actividad (
+  usuario_id INT UNSIGNED NOT NULL,
+  dia CHAR(10) NOT NULL,
+  PRIMARY KEY (usuario_id, dia),
+  CONSTRAINT fk_act_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS pagos (
+  id VARCHAR(80) NOT NULL PRIMARY KEY,
+  tipo VARCHAR(10) NOT NULL,
+  usuario_id INT UNSIGNED NULL,
+  importe BIGINT NOT NULL,
+  moneda VARCHAR(3) NOT NULL,
+  creado INT UNSIGNED NOT NULL,
+  CONSTRAINT fk_pag_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cuotas (
+  usuario_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  ia_dia INT UNSIGNED NULL,
+  ia_mes INT UNSIGNED NULL,
+  actualizado DATETIME NOT NULL,
+  CONSTRAINT fk_cuo_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS incidencias (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(120) NOT NULL,
+  severidad VARCHAR(8) NOT NULL,
+  estado VARCHAR(8) NOT NULL,
+  notas TEXT NOT NULL,
+  creada DATETIME NOT NULL,
+  actualizada DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

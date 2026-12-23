@@ -22,6 +22,8 @@ $out = [
         'propuestas' => $dec($q('SELECT datos, estado, creado FROM coach_propuestas WHERE usuario_id = ? ORDER BY id')),
         'preferencias' => $dec($q('SELECT datos FROM coach_perfil WHERE usuario_id = ?')),
     ],
+    'cobros' => $q('SELECT tipo, importe, moneda, creado FROM pagos WHERE usuario_id = ? ORDER BY creado'),
+    'dias_de_uso' => array_column($q('SELECT dia FROM actividad WHERE usuario_id = ? ORDER BY dia'), 'dia'),
     'rutinas' => $dec($q('SELECT id, origen, parametros, datos, creado FROM rutinas WHERE usuario_id = ? ORDER BY creado')),
 ];
 header('Content-Type: application/json; charset=utf-8');

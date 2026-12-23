@@ -80,6 +80,8 @@ function stripe_aplicar_evento(array $ev): string {
                 return stripe_disputa($pdo, $o, $tipo === 'charge.dispute.closed', $creado, $uid);
             case 'invoice.paid':
                 return stripe_pago($pdo, $o, $creado);
+            case 'invoice.payment_failed':
+                return stripe_pago_fallido($pdo, $o, $creado);
         }
         return 'ignorado';
     });
@@ -105,7 +107,7 @@ function stripe_tareas_pendientes(int $uid): void {
 }
 
 function stripe_usuario(PDO $pdo, string $donde, $valor): ?array {
-    $s = $pdo->prepare("SELECT id, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, stripe_ts, pro_bloqueo, pro_bloqueo_ts, ultimo_pago_ts, checkout_id FROM usuarios WHERE $donde = ? LIMIT 1" . for_update());
+    $s = $pdo->prepare("SELECT id, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, stripe_ts, pro_bloqueo, pro_bloqueo_ts, ultimo_pago_ts, pago_fallido_ts, checkout_id FROM usuarios WHERE $donde = ? LIMIT 1" . for_update());
     $s->execute([$valor]);
     return $s->fetch() ?: null;
 }
@@ -136,7 +138,7 @@ function stripe_checkout(PDO $pdo, array $o, int $creado, int &$uid): string {
     if ($u['pro_bloqueo'] === 'reembolso' && $creado > (int)$u['pro_bloqueo_ts']) $pdo->prepare('UPDATE usuarios SET pro_bloqueo = NULL WHERE id = ?')->execute([$uid]);
     if ($misma && $u['pro_hasta']) { $pdo->prepare('UPDATE usuarios SET stripe_customer = ? WHERE id = ?')->execute([$cus, $uid]); return 'pro'; }
     // Fecha provisional de 3 días: la real llega con la suscripción (o la pide stripe_tareas_pendientes)
-    $pdo->prepare("UPDATE usuarios SET plan='pro', pro_hasta=?, stripe_customer=?, stripe_sub=?, stripe_estado='active', stripe_ts=0 WHERE id=?")
+    $pdo->prepare("UPDATE usuarios SET plan='pro', pro_hasta=?, stripe_customer=?, stripe_sub=?, stripe_estado='active', stripe_ts=0, stripe_cancela=0 WHERE id=?")
         ->execute([date('Y-m-d H:i:s', time() + 3 * 86400), $cus, $sub, $uid]);
     return 'pro';
 }
@@ -181,14 +183,17 @@ function stripe_suscripcion(PDO $pdo, array $o, bool $borrada, int $creado, int 
     } else {
         return 'sin_cambios';   // 'incomplete': aún no hay cobro
     }
-    $pdo->prepare('UPDATE usuarios SET plan=?, pro_hasta=?, stripe_customer=?, stripe_sub=?, stripe_estado=?, stripe_ts=? WHERE id=?')
-        ->execute([$plan, $hasta, $cus !== '' ? $cus : $u['stripe_customer'], $sub, mb_substr($estado, 0, 20), $creado, $u['id']]);
+    // Cancelación programada (desde aquí o desde el portal): sigue siendo Pro hasta esa fecha
+    $cancela = $plan === 'pro' && (!empty($o['cancel_at_period_end']) || !empty($o['cancel_at'])) ? (int)(($o['cancel_at'] ?? 0) ?: stripe_fin_periodo($o)) : 0;
+    $pdo->prepare('UPDATE usuarios SET plan=?, pro_hasta=?, stripe_customer=?, stripe_sub=?, stripe_estado=?, stripe_ts=?, stripe_cancela=? WHERE id=?')
+        ->execute([$plan, $hasta, $cus !== '' ? $cus : $u['stripe_customer'], $sub, mb_substr($estado, 0, 20), $creado, $cancela, $u['id']]);
     return $plan === 'pro' ? 'pro' : 'gratis';
 }
 
 // ---------- reembolsos, disputas y pagos ----------
 function stripe_reembolso(PDO $pdo, array $o, int $creado): string {
     $u = !empty($o['customer']) ? stripe_usuario($pdo, 'stripe_customer', (string)$o['customer']) : null;
+    stripe_movimiento($pdo, (string)($o['id'] ?? ''), 'devolucion', $u, (int)($o['amount_refunded'] ?? 0), (string)($o['currency'] ?? ''), $creado);
     if (!$u) return 'usuario_desconocido';
     $clave = mb_substr((string)($o['id'] ?? ''), 0, 80);
     if (empty($o['refunded'])) { alerta('reembolso_parcial', 'Reembolso parcial de la cuenta ' . $u['id'] . ': el acceso no cambia.', $clave); return 'parcial'; }
@@ -199,9 +204,37 @@ function stripe_reembolso(PDO $pdo, array $o, int $creado): string {
     return 'suspendido';
 }
 
+/** Dinero confirmado por un aviso firmado de Stripe. Repetir el aviso no suma dos veces. */
+function stripe_movimiento(PDO $pdo, string $id, string $tipo, ?array $u, int $importe, string $moneda, int $creado): void {
+    $id = mb_substr($id, 0, 80);
+    if ($id === '' || $importe <= 0 || !preg_match('/^[a-z]{3}$/i', $moneda)) return;
+    $s = $pdo->prepare('SELECT importe FROM pagos WHERE id = ?'); $s->execute([$id]);
+    $antes = $s->fetchColumn();
+    if ($antes === false) $pdo->prepare('INSERT INTO pagos (id, tipo, usuario_id, importe, moneda, creado) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$id, $tipo, $u ? $u['id'] : null, $importe, strtolower($moneda), $creado]);
+    elseif ($importe > (int)$antes) $pdo->prepare('UPDATE pagos SET importe = ? WHERE id = ?')->execute([$importe, $id]);   // devolución acumulada
+}
+
+function stripe_pago_fallido(PDO $pdo, array $o, int $creado): string {
+    $u = !empty($o['customer']) ? stripe_usuario($pdo, 'stripe_customer', (string)$o['customer']) : null;
+    if (!$u) return 'usuario_desconocido';
+    if ($creado <= (int)$u['ultimo_pago_ts']) return 'atrasado';
+    $pdo->prepare('UPDATE usuarios SET pago_fallido_ts = ? WHERE id = ?')->execute([max($creado, (int)$u['pago_fallido_ts']), $u['id']]);
+    return 'pago_fallido';
+}
+
+/** Cancela al final del periodo, o deshace la cancelación, la suscripción de esta cuenta. */
+function stripe_renovacion(array $u, bool $cancelar): void {
+    $sub = stripe_api('POST', 'subscriptions/' . rawurlencode((string)$u['stripe_sub']), ['cancel_at_period_end' => $cancelar ? 'true' : 'false']);
+    db_tx(function (PDO $pdo) use ($sub, $u): void { $x = 0; stripe_suscripcion($pdo, $sub, false, time(), (int)$u['id'], $x); });
+    log_evento($cancelar ? 'suscripcion_cancelada' : 'suscripcion_reactivada', ['usuario' => (int)$u['id']]);
+}
+
 function stripe_pago(PDO $pdo, array $o, int $creado): string {
     $u = !empty($o['customer']) ? stripe_usuario($pdo, 'stripe_customer', (string)$o['customer']) : null;
+    stripe_movimiento($pdo, (string)($o['id'] ?? ''), 'cobro', $u, (int)($o['amount_paid'] ?? 0), (string)($o['currency'] ?? ''), $creado);
     if (!$u || (int)($o['amount_paid'] ?? 0) <= 0) return 'ignorado';
+    if ($creado >= (int)$u['pago_fallido_ts']) $pdo->prepare('UPDATE usuarios SET pago_fallido_ts = 0 WHERE id = ?')->execute([$u['id']]);
     $pdo->prepare('UPDATE usuarios SET ultimo_pago_ts = ? WHERE id = ?')->execute([max($creado, (int)$u['ultimo_pago_ts']), $u['id']]);
     if ($u['pro_bloqueo'] === 'reembolso' && $creado > (int)$u['pro_bloqueo_ts']) $pdo->prepare('UPDATE usuarios SET pro_bloqueo = NULL WHERE id = ?')->execute([$u['id']]);
     return 'pago';

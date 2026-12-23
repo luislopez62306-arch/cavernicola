@@ -31,7 +31,7 @@ switch ($argv[1] ?? '') {
             $mio = null;
             foreach ($hooks['data'] ?? [] as $h) if (($h['url'] ?? '') === $base . '/stripe-webhook.php') $mio = $h;
             if ($paso($mio !== null, "Hay un webhook hacia $base/stripe-webhook.php")) {
-                $necesarios = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'charge.refunded', 'charge.dispute.created', 'charge.dispute.closed'];
+                $necesarios = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed', 'charge.refunded', 'charge.dispute.created', 'charge.dispute.closed'];
                 $tiene = $mio['enabled_events'] ?? [];
                 $faltan = in_array('*', $tiene, true) ? [] : array_diff($necesarios, $tiene);
                 $paso(!$faltan, $faltan ? 'Faltan eventos en el webhook: ' . implode(', ', $faltan) : 'El webhook recibe todos los eventos necesarios');

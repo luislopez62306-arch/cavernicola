@@ -50,19 +50,30 @@ function current_user(): ?array {
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT id, email, nombre, password_hash, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, email_estado, verificado_en, pro_bloqueo, creado FROM usuarios WHERE id = ?');
+        $st = db()->prepare('SELECT id, email, nombre, password_hash, plan, pro_hasta, stripe_customer, stripe_sub, stripe_estado, email_estado, verificado_en, pro_bloqueo, stripe_cancela, pago_fallido_ts, creado FROM usuarios WHERE id = ?');
         $st->execute([$_SESSION['uid']]);
         $row = $st->fetch() ?: null;
         // Si la contraseña cambió (aquí o en otro dispositivo), la sesión deja de valer
         if ($row && hash_equals(marca_password($row['password_hash']), (string)($_SESSION['pv'] ?? ''))) {
             unset($row['password_hash']);
             $u = $row;
+            actividad_anotar((int)$u['id']);
         } else {
             unset($_SESSION['uid'], $_SESSION['pv']);
         }
     }
     return $u;
 }
+/** Un apunte por cuenta y día para las métricas de uso: solo el identificador y la fecha. */
+function actividad_anotar(int $uid): void {
+    $hoy = date('Y-m-d');
+    if (($_SESSION['act'] ?? '') === $uid . ' ' . $hoy) return;
+    try {
+        db()->prepare((es_mysql() ? 'INSERT IGNORE' : 'INSERT OR IGNORE') . ' INTO actividad (usuario_id, dia) VALUES (?, ?)')->execute([$uid, $hoy]);
+        $_SESSION['act'] = $uid . ' ' . $hoy;
+    } catch (PDOException $e) { /* falta migrar: la app sigue */ }
+}
+function pago_fallido(array $u): bool { return !empty($u['pago_fallido_ts']) || ($u['stripe_estado'] ?? '') === 'past_due'; }
 function require_login(): array {
     $u = current_user();
     if (!$u) redirect('entrar.php');

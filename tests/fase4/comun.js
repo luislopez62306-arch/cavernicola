@@ -4,7 +4,8 @@ const C = require('../fase3/comun'); const { fs, CFG } = C;
 async function conAjustes(extra, fn) {
   const orig = fs.readFileSync(CFG, 'utf8');
   const php = v => `json_decode('${JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', true)`;
-  fs.writeFileSync(CFG, orig.replace('<?php return [', '<?php return [' + Object.entries(extra).map(([k, v]) => `'${k}'=>${php(v)},`).join('')));
+  // al final del array: en PHP gana la última clave repetida
+  fs.writeFileSync(CFG, orig.replace(/\];\s*$/, ',' + Object.entries(extra).map(([k, v]) => `'${k}'=>${php(v)}`).join(',') + '];\n'));
   try { return await fn(); } finally { fs.writeFileSync(CFG, orig); }
 }
 module.exports = Object.assign({}, C, { conAjustes });

@@ -22,4 +22,30 @@ test('capturas', async () => {
   }
   await x.ctx.close();
 });
+test('capturas de planes, cuenta y administración', async () => {
+  fs.mkdirSync(DEST, { recursive: true });
+  const a = L.nuevoUsuario(), b = L.nuevoUsuario({ plan: 'pro' });
+  await L.cli([L.APP + '/bin/admin.php', 'conceder', a.email]);
+  const ahora = Math.floor(Date.now() / 1000);
+  sql("INSERT INTO pagos (id, tipo, usuario_id, importe, moneda, creado) VALUES ('in_demo', 'cobro', ?, 950, 'usd', ?)", [b.id, ahora]);
+  sql("INSERT INTO incidencias (titulo, severidad, estado, notas, creada, actualizada) VALUES ('El correo de confirmación tarda', 'media', 'abierta', 'Ejemplo ficticio', '2026-12-01 09:00:00', '2026-12-01 09:00:00')");
+  sql("INSERT INTO alertas (codigo, clave, detalle, veces, primera, ultima) VALUES ('copia_antigua', 'demo', 'La última copia tiene más de dos días (ejemplo ficticio)', 1, '2026-12-01 09:00:00', '2026-12-01 09:00:00')");
+  sql('UPDATE usuarios SET stripe_customer = ?, stripe_sub = ?, stripe_estado = ?, plan = ?, pro_hasta = ? WHERE id = ?', ['cus_demo', 'sub_demo', 'active', 'pro', '2030-01-01 00:00:00', a.id]);
+  const x = await abrir(a); await x.p.emulateMedia({ reducedMotion: 'reduce' });
+  const paginas = [['planes', 'planes.php'], ['cuenta', 'cuenta.php'], ...['resumen', 'usuarios', 'pagos', 'ia', 'sistema', 'incidencias'].map(s => ['admin-' + s, 'admin.php?s=' + s])];
+  for (const ancho of ANCHOS) for (const tema of TEMAS) for (const [n, ruta] of paginas) {
+    await x.p.setViewportSize({ width: ancho, height: ancho > 900 ? 860 : 780 });
+    await x.p.goto(B + ruta); await x.p.evaluate(t => { localStorage.setItem('rir-theme', t); document.documentElement.dataset.theme = t; }, tema); await espera(350);
+    if (n === 'cuenta') await x.p.locator('#suscripcion').scrollIntoViewIfNeeded();
+    await x.p.screenshot({ path: `${DEST}/${n}-${ancho}-${tema}.png` });
+  }
+  await x.ctx.close();
+  const y = await abrir(Object.assign(L.nuevoUsuario(), { vistas: true })); await y.p.emulateMedia({ reducedMotion: 'reduce' });
+  for (const ancho of ANCHOS) for (const tema of TEMAS) {
+    await y.p.setViewportSize({ width: ancho, height: ancho > 900 ? 860 : 780 });
+    await y.p.goto(B + 'app.php'); await listo(y.p); await y.p.evaluate(t => { localStorage.setItem('rir-theme', t); document.documentElement.dataset.theme = t; location.hash = 'hoy'; }, tema); await espera(500);
+    await y.p.screenshot({ path: `${DEST}/inicio-nuevo-${ancho}-${tema}.png`, fullPage: true });
+  }
+  await y.ctx.close();
+});
 L.correr().then(async f => { if (global.navegador) await global.navegador.close(); process.exit(f ? 1 : 0); });

@@ -3,7 +3,7 @@ const L = require('./lib'); const { fs, test, assert, sql, cli, correos, vaciarC
 const S = require('./stripe-falso');
 const probar = (...a) => cli([APP + '/bin/probar-servicios.php', ...a]);
 const conConfig = async (extra, fn) => { const antes = fs.readFileSync(CFG, 'utf8'); try { fs.writeFileSync(CFG, antes.replace(/\];\s*$/, ', ' + extra + '];\n')); await fn(); } finally { fs.writeFileSync(CFG, antes); } };
-const EVENTOS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'charge.refunded', 'charge.dispute.created', 'charge.dispute.closed'];
+const EVENTOS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed', 'charge.refunded', 'charge.dispute.created', 'charge.dispute.closed'];
 const hook = eventos => { S.webhooks = [{ url: L.B + 'stripe-webhook.php', enabled_events: eventos }]; };
 
 test('T1 sin credenciales se informa OMITIDO y no se llama a nada', async () => {

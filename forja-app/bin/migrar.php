@@ -15,6 +15,8 @@ foreach ([
     'email_estado' => "VARCHAR(12) NOT NULL DEFAULT 'previo'", 'verificado_en' => 'DATETIME NULL',
     'pro_bloqueo' => 'VARCHAR(12) NULL', 'pro_bloqueo_ts' => 'INTEGER NOT NULL DEFAULT 0', 'ultimo_pago_ts' => 'INTEGER NOT NULL DEFAULT 0',
     'checkout_id' => 'VARCHAR(120) NULL', 'checkout_url' => 'TEXT NULL', 'checkout_expira' => 'INTEGER NOT NULL DEFAULT 0', 'checkout_n' => 'INTEGER NOT NULL DEFAULT 0',
+    // fase 5
+    'stripe_cancela' => 'INTEGER NOT NULL DEFAULT 0', 'pago_fallido_ts' => 'INTEGER NOT NULL DEFAULT 0',
 ] as $col => $tipo) {
     if (!$existe("SELECT $col FROM usuarios LIMIT 1")) { $pdo->exec("ALTER TABLE usuarios ADD COLUMN $col $tipo"); $hecho[] = "usuarios.$col"; }
 }
@@ -38,6 +40,13 @@ foreach ([
     'coach_memoria' => "id $id, usuario_id $int NOT NULL, texto VARCHAR(300) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_propuestas' => "id $id, usuario_id $int NOT NULL, mensaje_id $int NOT NULL, datos TEXT NOT NULL, estado VARCHAR(10) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
     'coach_perfil' => "usuario_id $int NOT NULL PRIMARY KEY, datos TEXT NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    // fase 5
+    'admins' => "usuario_id $int NOT NULL PRIMARY KEY, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'admin_auditoria' => "id $id, admin_id $int NULL, accion VARCHAR(40) NOT NULL, objetivo VARCHAR(80) NOT NULL DEFAULT '', detalle VARCHAR(200) NOT NULL DEFAULT '', creado DATETIME NOT NULL",
+    'actividad' => "usuario_id $int NOT NULL, dia CHAR(10) NOT NULL, PRIMARY KEY (usuario_id, dia), FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'pagos' => "id VARCHAR(80) NOT NULL PRIMARY KEY, tipo VARCHAR(10) NOT NULL, usuario_id $int NULL, importe BIGINT NOT NULL, moneda VARCHAR(3) NOT NULL, creado $int NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL",
+    'cuotas' => "usuario_id $int NOT NULL PRIMARY KEY, ia_dia $int NULL, ia_mes $int NULL, actualizado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
+    'incidencias' => "id $id, titulo VARCHAR(120) NOT NULL, severidad VARCHAR(8) NOT NULL, estado VARCHAR(8) NOT NULL, notas TEXT NOT NULL, creada DATETIME NOT NULL, actualizada DATETIME NOT NULL",
     'stripe_duplicadas' => "sub VARCHAR(80) NOT NULL PRIMARY KEY, usuario_id $int NOT NULL, estado VARCHAR(12) NOT NULL, creado DATETIME NOT NULL, FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE",
 ] as $t => $cols) {
     if (!$existe("SELECT 1 FROM $t LIMIT 1")) { $pdo->exec("CREATE TABLE $t ($cols)$fin"); $hecho[] = $t; }

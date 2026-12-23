@@ -2,6 +2,8 @@
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
 require __DIR__ . '/../src/stripe.php';
+require __DIR__ . '/../src/planes.php';
+require __DIR__ . '/../src/admin.php';
 $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
@@ -118,22 +120,32 @@ page_start('Cuenta', $u);
         <button class="btn" type="submit" style="border-color:var(--ember);color:var(--ember)">Borrar mi cuenta</button>
       </form>
     </div>
+    <div class="panel" id="suscripcion" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
+      <div class="eyebrow">Plan</div><h3>Tu suscripción</h3>
+      <?php if (($_GET['pago'] ?? '') === 'error_cancelar'): ?><div class="alert" role="alert">No se pudo cambiar la renovación. Tu suscripción sigue como estaba; inténtalo de nuevo en un momento o usa «Gestionar suscripción».</div><?php endif; ?>
+      <?php if (pago_fallido($u)): ?><div class="alert" role="alert">No pudimos cobrar tu suscripción. Revisa tu tarjeta para no perder el acceso Pro.
+        <?php if (!empty($u['stripe_customer']) && stripe_ready()): ?><form method="post" action="pagar.php"><?= csrf_field() ?><input type="hidden" name="accion" value="portal"><button class="btn gold" type="submit">Actualizar método de pago</button></form><?php endif; ?></div><?php endif; ?>
+      <p class="mut small">Plan actual: <b><?= $pro ? 'Pro' : 'Gratis' ?></b><?= $pro && $u['pro_hasta'] && empty($u['stripe_cancela']) ? '. Activo hasta el ' . e(date('d/m/Y', strtotime($u['pro_hasta']))) : '' ?>.</p>
+      <?php if ($pro && !empty($u['stripe_cancela'])): ?><p>Tu plan Pro no se renovará. Sigue activo hasta el <b><?= e(date('d/m/Y', (int)$u['stripe_cancela'])) ?></b>.</p><?php endif; ?>
+      <?php if ($pro): ?>
+        <?php if (stripe_sub_viva($u) && stripe_ready()): $cancelada = !empty($u['stripe_cancela']); ?>
+          <form method="post" action="pagar.php"><?= csrf_field() ?><input type="hidden" name="accion" value="<?= $cancelada ? 'reactivar' : 'cancelar' ?>"><button class="btn<?= $cancelada ? ' gold' : '' ?>" type="submit"><?= $cancelada ? 'Reactivar la renovación' : 'Cancelar al final del periodo' ?></button></form>
+        <?php endif; ?>
+        <?php if (!empty($u['stripe_customer']) && stripe_ready()): ?><form method="post" action="pagar.php"><?= csrf_field() ?><input type="hidden" name="accion" value="portal"><button class="btn" type="submit">Gestionar suscripción</button></form><?php endif; ?>
+      <?php elseif (stripe_ready()): ?>
+        <form method="post" action="pagar.php"><?= csrf_field() ?><button class="btn gold" type="submit">Hazte Pro</button></form>
+      <?php else: ?><p class="mut small">El pago en línea llega pronto.</p><?php endif; ?>
+      <p class="small"><a href="planes.php">Comparar los planes</a></p>
+      <?php if (es_admin($u)): ?><p class="small"><a href="admin.php">Panel de administración</a></p><?php endif; ?>
+    </div>
     <div class="pricing">
       <div class="panel price<?= $pro ? '' : ' pro' ?>">
         <h3>Gratis <?= $pro ? '' : '· tu plan' ?></h3>
         <ul><li>Plan de 6 semanas con registro</li><li>Progreso guardado</li><li><?= $lim ?: 'Sin límite de' ?> rutinas generadas al mes</li></ul>
       </div>
       <div class="panel price<?= $pro ? ' pro' : '' ?>">
-        <h3>Pro <?= $pro ? '· tu plan' : '' ?></h3><p class="mut small"><?= e(cfg('pro_precio', '')) ?></p>
+        <h3>Pro <?= $pro ? '· tu plan' : '' ?></h3><p class="mut small"><?= e(precio_pro_texto()) ?></p>
         <ul><li>Rutinas sin límite</li><li>Coach IA</li></ul>
-        <?php if ($pro): ?>
-          <?php if (!empty($u['stripe_customer']) && stripe_ready()): ?><form method="post" action="pagar.php"><?= csrf_field() ?><input type="hidden" name="accion" value="portal"><button class="btn" type="submit">Gestionar suscripción</button></form><?php endif; ?>
-          <p class="mut small"><?= $u['pro_hasta'] ? 'Activo hasta el ' . e(date('d/m/Y', strtotime($u['pro_hasta']))) : 'Activo' ?></p>
-        <?php else: ?>
-          <?php if (stripe_ready()): ?>
-            <form method="post" action="pagar.php"><?= csrf_field() ?><button class="btn gold" type="submit">Hazte Pro</button></form>
-          <?php else: ?><p class="mut small">El pago en línea llega pronto.</p><?php endif; ?>
-        <?php endif; ?>
       </div>
     </div>
   </div>
