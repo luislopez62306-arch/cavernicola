@@ -76,6 +76,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       if (prio) v += V.extra_prioridad[p.nivel];
       out[m] = Math.max(2, Math.min(techo[m], v));
     });
+    // Priorizar el pecho no puede dejar la espalda atrás: su objetivo es al menos el 80 % del de pecho
+    out.dorsal = Math.min(techo.dorsal, Math.max(out.dorsal, pct(out.pecho, 80)));
     return out;
   }
 

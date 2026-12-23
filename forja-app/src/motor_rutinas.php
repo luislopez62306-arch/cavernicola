@@ -122,6 +122,8 @@ final class MotorRutinas {
             if ($prio) $v += $V['extra_prioridad'][$p['nivel']];
             $out[$m] = max(2, min($V['techo'][$p['nivel']][$m], $v));
         }
+        // Priorizar el pecho no puede dejar la espalda atrás: su objetivo es al menos el 80 % del de pecho
+        $out['dorsal'] = min($V['techo'][$p['nivel']]['dorsal'], max($out['dorsal'], self::pct($out['pecho'], 80)));
         return $out;
     }
 

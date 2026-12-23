@@ -1,0 +1,26 @@
+Generador y plan anteriores (commit 20543e8)
+Generador de la app: {
+  total: 288,
+  conCorte: 12,
+  seriesCortadas: 48,
+  finFuera: 144,
+  tecAuto: 0,
+  rutinasTec: 192,
+  presuPerdido: 72,
+  rutPresuPerdido: 28,
+  sin2: 0,
+  largas: 187,
+  maxMin: 132,
+  equipoSolo: 0,
+  maxMus: 25,
+  maxFin: 28,
+  desequilibrio: 22,
+  gluteoAlto: 37
+} 
+  mayor volumen directo: 4 avanzado masa femoral Glúteo 25
+solo mancuernas: 212/2183 ejercicios imposibles en 72/72 rutinas; alternativas imposibles 959
+mancuernas y barra: 150/2183 ejercicios imposibles en 72/72 rutinas; alternativas imposibles 1169
+solo peso corporal: 1216/2183 ejercicios imposibles en 72/72 rutinas; alternativas imposibles 1890
+poleas y mancuernas: 144/2183 ejercicios imposibles en 72/72 rutinas; alternativas imposibles 608
+Plan original, directas por semana: Dorsal 23(+4), Hombros 21(+30), Cuádriceps 19(+0), Pecho 17(+0), Tríceps 15(+20), Glúteo 15(+9), Bíceps 12(+20), Pantorrillas 8(+0), Trapecio 7(+15), Femoral 7(+14), Abdomen 6(+4)
+Generador del servidor: {"total":72,"conFST":48,"cortes":0,"conAbdomen":0}

@@ -48,6 +48,9 @@ test(`G2 ${VARIADOS.length} perfiles variados con favoritos, exclusiones, técni
 test('G3 el mismo perfil da siempre la misma rutina y no se modifica lo que se le pasa', () => {
   VARIADOS.slice(0, 400).forEach(p => { const antes = JSON.stringify(p), a = JSON.stringify(G.generar(p)); assert(a === JSON.stringify(G.generar(JSON.parse(antes))) && JSON.stringify(p) === antes, antes); });
 });
+test('G3b priorizar el pecho no deja la espalda con un objetivo muy inferior', () => {
+  for (const nivel of ['principiante', 'intermedio', 'avanzado']) for (const reparto of ['auto', 'especial']) { const p = G.perfil({ nivel, dias: 5, prioridades: ['pecho'], reparto }), k = G.elegirReparto(p), o = G.objetivos(p, k.clave || k); assert(o.dorsal * 100 >= o.pecho * 78, nivel + ' ' + JSON.stringify(o)); }
+});
 test('G4 técnicas: apagadas de partida, nunca en principiantes, ni en ejercicios de riesgo, y sus series cuentan', () => {
   const todas = Object.keys(REGLAS.tecnicas); let puestas = 0;
   REJILLA.filter((_, i) => i % 7 === 0).forEach(p => {
