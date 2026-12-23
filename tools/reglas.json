@@ -1,0 +1,107 @@
+{
+ "version": 2,
+ "claves_musculo": [["pecho","pecho"],["deltoides","hombro"],["hombro","hombro"],["bíceps","biceps"],["braquial","biceps"],["tríceps","triceps"],["cuádriceps","cuadriceps"],["femoral","femoral"],["glúteo","gluteo"],["dorsal","dorsal"],["espalda","dorsal"],["trapecio","trapecio"],["romboides","trapecio"],["gastrocnemio","pantorrilla"],["sóleo","pantorrilla"],["pantorrilla","pantorrilla"],["abdomen","abs"]],
+ "musculos": {"pecho":"Pecho","dorsal":"Dorsal","hombro":"Hombros","cuadriceps":"Cuádriceps","femoral":"Femoral","gluteo":"Glúteo","biceps":"Bíceps","triceps":"Tríceps","pantorrilla":"Pantorrillas","abs":"Abdomen","trapecio":"Trapecio"},
+ "niveles": {"principiante":"Principiante","intermedio":"Intermedio","avanzado":"Avanzado"},
+ "objetivos": {
+  "masa": {"l":"Ganar masa muscular","vol":100,"t":"Volumen moderado y repeticiones de 6 a 15 con progresión de carga."},
+  "bajar": {"l":"Perder grasa conservando músculo","vol":85,"t":"Algo menos de volumen para recuperar mejor mientras comes menos; se mantienen las cargas."},
+  "fuerza": {"l":"Ganar fuerza","vol":80,"t":"El primer ejercicio de cada día va pesado, con pocas repeticiones y descansos largos."},
+  "powerbuilding": {"l":"Fuerza y músculo (powerbuilding)","vol":90,"t":"Un básico pesado al empezar y después trabajo de hipertrofia."},
+  "salud": {"l":"Salud y mantenimiento","vol":70,"t":"Lo suficiente para mantener y mejorar poco a poco, con sesiones llevaderas."},
+  "classic": {"l":"Classic Physique","vol":100,"t":"Proporción: más hombro y pantorrilla."},
+  "mens": {"l":"Men's Physique","vol":100,"t":"Más torso y hombro; la pierna queda a mantenimiento."}
+ },
+ "volumen": {
+  "base": {
+   "principiante": {"pecho":8,"dorsal":8,"hombro":6,"cuadriceps":8,"femoral":6,"gluteo":4,"biceps":4,"triceps":4,"pantorrilla":4,"abs":4,"trapecio":0},
+   "intermedio": {"pecho":12,"dorsal":12,"hombro":10,"cuadriceps":11,"femoral":8,"gluteo":6,"biceps":8,"triceps":8,"pantorrilla":6,"abs":6,"trapecio":0},
+   "avanzado": {"pecho":15,"dorsal":15,"hombro":13,"cuadriceps":13,"femoral":10,"gluteo":8,"biceps":10,"triceps":10,"pantorrilla":8,"abs":6,"trapecio":0}
+  },
+  "techo": {
+   "principiante": {"pecho":12,"dorsal":12,"hombro":10,"cuadriceps":12,"femoral":10,"gluteo":12,"biceps":8,"triceps":8,"pantorrilla":8,"abs":8,"trapecio":10},
+   "intermedio": {"pecho":18,"dorsal":18,"hombro":16,"cuadriceps":17,"femoral":14,"gluteo":17,"biceps":14,"triceps":14,"pantorrilla":12,"abs":12,"trapecio":14},
+   "avanzado": {"pecho":22,"dorsal":22,"hombro":20,"cuadriceps":20,"femoral":17,"gluteo":21,"biceps":18,"triceps":18,"pantorrilla":16,"abs":14,"trapecio":18}
+  },
+  "extra_prioridad": {"principiante":2,"intermedio":4,"avanzado":5},
+  "sesion_musculo": {"principiante":6,"intermedio":8,"avanzado":10},
+  "sesion_series": {"principiante":18,"intermedio":24,"avanzado":28},
+  "sesion_ejercicios": {"principiante":7,"intermedio":8,"avanzado":9},
+  "series_ejercicio": {"principiante":3,"intermedio":4,"avanzado":4},
+  "recuperacion": {"buena":100,"media":100,"baja":80}
+ },
+ "ajuste_objetivo": {"classic":{"hombro":2,"pantorrilla":2},"mens":{"hombro":2,"dorsal":2}},
+ "mantener_objetivo": {"mens":["cuadriceps","femoral","gluteo","pantorrilla"]},
+ "tiempo": {"calentamiento":300,"aproximacion":180,"cambio":75,"trabajo":40,"por_serie":{"principiante":155,"intermedio":175,"avanzado":180},"minutos":[30,45,60,75,90],"defecto":75},
+ "carga": {
+  "c": {"reps":["6–10","8–12"],"rir":{"principiante":"2–3","intermedio":"1–2","avanzado":"1–2"},"desc":{"principiante":120,"intermedio":150,"avanzado":150},"tempo":"3-1-1"},
+  "a": {"reps":["8–12","10–12"],"rir":{"principiante":"2–3","intermedio":"1–2","avanzado":"1–2"},"desc":{"principiante":90,"intermedio":120,"avanzado":120},"tempo":"3-1-1"},
+  "i": {"reps":["10–15","12–15"],"rir":{"principiante":"1–2","intermedio":"1–2","avanzado":"0–1"},"desc":{"principiante":60,"intermedio":75,"avanzado":75},"tempo":"2-1-2"},
+  "rir_riesgo": {"principiante":"3","intermedio":"2–3","avanzado":"2"},
+  "principal": {"fuerza":{"principiante":["5–8",3],"intermedio":["3–6",4],"avanzado":["3–5",5]},"powerbuilding":{"principiante":["6–8",3],"intermedio":["4–6",4],"avanzado":["4–6",4]},"desc":180},
+  "bajar": {"desc":{"c":120,"a":90,"i":60},"reps_i":"12–20"}
+ },
+ "tecnicas": {
+  "top": {"l":"Top set y back-off","extra":0,"fatiga":1,"min":"intermedio","tipos":["c"],"t":"Una primera serie más pesada, sin llegar al fallo, y el resto con un 10 % menos."},
+  "ss": {"l":"Superserie","extra":0,"fatiga":1,"min":"intermedio","tipos":["i"],"t":"Dos ejercicios de músculos opuestos seguidos y descanso al terminar los dos. Ahorra tiempo."},
+  "drop": {"l":"Drop set","extra":1,"fatiga":2,"min":"intermedio","tipos":["i"],"t":"Al acabar la última serie baja el peso un 20–25 % y sigue sin descansar."},
+  "rp": {"l":"Rest-pause","extra":1,"fatiga":2,"min":"intermedio","tipos":["i"],"t":"Al acabar la última serie descansa 15–20 s y saca unas repeticiones más con el mismo peso."},
+  "myo": {"l":"Myo-reps","extra":1,"fatiga":2,"min":"avanzado","tipos":["i"],"t":"Una serie de activación y después miniseries de 3–5 repeticiones con 15–20 s de descanso."},
+  "fst7": {"l":"FST-7","extra":0,"fatiga":3,"min":"avanzado","tipos":["i"],"t":"Siete series de 10–15 con 30–45 s de descanso, dejando 1–2 repeticiones en reserva. Las siete cuentan en tu volumen."}
+ },
+ "tecnicas_por_sesion": {"principiante":0,"intermedio":1,"avanzado":2},
+ "secuencias": {
+  "pecho": [["empuje-inclinado","empuje-horizontal","apertura"],["empuje-horizontal","apertura","empuje-inclinado"],["apertura","empuje-declinado","empuje-inclinado"]],
+  "dorsal": [["traccion-vertical","traccion-horizontal","extension-hombro"],["traccion-horizontal","traccion-vertical","extension-hombro"]],
+  "hombro": [["elevacion-lateral","elevacion-posterior","empuje-vertical"],["empuje-vertical","elevacion-lateral","elevacion-posterior"],["elevacion-posterior","elevacion-lateral","empuje-vertical"]],
+  "cuadriceps": [["sentadilla","prensa","extension-rodilla"],["prensa","zancada","extension-rodilla"],["zancada","extension-rodilla","sentadilla"]],
+  "femoral": [["bisagra","curl-rodilla"],["curl-rodilla","bisagra"]],
+  "gluteo": [["empuje-cadera","abduccion-cadera","patada-cadera"],["patada-cadera","abduccion-cadera","zancada"],["abduccion-cadera","empuje-cadera","patada-cadera"]],
+  "biceps": [["curl","curl-neutro"],["curl-neutro","curl"]],
+  "triceps": [["extension-codo-cabeza","extension-codo","empuje-cerrado"],["extension-codo","extension-codo-cabeza","empuje-cerrado"]],
+  "pantorrilla": [["talon-recta","talon-flexionada"],["talon-flexionada","talon-recta"]],
+  "abs": [["flexion-tronco","antiextension"],["antiextension","antirotacion","flexion-tronco"],["antirotacion","flexion-tronco","antiextension"]],
+  "trapecio": [["encogimiento"]]
+ },
+ "familias": [["empuje-inclinado","empuje-horizontal","empuje-declinado"],["sentadilla","prensa","zancada"],["curl","curl-neutro"],["extension-codo","extension-codo-cabeza","empuje-cerrado"],["traccion-vertical","extension-hombro"],["traccion-horizontal","extension-hombro"],["empuje-cadera","patada-cadera","abduccion-cadera"],["talon-recta","talon-flexionada"],["flexion-tronco","antiextension","antirotacion"],["bisagra","curl-rodilla"]],
+ "patrones": {"empuje-inclinado":"Empuje inclinado","empuje-horizontal":"Empuje horizontal","empuje-declinado":"Empuje declinado","empuje-vertical":"Empuje vertical","empuje-cerrado":"Empuje de tríceps","apertura":"Apertura de pecho","traccion-vertical":"Tracción vertical","traccion-horizontal":"Tracción horizontal","extension-hombro":"Extensión de hombro","encogimiento":"Encogimiento","elevacion-lateral":"Elevación lateral","elevacion-posterior":"Hombro posterior","elevacion-frontal":"Elevación frontal","sentadilla":"Sentadilla","prensa":"Prensa","zancada":"Zancada","extension-rodilla":"Extensión de rodilla","bisagra":"Bisagra de cadera","curl-rodilla":"Flexión de rodilla","empuje-cadera":"Empuje de cadera","patada-cadera":"Patada de cadera","abduccion-cadera":"Abducción de cadera","talon-recta":"Talón, rodilla recta","talon-flexionada":"Talón, rodilla flexionada","curl":"Flexión de codo","curl-neutro":"Flexión de codo, agarre neutro","extension-codo":"Extensión de codo","extension-codo-cabeza":"Extensión de codo sobre la cabeza","flexion-tronco":"Flexión de tronco","antiextension":"Estabilidad del tronco","antirotacion":"Antirrotación"},
+ "repartos": {
+  "full": {"l":"Cuerpo completo (Full Body)","t":"Todo el cuerpo en cada sesión: cada músculo se repite varios días con poca fatiga por sesión.","dias":{
+   "2":[["Cuerpo completo A",["cuadriceps","pecho","dorsal","femoral","hombro","triceps","abs"]],["Cuerpo completo B",["femoral","dorsal","pecho","cuadriceps","hombro","biceps","pantorrilla"]]],
+   "3":[["Cuerpo completo A",["cuadriceps","pecho","dorsal","hombro","femoral","triceps","abs"]],["Cuerpo completo B",["femoral","dorsal","pecho","cuadriceps","hombro","biceps","pantorrilla"]],["Cuerpo completo C",["pecho","dorsal","cuadriceps","gluteo","hombro","biceps","triceps","abs"]]],
+   "4":[["Cuerpo completo A",["cuadriceps","pecho","dorsal","triceps","abs"]],["Cuerpo completo B",["femoral","dorsal","hombro","biceps","pantorrilla"]],["Cuerpo completo C",["pecho","cuadriceps","dorsal","hombro","abs"]],["Cuerpo completo D",["gluteo","femoral","pecho","biceps","triceps","pantorrilla"]]]}},
+  "ul": {"l":"Torso / Pierna (Upper/Lower)","t":"Alterna torso y pierna: cada músculo se entrena dos veces por semana con descanso entre medias.","dias":{
+   "2":[["Torso",["pecho","dorsal","hombro","triceps","biceps"]],["Pierna",["cuadriceps","femoral","gluteo","pantorrilla","abs"]]],
+   "3":[["Torso A",["pecho","dorsal","hombro","triceps","biceps"]],["Pierna",["cuadriceps","femoral","gluteo","pantorrilla","abs"]],["Torso B y pierna",["dorsal","cuadriceps","pecho","femoral","hombro","abs"]]],
+   "4":[["Torso A",["pecho","dorsal","hombro","triceps","biceps"]],["Pierna A",["cuadriceps","femoral","gluteo","pantorrilla","abs"]],["Torso B",["dorsal","pecho","hombro","biceps","triceps"]],["Pierna B",["femoral","cuadriceps","gluteo","pantorrilla","abs"]]]}},
+  "ppl": {"l":"Empuje / Tirón / Pierna (PPL)","t":"Agrupa los músculos que trabajan juntos. Con seis días cada uno se repite dos veces.","dias":{
+   "3":[["Empuje",["pecho","hombro","triceps"]],["Tirón",["dorsal","hombro","biceps","abs"]],["Pierna",["cuadriceps","femoral","gluteo","pantorrilla"]]],
+   "6":[["Empuje A",["pecho","hombro","triceps"]],["Tirón A",["dorsal","hombro","biceps","abs"]],["Pierna A",["cuadriceps","femoral","gluteo","pantorrilla"]],["Empuje B",["pecho","hombro","triceps"]],["Tirón B",["dorsal","hombro","biceps","abs"]],["Pierna B",["femoral","cuadriceps","gluteo","pantorrilla"]]]}},
+  "arnold": {"l":"Pecho y espalda / Hombro y brazos / Pierna (Arnold Split)","t":"Junta músculos opuestos en la misma sesión y da un día propio a hombros y brazos.","dias":{
+   "3":[["Pecho y espalda",["pecho","dorsal"]],["Hombro y brazos",["hombro","biceps","triceps","abs"]],["Pierna",["cuadriceps","femoral","gluteo","pantorrilla"]]],
+   "6":[["Pecho y espalda A",["pecho","dorsal"]],["Hombro y brazos A",["hombro","biceps","triceps","abs"]],["Pierna A",["cuadriceps","femoral","gluteo","pantorrilla"]],["Pecho y espalda B",["dorsal","pecho"]],["Hombro y brazos B",["hombro","triceps","biceps","abs"]],["Pierna B",["femoral","cuadriceps","gluteo","pantorrilla"]]]}},
+  "ul_ppl": {"l":"Torso / Pierna + Empuje / Tirón / Pierna","t":"Cinco días: dos generales y tres por tipo de movimiento. Cada músculo queda en dos sesiones.","dias":{
+   "5":[["Torso",["pecho","dorsal","hombro","biceps","triceps"]],["Pierna A",["cuadriceps","femoral","gluteo","pantorrilla","abs"]],["Empuje",["pecho","hombro","triceps"]],["Tirón",["dorsal","hombro","biceps","abs"]],["Pierna B",["femoral","cuadriceps","gluteo","pantorrilla"]]]}},
+  "especial": {"l":"Especialización muscular","t":"Más series y un día más para tu prioridad; el resto baja a mantenimiento para poder recuperarte.","base":{"3":"full","4":"ul","5":"ul_ppl","6":"ppl"},"resto":65,"prioridad":3},
+  "bajo": {"l":"Bajo volumen","t":"Pocas series bien hechas, para semanas con poco tiempo o cuando te cuesta recuperarte.","base":{"2":"full","3":"full","4":"ul"},"vol":55},
+  "casa": {"l":"Entrenamiento en casa","t":"Solo mancuernas, bandas, banco, barra de dominadas o tu peso corporal, según lo que tengas.","base":{"2":"full","3":"full","4":"ul","5":"ul_ppl","6":"ppl"},"equipo":["mancuernas","banda","banco","dominadas","paralelas"]},
+  "regreso": {"l":"Regreso al entrenamiento","t":"Menos series y más margen durante las primeras semanas para volver a acostumbrarte.","base":{"2":"full","3":"full","4":"ul"},"vol":60,"suave":true},
+  "power": {"l":"Powerbuilding","t":"Cada día abre con un básico pesado y sigue con trabajo de hipertrofia.","base":{"3":"full","4":"ul","5":"ul_ppl","6":"ppl"},"principal":"powerbuilding"},
+  "custom": {"l":"Rutina personalizada","t":"Tú eliges qué músculos van cada día y la app reparte las series y los ejercicios."}
+ },
+ "principales": {"pecho":"empuje-horizontal","dorsal":"traccion-vertical","hombro":"empuje-vertical","cuadriceps":"sentadilla","femoral":"bisagra","gluteo":"empuje-cadera"},
+ "periodos": {
+  "4": ["A","P","P","R"],
+  "6": ["A","P","P","P","P","R"],
+  "8": ["A","P","P","P","M","P","P","R"],
+  "12": ["A","P","P","P","R","P","P","P","M","P","P","R"]
+ },
+ "fases": {
+  "A": ["Adaptación","Una serie menos en los ejercicios de 3 o más y una repetición más en reserva. Encuentra tus pesos.",45],
+  "P": ["Progresión","Series completas. Sube repeticiones y, al llegar al tope del rango, el peso si tú lo decides.",75],
+  "M": ["Mantener","Mismas series y pesos. Busca repetir lo hecho con mejor técnica, sin perseguir marcas.",65],
+  "R": ["Revisión","Semana normal. Si tus registros muestran fatiga, aquí te propondremos una descarga; tú decides.",70],
+  "D": ["Descarga","La mitad de las series y más margen. Mismo peso o un poco menos.",35]
+ },
+ "calentamiento": {"pecho":"Aperturas con banda o flexiones fáciles: 2×10","hombro":"Círculos de brazos y rotaciones suaves: 2×12","dorsal":"Retracciones de escápulas o jalón ligero: 2×12","trapecio":"Elevaciones de hombros sin peso: 1×15","biceps":"Curl ligero: 1×15","triceps":"Extensión ligera de codo: 1×15","cuadriceps":"Sentadillas sin peso: 2×10","femoral":"Bisagra de cadera sin peso: 2×10","gluteo":"Puente de glúteo sin peso: 2×12","pantorrilla":"Elevaciones de talón: 1×15","abs":"Dead bug lento: 1×8 por lado"}
+}

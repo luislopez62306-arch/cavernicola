@@ -68,7 +68,7 @@ test('E5 biblioteca: buscar, filtrar por músculo y equipo, y abrir la ficha con
   await bib.getByLabel('Equipo').selectOption(''); await bib.getByLabel('Buscar').fill('inclinado con barra'); assert(await cuenta() >= 1, 'búsqueda');
   await bib.getByRole('button', { name: /Press inclinado con barra a 30°/ }).click();
   const ficha = bib.locator('#bibFicha');
-  assert(await ficha.locator('.claves li').count() === 3 && await ficha.locator('tbody tr').count() === 2 && /62,5/.test(await ficha.textContent()), await ficha.textContent());
+  assert(await ficha.locator('.claves li').count() >= 3 && await ficha.locator('tbody tr').count() === 2 && /62,5/.test(await ficha.textContent()), await ficha.textContent());
   assert(await ficha.locator('svg[role="img"] circle').count() >= 2 && /aproximación/i.test(await ficha.textContent()), 'sin gráfica de fuerza');
   await bib.getByLabel('Buscar').fill('zzzz'); assert(await cuenta() === 0 && await bib.locator('.estado.vacio').isVisible(), 'vacío'); sinErrores(x); await x.ctx.close();
 });

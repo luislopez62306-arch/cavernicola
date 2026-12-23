@@ -36,14 +36,22 @@ tpl = tpl.replace('/*__SEGURIDAD__*/', segjs + '\n  const SEGURIDAD = crearSegur
 open(os.path.join(ROOT, 'forja-app', 'data', 'seguridad.json'), 'w', encoding='utf-8').write(json.dumps(seg, ensure_ascii=False, indent=1) + '\n')
 # el coach del servidor valida ejercicios con el mismo catálogo que el motor
 shutil.copy(os.path.join(T, 'ejercicios.json'), os.path.join(ROOT, 'forja-app', 'data', 'ejercicios.json'))
-assert tpl.count('/*__MOTOR__*/') == 1 and '</' not in motor + catalogo
+# Generador, reglas y programas: PHP lee las mismas reglas (forja-app/src/motor_rutinas.php)
+compacto = lambda f: json.dumps(json.load(open(os.path.join(T, f), encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
+gen = open(os.path.join(T, 'generador.js'), encoding='utf-8').read().rstrip('\n'); gen = gen[:gen.index("if (typeof module !== 'undefined'")].rstrip('\n')
+reglas, programas = compacto('reglas.json'), compacto('programas.json')
+shutil.copy(os.path.join(T, 'reglas.json'), os.path.join(ROOT, 'forja-app', 'data', 'reglas.json'))
+assert tpl.count('/*__MOTOR__*/') == 1 and '</' not in motor + catalogo + gen + reglas + programas
+prog_ui = open(os.path.join(T, 'programas-ui.js'), encoding='utf-8').read().rstrip('\n')
+assert tpl.count('  /*__PROGRAMAS_UI__*/') == 1 and '</script' not in prog_ui
+tpl = tpl.replace('  /*__PROGRAMAS_UI__*/', prog_ui)
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1
 tpl = tpl.replace('  /*__MOTOR_UI__*/', ui)
 app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('app-ui.js', 'retencion-ui.js'))
 assert tpl.count('  /*__APP_UI__*/') == 1 and '</script' not in app
 tpl = tpl.replace('  /*__APP_UI__*/', app)
-tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + catalogo + ');')
+tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + catalogo + ');\n' + gen + '\n  const GEN = crearGenerador(MOTOR.CATALOGO, ' + reglas + ', ' + programas + ');')
 full = tpl.replace('__PLAN__', plan)
 
 os.makedirs(os.path.join(T, 'dist'), exist_ok=True)
@@ -69,11 +77,8 @@ rest = full[full.index('<div class="rest" id="restBar"'):]; rest = rest[:rest.in
 open(os.path.join(ROOT, 'forja-app', 'src', 'app_body.html'), 'w', encoding='utf-8').write(
     '<!-- Generado por tools/build.py desde tools/forja.tpl.html. No editar a mano. -->\n' + full[m0:m1] + '</main>\n' + rest + '\n')
 
-# ---- PHP: indicaciones que la app escribe solo al adaptar por una molestia (para poder borrarlas) ----
-i0 = tpl.index('const SWAP = {'); i1 = tpl.index('\n  };', i0)
-filas = re.findall(r"\[\s*'[^']*',\s*'[^']*',\s*'[cai]',\s*'((?:[^'\\]|\\.)*)'", tpl[i0:i1])
-assert len(filas) >= 9, 'no se encontraron las indicaciones de SWAP'
-open(os.path.join(ROOT, 'forja-app', 'data', 'indicaciones-molestia.json'), 'w', encoding='utf-8').write(json.dumps(sorted(set(filas)), ensure_ascii=False, indent=1) + '\n')
+# ---- PHP: indicaciones que versiones anteriores escribían al adaptar por una molestia (para poder borrarlas) ----
+shutil.copy(os.path.join(T, 'indicaciones-molestia.json'), os.path.join(ROOT, 'forja-app', 'data', 'indicaciones-molestia.json'))
 
 # ---- PHP: app.js con guardado en el servidor ----
 L = tpl.split('\n')

@@ -1,7 +1,7 @@
 // Servidor que imita la Messages API en local. El SDK de PHP real le habla; no sale nada a internet ni cuesta dinero.
 const http = require('http');
 const pedidos = []; let cola = []; let base = null; let servidor = null;
-const RUTINA = { nombre: 'Rutina ficticia de la IA', resumen: 'Resumen', dias: [{ nombre: 'Día 1', ejercicios: [{ nombre: 'Sentadilla', musculo: 'Cuádriceps', series: 3, reps: '8', rir: '2', tempo: '3-1-1', descanso: '2 min', tecnica: 'Controla la bajada', alternativa: 'Prensa' }], finisher: '' }], notas: [] };
+const RUTINA = { nombre: 'Rutina ficticia de la IA', resumen: 'Resumen', dias: [{ nombre: 'Día 1', ejercicios: [{ nombre: 'Sentadilla libre profunda', musculo: 'Cuádriceps', series: 3, reps: '8', rir: '2', tempo: '3-1-1', descanso: '2 min', tecnica: 'Controla la bajada', alternativa: 'Prensa' }], finisher: '' }], notas: [] };
 const mensaje = (r, modelo) => ({ id: 'msg_ficticio', type: 'message', role: 'assistant', model: modelo,
   content: [{ type: 'text', text: r.texto ?? JSON.stringify(r.datos ?? base ?? RUTINA) }], stop_reason: r.stop || 'end_turn', stop_sequence: null,
   usage: Object.assign({ input_tokens: r.entrada ?? 100, output_tokens: r.salida ?? 200 }, r.usage || {}) });

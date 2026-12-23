@@ -9,7 +9,8 @@ require_once __DIR__ . '/historial.php';
 require_once __DIR__ . '/mediciones.php';
 
 /** Claves de «over» que se combinan campo a campo entre dispositivos: notas, ajustes de un ejercicio, perfil y decisiones. */
-const OVER_FUSIONABLE = '/^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/';
+const SEMANAS_MAX = 12;   // los bloques duran 4, 6, 8 o 12 semanas
+const OVER_FUSIONABLE = '/^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|perfil|metodo|desc\|\d{1,2}|(ses|orden)\|[\d|]{1,5}|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/';
 
 const HISTORIAL_MAX = 15;
 
@@ -207,7 +208,7 @@ function guardar_progreso(int $uid, array $in): array {
             $semanas = [];
             foreach (($in['semanas'] ?? []) as $k => $sets) {
                 $w = (int)ltrim((string)$k, 'w');
-                if ($w >= 1 && $w <= 6) $semanas[$w] = limpiar_series($sets);
+                if ($w >= 1 && $w <= SEMANAS_MAX) $semanas[$w] = limpiar_series($sets);
             }
             if ($rid !== '') $plan['rid'] = $rid;
             archivar_registro($pdo, $uid);
@@ -215,7 +216,7 @@ function guardar_progreso(int $uid, array $in): array {
         }
 
         $semana = (int)($in['semana'] ?? -1);
-        if ($semana < 0 || $semana > 6) return [422, ['error' => 'Datos inválidos']];
+        if ($semana < 0 || $semana > SEMANAS_MAX) return [422, ['error' => 'Datos inválidos']];
         if ($semana === 0) {
             if (!is_array($in['plan'] ?? null)) return [422, ['error' => 'Datos inválidos']];
             $cambios = $in['plan']; $sin = false;

@@ -83,7 +83,7 @@ test('A7 sueño, agujetas y cansancio solo se piden con autorización y no cambi
 });
 test('A8 con equipo limitado propone otro ejercicio y sus series quedan a su nombre', async () => {
   const a = await cuenta(); const p = a.p; await p.locator('#mtPrefs summary').click();
-  for (const n of ['Barra y banco', 'Máquinas', 'Poleas', 'Multipower (Smith)']) await p.locator('#mtPrefs').getByLabel(n).uncheck();
+  for (const n of ['Barra', 'Máquinas', 'Poleas', 'Multipower (Smith)']) await p.locator('#mtPrefs').getByLabel(n, { exact: true }).uncheck();
   await p.locator('#mtPrefs').getByRole('button', { name: 'Guardar ajustes' }).click();
   await tarjeta(p).getByRole('button', { name: /^Usar Press inclinado con mancuernas/ }).click();
   assert(/mancuernas/.test(await tarjeta(p).locator('.ex-name').textContent()));
@@ -96,8 +96,10 @@ test('A9 la descarga se sugiere con varias señales y solo se aplica si se acept
   const marcar = u => { permitir(u); sql('INSERT INTO progreso (usuario_id, semana, datos, actualizado) VALUES (?, 0, ?, ?)', [u.id, JSON.stringify({ over: { ['rec|' + hace(1)]: { s: 'mal', g: 'mucho', c: 'alto' }, ['rec|' + hace(2)]: { s: 'mal', g: 'mucho', c: 'alto' } } }), L.fecha()]); };
   const a = await cuenta(seed, marcar); const p = a.p, d = p.locator('#mtDescarga');
   assert(/descarga/i.test(await d.textContent()) && /S1|Semana 1/.test(await p.locator('#sessHead .eyebrow').textContent()), 'se aplicó sola');
-  await d.getByRole('button', { name: 'Ir a la semana de descarga' }).click(); assert(/Semana 6/.test(await p.locator('#sessHead .eyebrow').textContent()));
-  await p.getByRole('button', { name: /^S1|Semana 1/ }).first().click(); await p.locator('#mtDescarga').getByRole('button', { name: 'Ahora no' }).click();
+  // Desde la fase 6B una cuenta nueva no lleva descarga por calendario: la semana actual pasa a ser de descarga, y se puede deshacer
+  const series = () => p.locator('#exList .tick').count(), antes = await series();
+  await d.getByRole('button', { name: 'Hacer esta semana de descarga' }).click(); assert(/Descarga/.test(await p.locator('#phase').textContent()) && await series() < antes, 'no se aplicó');
+  await p.locator('#plan').getByRole('button', { name: /semana normal/i }).click(); assert(await series() === antes, 'no se deshizo'); await p.locator('#mtDescarga').getByRole('button', { name: 'Ahora no' }).click();
   assert(!(await p.locator('#mtDescarga button').count()), 'sigue insistiendo'); sinErrores(a); await a.ctx.close();
 });
 test('A10 historial por ejercicio: récords, estimación con sus límites, estancamiento y borrar un registro', async () => {

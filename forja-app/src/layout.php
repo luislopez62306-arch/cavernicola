@@ -9,8 +9,8 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title><?= e($title) ?> · <?= $name ?></title>
-<meta name="description" content="Rutinas de hipertrofia de 6 semanas con calentamiento, registro de cada serie y progresión semanal.">
-<meta property="og:title" content="<?= $name ?>"><meta property="og:description" content="Seis semanas. Cada serie cuenta.">
+<meta name="description" content="Programas de entrenamiento de 4 a 12 semanas con calentamiento, registro de cada serie y progresión explicada.">
+<meta property="og:title" content="<?= $name ?>"><meta property="og:description" content="Cada serie cuenta.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23191C1F%27/%3E%3Crect x=%274%27 y=%275%27 width=%275%27 height=%2722%27 rx=%271%27 fill=%27%23E5483D%27/%3E%3Crect x=%2710.5%27 y=%278%27 width=%275%27 height=%2716%27 rx=%271%27 fill=%27%234A86E8%27/%3E%3Crect x=%2717%27 y=%2711%27 width=%275%27 height=%2710%27 rx=%271%27 fill=%27%23F0BE2E%27/%3E%3Crect x=%2723.5%27 y=%2713%27 width=%275%27 height=%276%27 rx=%271%27 fill=%27%2333A86A%27/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0E1110">
@@ -21,8 +21,8 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <script nonce="<?= csp_nonce() ?>">try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=22">
-<link rel="stylesheet" href="assets/diseno.css?v=22">
+<link rel="stylesheet" href="assets/style.css?v=23">
+<link rel="stylesheet" href="assets/diseno.css?v=23">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -76,10 +76,18 @@ function render_rutina(array $r): void {
       <div class="eyebrow">Rutina</div>
       <h3 style="font-size:34px"><?= e($r['nombre'] ?? 'Rutina') ?></h3>
       <p class="mut"><?= e($r['resumen'] ?? '') ?></p>
+      <?php foreach (['motivo' => 'Por qué este reparto', 'avisos' => 'Ten en cuenta'] as $c => $t) if (!empty($r[$c])): ?><div class="porque"><b><?= e($t) ?></b><?php foreach ((array)$r[$c] as $x): ?><p><?= e((string)$x) ?></p><?php endforeach; ?></div><?php endif; ?>
     </div>
+    <?php if (!empty($r['presupuesto'])): $mus = json_decode((string)file_get_contents(__DIR__ . '/../data/reglas.json'), true)['musculos']; ?>
+      <div class="panel gen-vol"><h4>Series por músculo</h4><p class="mut">Objetivo y máximo son referencias orientativas para tu nivel, no una medida exacta.</p>
+        <div class="tbl"><table style="min-width:0"><tr><th>Músculo</th><th>Directas</th><th>Indirectas</th><th>Objetivo</th><th>Máximo</th></tr>
+        <?php foreach ($r['presupuesto'] as $x) if (is_array($x) && (($x['directas'] ?? 0) || ($x['indirectas'] ?? 0))): ?><tr><td><?= e($mus[$x['m'] ?? ''] ?? '') ?></td><td class="num"><?= (int)$x['directas'] ?></td><td class="num"><?= (int)$x['indirectas'] ?></td><td class="num"><?= (int)($x['objetivo'] ?? 0) ?></td><td class="num"><?= (int)$x['techo'] ?></td></tr><?php endif; ?>
+        </table></div></div>
+    <?php endif; ?>
     <?php foreach (($r['dias'] ?? []) as $i => $d): ?>
       <div class="panel gday">
         <h3>Día <?= $i + 1 ?> · <?= e($d['nombre'] ?? '') ?></h3>
+        <?php if (!empty($d['minutos'])): ?><p class="mut small">Unos <?= (int)$d['minutos'] ?> minutos.</p><?php endif; ?>
         <div class="tbl"><table>
           <tr><th>#</th><th>Ejercicio</th><th>Músculo</th><th>Series × reps</th><th>RIR</th><th>Tempo</th><th>Descanso</th></tr>
           <?php foreach (($d['ejercicios'] ?? []) as $k => $x): ?>
@@ -87,7 +95,7 @@ function render_rutina(array $r): void {
               <td class="num"><?= $k + 1 ?></td>
               <td class="ex-c"><b><?= e($x['nombre'] ?? '') ?></b><small><?= e($x['tecnica'] ?? '') ?></small><small>Alternativa: <?= e($x['alternativa'] ?? '') ?></small></td>
               <td><?= e($x['musculo'] ?? '') ?></td>
-              <td class="num"><?= e(($x['series'] ?? '') . ' × ' . ($x['reps'] ?? '')) ?></td>
+              <td class="num"><?= e(($x['series'] ?? '') . (!empty($x['extra']) ? ' + ' . (int)$x['extra'] : '') . ' × ' . ($x['reps'] ?? '')) ?></td>
               <td class="num"><?= e($x['rir'] ?? '') ?></td>
               <td class="num"><?= e($x['tempo'] ?? '') ?></td>
               <td><?= e($x['descanso'] ?? '') ?></td>

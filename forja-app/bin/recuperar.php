@@ -26,7 +26,7 @@ $ok = db_tx(function (PDO $pdo) use ($uid, $argv): bool {
     if (!is_array($d)) return false;
     $g = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $g->execute([$uid]);
     $semanas = [];
-    for ($w = 1; $w <= 6; $w++) if (!empty($d["w$w"])) $semanas[$w] = $d["w$w"];
+    for ($w = 1; $w <= 12; $w++) if (!empty($d["w$w"])) $semanas[$w] = $d["w$w"];
     $plan = $d['w0'] ?? ['custom' => null, 'over' => [], 'body' => []];
     $plan['over'] = (object)($plan['over'] ?? []);
     $medidas = !empty($plan['body']) ? array_values((array)$plan['body']) : null;   // una copia sin medidas no borra las actuales

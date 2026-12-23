@@ -10,7 +10,7 @@
   const seriesTxt = e => e.s.map(x => fmtKg(x[0]) + ' × ' + x[1] + (x[2] != null ? ' (RIR ' + x[2] + ')' : '')).join(' · ');
 
   // ----- vistas -----
-  const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], biblioteca:['biblioteca'],
+  const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], programas:['programas'], biblioteca:['biblioteca'],
     herramientas:['herramientas'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
   // En la barra inferior, lo que no tiene botón propio cuelga de «Más»
   const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach' };
@@ -28,7 +28,7 @@
     const marcado = EN_BARRA[vista] || 'mas';
     document.querySelectorAll('.barra-inf a').forEach(a => { if (a.dataset.v === marcado) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.querySelectorAll('.nav ul a[href^="#"]').forEach(a => { if (vistaDe(a.getAttribute('href').slice(1)) === vista && !todo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (vista === 'biblioteca') pintarBiblioteca();
+    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas();
   }
   function mostrar(id, conFoco){
     if (enfoqueActivo() && vistaDe(id) !== 'plan') salirEnfoque(false);
@@ -64,7 +64,7 @@
   const hayMarcas = () => Object.keys(histTodo()).length > 0 || Object.values(S.prog).some(w => Object.values(w || {}).some(v => v && v.ok));
   function pasosInicio(){
     return [['Responde el cuestionario', !!CUSTOM || pref('ui-quiz') === '1', '#perfil', 'Calcula tu nivel y arma tu rutina.'],
-      ['Revisa tu plan', pref('ui-plan') === '1', '#plan', 'Seis semanas; cada día empieza con calentamiento.'],
+      ['Revisa tu plan', pref('ui-plan') === '1', '#plan', 'Cada día empieza con calentamiento.'],
       ['Marca tu primera serie', hayMarcas(), '#plan', 'Anota kilos y repeticiones y pulsa el círculo.']];
   }
   function tarjetaInicio(){
@@ -78,25 +78,26 @@
   function renderHoy(){
     const box = $('#hoyBody'); if (!box) return;
     const w = S.week, hoy = hoyISO();
-    $('#hoyFecha').textContent = new Date(hoy + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }) + ' · Semana ' + w + ' de 6 · ' + SEM[w-1][1];
+    $('#hoyFecha').textContent = new Date(hoy + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }) + ' · Semana ' + w + ' de ' + SEM.length + ' · ' + SEM[w-1][1];
     box.replaceChildren();
     const d = nextDay(w), card = el('article', 'tarjeta hoy-card');
     if (d) {
       const s = dayStats(w, d.n), ex = exFor(w, d);
       card.append(el('p', 'eyebrow', s.done ? 'Entrenamiento en curso' : 'Tu entrenamiento de hoy'), el('h3', null, 'Día ' + d.n + ' · ' + d.t), ...(d.s ? [el('p', 'hoy-sub', d.s)] : []),
-        el('p', 'hoy-meta', [plural(ex.length, 'ejercicio', 'ejercicios'), s.done + ' de ' + s.tot + ' series', d.dur].filter(Boolean).join(' · ')));
+        el('p', 'hoy-meta', [plural(ex.length, 'ejercicio', 'ejercicios'), s.done + ' de ' + s.tot + ' series', durDe(w, d)].filter(Boolean).join(' · ')));
       const barra = el('div', 'barra'); const i = el('i'); i.style.width = (s.tot ? s.done / s.tot * 100 : 0) + '%'; barra.append(i); barra.setAttribute('aria-hidden', 'true');
       const ul = el('ol', 'hoy-ej'); ex.forEach(x => ul.append(nodo('li', null, el('span', null, x.name), el('b', 'cifra', x.n + ' × ' + x.reps))));
       card.append(barra, ul, nodo('div', 'acciones', boton(s.done ? 'Continuar entrenamiento' : 'Empezar entrenamiento', 'btn gold', b => abrirEnfoque(d.n, b)), boton('Ver la sesión completa', 'btn', () => { S.day = d.n; persistState(); renderDays(); renderSession(); mostrarId('plan'); })));
     } else {
       card.append(el('p', 'eyebrow', 'Semana ' + w), el('h3', null, 'Semana completada'), el('p', null, 'Ya hiciste todas las sesiones. Hoy toca descansar: el músculo crece entre entrenamientos.'));
-      if (w < 6) card.append(nodo('div', 'acciones', boton('Ir a la semana ' + (w + 1), 'btn gold', () => { S.week = w + 1; S.day = 1; persistState(); renderAll(); })));
+      if (w < SEM.length) card.append(nodo('div', 'acciones', boton('Ir a la semana ' + (w + 1), 'btn gold', () => { S.week = w + 1; S.day = 1; persistState(); renderAll(); })));
     }
     box.append(card);
     const bienvenida = tarjetaInicio(); if (bienvenida) box.append(bienvenida);
+    const re = tarjetaReorganizar(); if (re) box.append(re);
     BLOQUES_HOY.forEach(f => { const n = f(); if (n) box.append(n); });
     const n = recomendaciones().filter(r => r.R.accion !== 'mantener').length;
-    box.append(nodo('nav', 'atajos', enlace(n ? plural(n, 'recomendación', 'recomendaciones') : 'Recomendaciones', '#recomendaciones'), enlace('Calendario', '#calendario'), enlace('Ejercicios', '#biblioteca')));
+    box.append(nodo('nav', 'atajos', enlace(n ? plural(n, 'recomendación', 'recomendaciones') : 'Recomendaciones', '#recomendaciones'), enlace('Programas', '#programas'), enlace('Calendario', '#calendario'), enlace('Ejercicios', '#biblioteca')));
   }
   const mostrarId = id => { irA(id); mostrar(id, true); };
 
@@ -205,8 +206,8 @@
   }
 
   // ----- biblioteca -----
-  const EQUIPO_TXT = Object.assign({ corporal: 'Peso corporal' }, MOTOR.EQUIPOS), TIPO_TXT = { c: 'Compuesto', a: 'Accesorio', i: 'Aislamiento' };
-  const bib = { q: '', m: '', e: '', t: '', sel: '', n: 10, montada: false };
+  const EQUIPO_TXT = Object.assign({ corporal: 'Peso corporal' }, MOTOR.EQUIPOS), TIPO_TXT = { c: 'Compuesto', a: 'Accesorio', i: 'Aislamiento' }, DIF_TXT = { 1: 'Fácil de aprender', 2: 'Intermedia', 3: 'Exigente' };
+  const bib = { q: '', m: '', e: '', t: '', p: '', d: '', sel: '', n: 10, montada: false };
   const grupoEj = x => MOTOR.gruposDe(x.musculo)[0] || '';
   function pintarBiblioteca(){
     const box = $('#bibBody'); if (!box) return;
@@ -221,13 +222,13 @@
       const ficha = el('div'); ficha.id = 'bibFicha';
       const lista = el('ul'); lista.id = 'bibLista';
       const nada = vacio_('Sin resultados', 'Prueba con otra palabra o quita algún filtro.'); nada.id = 'bibNada';
-      box.append(nodo('div', 'bib-filtros', campo('Buscar', q), campo('Músculo', sel(musculos, 'm')), campo('Equipo', sel(equipos, 'e')), campo('Tipo', sel(Object.entries(TIPO_TXT), 't'))), ficha, cuenta, lista, nada);
+      box.append(nodo('div', 'bib-filtros', campo('Buscar', q), campo('Músculo', sel(musculos, 'm')), campo('Equipo', sel(equipos, 'e')), campo('Tipo', sel(Object.entries(TIPO_TXT), 't')), campo('Movimiento', sel(Object.entries(GEN.REGLAS.patrones).sort((a, b) => a[1].localeCompare(b[1], 'es')), 'p')), campo('Dificultad', sel(Object.entries(DIF_TXT), 'd'))), ficha, cuenta, lista, nada);
     }
     pintarLista(); pintarFicha();
   }
   function pintarLista(){
     const q = MOTOR.norm(bib.q);
-    const res = MOTOR.CATALOGO.filter(x => (!bib.m || grupoEj(x) === bib.m) && (!bib.e || x.equipo === bib.e) && (!bib.t || x.tipo === bib.t) && (!q || MOTOR.norm([x.nombre].concat(x.alias || [], x.musculo).join(' ')).includes(q)))
+    const res = MOTOR.CATALOGO.filter(x => (!bib.m || grupoEj(x) === bib.m) && (!bib.e || x.equipo === bib.e) && (!bib.t || x.tipo === bib.t) && (!bib.p || x.patron === bib.p) && (!bib.d || x.dificultad === +bib.d) && (!q || MOTOR.norm([x.nombre].concat(x.alias || [], x.musculo).join(' ')).includes(q)))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     $('#bibCuenta').textContent = plural(res.length, 'ejercicio', 'ejercicios'); $('#bibNada').hidden = !!res.length;
     const ul = $('#bibLista'); ul.replaceChildren();
@@ -240,13 +241,17 @@
     const h = el('h3', null, x.nombre); h.tabIndex = -1;
     const card = el('article', 'tarjeta bib-ficha');
     card.append(nodo('div', 'bib-cab', h, boton('Cerrar ficha', 'link', () => { bib.sel = ''; pintarFicha(); })),
-      nodo('div', 'chips', insignia(x.musculo), x.equipo && insignia(EQUIPO_TXT[x.equipo]), x.tipo && insignia(TIPO_TXT[x.tipo])));
+      nodo('div', 'chips', insignia(x.musculo), x.equipo && insignia(EQUIPO_TXT[x.equipo]), x.tipo && insignia(TIPO_TXT[x.tipo]), x.patron && insignia(GEN.REGLAS.patrones[x.patron]), x.dificultad && insignia('Dificultad: ' + DIF_TXT[x.dificultad].toLowerCase())));
     if ((x.indirectos || []).length) card.append(el('p', null, 'También trabaja: ' + x.indirectos.map(k => MUS_LABEL[k]).join(', ').toLowerCase() + '.'));
     const dias = PLAN.filter(d => exFor(S.week, d).some(y => y.id === x.id)).map(d => 'día ' + d.n);
     card.append(el('p', 'tnote', dias.length ? 'Está en tu plan: ' + dias.join(', ') + '.' : 'No está en tu plan de esta semana.'));
-    const claves = el('ul', 'claves'); cuesFor(x.nombre).forEach(c => claves.append(el('li', null, c)));
+    const claves = el('ul', 'claves'); [x.instrucciones].concat(cuesFor(x.nombre)).filter(Boolean).forEach(c => claves.append(el('li', null, c)));
+    const extra = [], otros = GEN.alternativas(x.id, Object.assign(perfilAct(), { les: 'ninguna' }), [], 4);
+    if (x.errores) extra.push(el('h4', null, 'Errores frecuentes'), el('p', null, x.errores));
+    if (x.riesgo) extra.push(el('p', 'tnote', 'Aquí conviene dejar siempre 2 o más repeticiones en reserva: fallar puede ser peligroso.'));
+    if (otros.length) { const u = el('div', 'acciones'); otros.forEach(k => u.append(boton(MOTOR.porId(k).nombre, 'btn', () => { bib.n = 10; verFicha(k); }))); extra.push(el('h4', null, 'Alternativas con tu equipo'), u); }
     const v = enlace('Ver técnica en video ↗', 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.nombre + ' técnica correcta ejecución'), 'vid'); v.target = '_blank'; v.rel = 'noopener noreferrer';
-    card.append(el('h4', null, 'Claves de ejecución'), claves, v);
+    card.append(el('h4', null, 'Cómo se hace'), claves, ...extra, v);
     const ses = sesionesDe(x.id).reverse();
     card.append(el('h4', null, 'Tu historial'));
     if (!ses.length) card.append(vacio_('Aún no lo has registrado', 'Cuando marques series de este ejercicio verás aquí cada sesión y tu progreso.'));
@@ -308,9 +313,9 @@
   }
   function renderRecomendaciones(){
     const box = $('#recBody'); if (!box) return; box.replaceChildren();
-    const lista = recomendaciones();
-    if (!lista.length) { box.append(vacio_('Todavía no hay recomendaciones', 'Marca las series de una sesión con sus kilos y repeticiones. A partir de ahí la app te dirá cuándo subir, mantener o bajar, y por qué.', enlace('Ir al entrenamiento', '#plan', 'btn gold'))); return; }
-    box.append(el('p', 'tnote', 'Son sugerencias calculadas con lo que anotaste en la semana ' + S.week + '. Ningún peso cambia sin que lo aceptes.'));
+    const lista = recomendaciones(), cam = tarjetaCambios(); if (cam) box.append(cam);
+    if (!lista.length && !cam) { box.append(vacio_('Todavía no hay recomendaciones', 'Marca las series de una sesión con sus kilos y repeticiones. A partir de ahí la app te dirá cuándo subir, mantener o bajar, y por qué.', enlace('Ir al entrenamiento', '#plan', 'btn gold'))); return; }
+    if (lista.length) box.append(el('p', 'tnote', 'Son sugerencias calculadas con lo que anotaste en la semana ' + S.week + '. Ningún peso cambia sin que lo aceptes.'));
     lista.forEach(({ d, X, R, estancado }) => {
       const card = el('article', 'tarjeta rec-item');
       card.append(nodo('div', 'chips', insignia(TITULO_REC[R.accion] + (R.kg > 0 ? ' · ' + kgTxt(R.kg) + ' kg' : ''), R.accion === 'subir' ? 'activa' : ''), estancado && insignia('Estancado'), insignia('Día ' + d.n)),
@@ -325,7 +330,7 @@
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -336,7 +341,7 @@
 
   function renderApp(){
     if (vista === 'plan' && !unaPagina()) ponPref('ui-plan', '1');
-    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca();
+    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || unaPagina()) pintarProgramas();
     pintarEnfoque();
   }
   function iniciarApp(){

@@ -1,6 +1,6 @@
 // Forja service worker: estáticos en caché, páginas primero por red, API nunca.
-const V = 'forja-v19';
-const STATIC = ['assets/style.css?v=22', 'assets/diseno.css?v=22', 'assets/app.js?v=22', 'assets/coach.js?v=22', 'assets/fonts/archivo-latin.woff2', 'assets/icons/icon-192.png', 'offline.html', 'manifest.webmanifest'];
+const V = 'forja-v20';
+const STATIC = ['assets/style.css?v=23', 'assets/diseno.css?v=23', 'assets/app.js?v=23', 'assets/coach.js?v=23', 'assets/fonts/archivo-latin.woff2', 'assets/icons/icon-192.png', 'offline.html', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.allSettled(STATIC.map(u => c.add(u)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('forja-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

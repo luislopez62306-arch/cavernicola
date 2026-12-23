@@ -5,7 +5,7 @@ function crearMotor(CATALOGO) {
   'use strict';
   const MUS_KEYS = [['pecho','pecho'],['deltoides','hombro'],['hombro','hombro'],['bíceps','biceps'],['braquial','biceps'],['tríceps','triceps'],['cuádriceps','cuadriceps'],['femoral','femoral'],['glúteo','gluteo'],['dorsal','dorsal'],['espalda','dorsal'],['trapecio','trapecio'],['romboides','trapecio'],['gastrocnemio','pantorrilla'],['sóleo','pantorrilla'],['pantorrilla','pantorrilla'],['abdomen','abs']];
   const MUS_LABEL = { pecho:'Pecho', hombro:'Hombros', biceps:'Bíceps', triceps:'Tríceps', cuadriceps:'Cuádriceps', femoral:'Femoral', gluteo:'Glúteo', dorsal:'Dorsal', trapecio:'Trapecio', pantorrilla:'Pantorrillas', abs:'Abdomen' };
-  const EQUIPOS = { barra:'Barra y banco', mancuernas:'Mancuernas', maquina:'Máquinas', polea:'Poleas', smith:'Multipower (Smith)' };
+  const EQUIPOS = { barra:'Barra', mancuernas:'Mancuernas', maquina:'Máquinas', polea:'Poleas', smith:'Multipower (Smith)', banda:'Bandas elásticas', banco:'Banco', dominadas:'Barra de dominadas', paralelas:'Paralelas' };
   const AVISO_E1RM = 'El 1RM estimado sale de la fórmula de Epley a partir de tus series. Es una aproximación: pierde precisión por encima de 10–12 repeticiones, cambia con la técnica y el ejercicio, y no hace falta probar tu máximo para usarlo.';
   const AVISO_RECUPERACION = 'Es una estimación a partir de lo que respondes y registras; no es una medición fisiológica ni un diagnóstico.';
   const AVISO_DOLOR = 'Marcaste molestia en este ejercicio: no lo hagas hoy y no entrenes con dolor. Sáltalo, o usa otra variante solo si no molesta nada, y consulta con un profesional sanitario si continúa, empeora o aparece en reposo.';
@@ -15,11 +15,14 @@ function crearMotor(CATALOGO) {
   const porNombre = {}, porId = {};
   CATALOGO.forEach(x => { porId[x.id] = x; [x.nombre].concat(x.alias || []).forEach(n => { porNombre[norm(n)] = x; }); });
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+  const idLibre = k => 'x-' + (k.replace(/ /g, '-').slice(0, 22).replace(/-+$/, '') || 'ejercicio') + '-' + hash(k);
+  // Un ejercicio que antes no estaba en el catálogo se guardó con un identificador propio: se reconoce y conserva su historial
+  const viejos = {}; Object.keys(porNombre).forEach(k => { viejos[idLibre(k)] = porNombre[k].id; });
+  const canon = id => viejos[id] || id;
   function ejercicio(nombre) {
     const k = norm(nombre), x = porNombre[k];
     if (x) return { id: x.id, nombre: x.nombre, conocido: true, musculo: x.musculo, equipo: x.equipo, tipo: x.tipo, indirectos: (x.indirectos || []).slice(), carga: x.carga || 'externa', sustituye: x.sustituye !== false };
-    const slug = k.replace(/ /g, '-').slice(0, 22).replace(/-+$/, '') || 'ejercicio';
-    return { id: 'x-' + slug + '-' + hash(k), nombre: String(nombre || 'Ejercicio'), conocido: false, musculo: '', equipo: null, tipo: null, indirectos: [], carga: 'externa', sustituye: false };
+    return { id: idLibre(k), nombre: String(nombre || 'Ejercicio'), conocido: false, musculo: '', equipo: null, tipo: null, indirectos: [], carga: 'externa', sustituye: false };
   }
   function gruposDe(etiqueta) { const m = String(etiqueta || '').toLowerCase(), g = []; MUS_KEYS.forEach(([k, v]) => { if (m.includes(k) && !g.includes(v)) g.push(v); }); return g; }
   /** Directos: los que nombra la etiqueta del ejercicio. Indirectos: los de apoyo según el catálogo. */
@@ -64,7 +67,7 @@ function crearMotor(CATALOGO) {
       const actual = ejercicio(h.nombre);
       (h.sets || []).forEach(v => {
         if (!v || !v.ok) return;
-        const id = typeof v.ej === 'string' && v.ej ? v.ej : actual.id, x = porId[id];
+        const id = typeof v.ej === 'string' && v.ej ? canon(v.ej) : actual.id, x = porId[id];
         const s = serie(v, x ? (x.carga || 'externa') : actual.carga); if (!s) return;
         const f = /^\d{4}-\d{2}-\d{2}$/.test(v.f || '') ? v.f : null;
         const k = id + '|' + (f || 'A' + (h.b || 1) + '.' + h.w) + '|' + h.d;
@@ -227,15 +230,23 @@ function crearMotor(CATALOGO) {
   }
 
   // ---------- equipamiento ----------
-  function disponible(nombre, equipo) { const e = ejercicio(nombre); return !Array.isArray(equipo) || !e.equipo || e.equipo === 'corporal' || equipo.includes(e.equipo); }
+  // Una lista con «detalle» distingue banco, barra de dominadas y paralelas; las listas anteriores los daban por hechos
+  const CUBRE = { banco: ['banco', 'barra', 'smith', 'maquina'], 'banco-romano': ['maquina'], dominadas: ['dominadas'], paralelas: ['paralelas'] };
+  /** Qué falta para hacer un ejercicio con ese equipo (clave de EQUIPOS), o '' si se puede. De lo desconocido no se sabe: no falta nada. */
+  function falta(nombre, equipo) {
+    const x = porId[ejercicio(nombre).id]; if (!Array.isArray(equipo) || !x) return '';
+    if (x.equipo && x.equipo !== 'corporal' && !equipo.includes(x.equipo)) return x.equipo;
+    return equipo.includes('detalle') ? CUBRE[(x.requiere || []).find(q => !CUBRE[q].some(k => equipo.includes(k)))]?.[0] || '' : '';
+  }
+  const disponible = (nombre, equipo) => !falta(nombre, equipo);
   /** Otro ejercicio del mismo músculo principal que sí se puede hacer, o null. */
   function sustituto(nombre, etiqueta, equipo, evitar) {
     if (disponible(nombre, equipo)) return null;
-    const e = ejercicio(nombre), principal = musculos(nombre, etiqueta).directos[0], lbl = norm(etiqueta || e.musculo);
+    const e = ejercicio(nombre), principal = musculos(nombre, etiqueta).directos[0], zona = t => norm(String(t).split('·')[0]).trim(), lbl = zona(etiqueta || e.musculo);
     const fuera = (evitar || []).map(n => ejercicio(n).id);
     const c = CATALOGO.filter(x => x.id !== e.id && !fuera.includes(x.id) && x.sustituye !== false && x.carga !== 'combinada' && x.carga !== 'asistida'
-      && gruposDe(x.musculo)[0] === principal && disponible(x.nombre, equipo));
-    const nota = x => (norm(x.musculo) === lbl ? 4 : 0) + (x.tipo === e.tipo ? 2 : 0) + (x.equipo !== 'corporal' ? 1 : 0);
+      && x.generador !== false && gruposDe(x.musculo)[0] === principal && disponible(x.nombre, equipo));
+    const patron = (porId[e.id] || {}).patron, nota = x => (patron && x.patron === patron ? 5 : 0) + (zona(x.musculo) === lbl ? 4 : 0) + ((x.tipo === 'i') === (e.tipo === 'i') ? 2 : 0) + (x.equipo !== 'corporal' ? 1 : 0);
     c.sort((a, b) => nota(b) - nota(a));
     return c.length ? c[0].nombre : null;
   }
@@ -329,7 +340,7 @@ function crearMotor(CATALOGO) {
       recuperacion: d.conSalud ? recuperacion(d) : null, limitaciones: [AVISO_E1RM, AVISO_RECUPERACION, 'Los datos los escribe la persona y pueden tener errores.'] };
   }
 
-  return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, rango,
+  return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, canon, falta, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, rango,
     entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe,
     metaDias, semanasNaturales, racha, diasSeguidos, nuevoRecord, recordsNuevos, logros, calendarioIcs };
 }

@@ -5,7 +5,14 @@ require __DIR__ . '/../src/generador.php';
 $u = require_login();
 $uid = (int)$u['id'];
 
-$params = gen_params($_POST ?: []);
+$enviado = $_SERVER['REQUEST_METHOD'] === 'POST';
+$guardado = perfil_guardado($uid);
+// El envío manda; los favoritos y excluidos se eligen en la app. Una casilla sin marcar no llega: se distingue por el campo oculto.
+$form = $_POST;
+if (isset($form['completo'])) foreach (['prioridades', 'equipo', 'tecnicas'] as $k) $form[$k] = $form[$k] ?? [];
+$params = gen_params($enviado ? $form + array_intersect_key($guardado, ['favoritos' => 1, 'excluidos' => 1]) : $guardado);
+if (!consentimiento_recup($uid)) $params['recup'] = 'sin';
+$motor = MotorRutinas::deArchivos(); $R = $motor->R;
 $rutina = null;
 $aviso = '';
 $error = '';
@@ -56,7 +63,7 @@ $historial = $hist->fetchAll();
 $lim = (int)cfg('free_monthly_routines', 3);
 $usadas = routines_this_month($uid);
 
-$opt = fn(string $name, string $val, string $label) => '<option value="' . e($val) . '"' . ($params[$name] === $val ? ' selected' : '') . '>' . e($label) . '</option>';
+$opt = fn(string $name, string|int $val, string $label) => '<option value="' . e((string)$val) . '"' . ($params[$name] === $val ? ' selected' : '') . '>' . e($label) . '</option>';
 page_start('Generador', $u);
 ?>
 <main>
@@ -65,17 +72,35 @@ page_start('Generador', $u);
     <?php coach_pestanas('rutina'); ?>
     <div class="sec-head">
       <div><div class="eyebrow">Generador</div><h2>Crea una rutina nueva</h2></div>
-      <p class="mut">Cada ejercicio sale con músculo, series, RIR, tempo, descanso, técnica y alternativa.</p>
+      <p class="mut">Las mismas reglas que en la app: volumen con límite, tiempo por sesión y solo ejercicios que puedes hacer con tu equipo.</p>
     </div>
     <div class="gen">
       <form class="panel" method="post">
         <?= csrf_field() ?><input type="hidden" name="clave_ia" value="<?= e(bin2hex(random_bytes(16))) ?>">
+        <input type="hidden" name="completo" value="1">
         <div class="field"><label for="dias">Días por semana</label>
-          <select id="dias" name="dias"><?php foreach ([3, 4, 5, 6] as $d): ?><option value="<?= $d ?>"<?= $params['dias'] === $d ? ' selected' : '' ?>><?= $d ?> días</option><?php endforeach; ?></select></div>
+          <select id="dias" name="dias"><?php foreach ([2, 3, 4, 5, 6] as $d): ?><option value="<?= $d ?>"<?= $params['dias'] === $d ? ' selected' : '' ?>><?= $d ?> días</option><?php endforeach; ?></select></div>
         <div class="field"><label for="nivel">Nivel</label>
-          <select id="nivel" name="nivel"><?= $opt('nivel', 'principiante', 'Principiante') . $opt('nivel', 'intermedio', 'Intermedio') . $opt('nivel', 'avanzado', 'Avanzado') ?></select></div>
-        <div class="field"><label for="prio">Músculo prioritario</label>
-          <select id="prio" name="prio"><?php foreach (PRIO_LABEL as $k => $l) echo $opt('prio', $k, ucfirst($l)); ?></select></div>
+          <select id="nivel" name="nivel"><?php foreach ($R['niveles'] as $k => $l) echo $opt('nivel', $k, $l); ?></select></div>
+        <div class="field"><label for="minutos">Tiempo por sesión</label>
+          <select id="minutos" name="minutos"><?php foreach ($R['tiempo']['minutos'] as $m) echo $opt('minutos', $m, $m . ' minutos'); ?></select></div>
+        <div class="field"><label for="objetivo">Objetivo</label>
+          <select id="objetivo" name="objetivo"><?php foreach ($R['objetivos'] as $k => $o) echo $opt('objetivo', $k, $o['l']); ?></select></div>
+        <?php $casillas = function (string $titulo, string $campo, array $ops, array $puestas, string $nota) { ?>
+        <fieldset class="field varios"><legend><?= e($titulo) ?></legend><p class="tnote"><?= e($nota) ?></p>
+          <?php foreach ($ops as $k => $l): ?><label class="mas-chk"><input type="checkbox" name="<?= e($campo) ?>[]" value="<?= e((string)$k) ?>"<?= in_array($k, $puestas, true) ? ' checked' : '' ?>><span><?= e($l) ?></span></label><?php endforeach; ?></fieldset>
+        <?php };
+        $casillas('Músculos prioritarios', 'prioridades', $R['musculos'], $params['prioridades'], 'Hasta 3; si marcas más cuentan los tres primeros.');
+        $casillas('Equipo disponible', 'equipo', EQUIPO_TXT, $params['equipo'] ?? MotorRutinas::EQUIPO, 'Tu peso corporal siempre cuenta.'); ?>
+        <details class="gen-mas"><summary>Más opciones: reparto, duración y técnicas</summary><div class="gen-mas-c">
+          <div class="field"><label for="reparto">Reparto</label>
+            <select id="reparto" name="reparto"><option value="auto">El que mejor encaje (recomendado)</option><?php foreach ($R['repartos'] as $k => $x) if ($k !== 'custom') echo $opt('reparto', $k, $x['l']); ?></select></div>
+          <div class="field"><label for="semanas">Duración del bloque</label>
+            <select id="semanas" name="semanas"><?php foreach (array_keys($R['periodos']) as $k) echo $opt('semanas', (int)$k, $k . ' semanas'); ?></select></div>
+          <?php $casillas('Técnicas avanzadas', 'tecnicas', array_map(fn($t) => $t['l'], $R['tecnicas']), $params['tecnicas'], 'Apagadas de partida. Desde nivel intermedio, con tope por sesión y contando sus series.'); ?>
+        </div></details>
+        <?php if (consentimiento_recup($uid)): ?><div class="field"><label for="recup">¿Cómo te recuperas últimamente?</label>
+          <select id="recup" name="recup"><?= $opt('recup', 'sin', 'Prefiero no decirlo') . $opt('recup', 'buena', 'Bien') . $opt('recup', 'media', 'Regular') . $opt('recup', 'baja', 'Mal') ?></select></div><?php endif; ?>
         <div class="field"><label for="les">Lesión o molestia</label>
           <select id="les" name="les"><?= $opt('les', 'ninguna', 'Ninguna') . $opt('les', 'rodilla', 'Rodilla') . $opt('les', 'hombro', 'Hombro') . $opt('les', 'lumbar', 'Zona lumbar') ?></select></div>
         <?php if (!consentimiento_salud($uid)): ?><label class="small mut" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="consiente_salud" value="1" style="margin-top:4px"><span>Solo si indicas una molestia: <?= e(SALUD_TEXTO) ?></span></label><?php endif; ?>

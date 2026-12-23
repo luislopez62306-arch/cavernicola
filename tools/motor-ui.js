@@ -96,17 +96,11 @@
     const equipo = prefs().equipo, puesto = (S.over[d.n+'|'+X.i] || {}).nombre;
     if (puesto) { const b = el('div','sug-eq'); b.append(el('span',null,'Cambiaste este ejercicio por tu equipo disponible.'), boton('Volver al del plan', 'link', () => setOv({ nombre: '' }))); return b; }
     if (!equipo || MOTOR.disponible(X.name, equipo)) return null;
-    const falta = MOTOR.EQUIPOS[MOTOR.ejercicio(X.name).equipo], otro = MOTOR.sustituto(X.name, X.mus, equipo, d.ex.map(x => x[0]));
+    const falta = MOTOR.EQUIPOS[MOTOR.falta(X.name, equipo)], otro = MOTOR.sustituto(X.name, X.mus, equipo, d.ex.map(x => x[0]));
     const box = el('div','sug-eq'); box.append(el('span',null,'No marcaste «'+falta+'» entre tu equipo.'));
     if (otro) box.append(boton('Usar '+otro, 'btn', () => setOv({ nombre: otro }))); else box.append(el('span',null,'No hay un sustituto claro en el catálogo: sáltalo o revisa tu equipo.'));
     return box;
   }
-  function adaptarEquipo(r){
-    const equipo = prefs().equipo; if (!equipo || !r || !r.dias) return;
-    r.dias.forEach(d => (d.ejercicios || []).forEach(x => { if (MOTOR.disponible(x.nombre, equipo)) return; const usados = d.ejercicios.map(y => y.nombre), otro = MOTOR.sustituto(x.nombre, x.musculo, equipo, usados);
-      if (otro) { x.alternativa = MOTOR.sustituto(x.nombre, x.musculo, equipo, usados.concat(otro)) || x.nombre; x.nombre = otro; } }));
-  }
-
   // Panel de progreso: descarga, constancia, recuperación, estancamiento, historial y ajustes
   let mtSel = '', mtAjustes = false;
   const fechaCorta = f => f ? f.slice(8,10)+'/'+f.slice(5,7) : '';
@@ -121,7 +115,7 @@
     if (ds.recomendar) {
       const p = panel('mtDescarga', 'Quizá te convenga descargar'); const ul = el('ul'); ds.motivos.forEach(m => ul.append(el('li',null,m)));
       const fila = el('div','sug-act');
-      fila.append(boton('Ir a la semana de descarga', 'btn gold', () => { const s = SEM.find(x => isDeload(x[0])); if (!s) return; S.week = s[0]; persistState(); renderAll(); irA('plan'); $('#plan').scrollIntoView({behavior:'smooth', block:'start'}); }),
+      fila.append(boton(clasico() ? 'Ir a la semana de descarga' : 'Hacer esta semana de descarga', 'btn gold', () => { const s = SEM.find(x => isDeload(x[0])); if (clasico() && s) S.week = s[0]; else S.over['desc|'+S.week] = { a: 1 }; persistPlan(); persistState(); renderAll(); irA('plan'); $('#plan').scrollIntoView({behavior:'smooth', block:'start'}); }),
         boton('Ahora no', 'btn', () => { S.over['dec|descarga'] = { f: hoy }; persistPlan(); renderMotor(); }));
       p.append(el('p',null,ds.texto), ul, fila); box.append(p);
     }
@@ -168,9 +162,9 @@
     const sn = sel('Experiencia', [['principiante','Principiante'],['intermedio','Intermedio'],['avanzado','Avanzado']], nivel);
     const sd = sel('Días que puedes entrenar', [2,3,4,5,6].map(n => [n, n+' días']), dias);
     const fs = el('fieldset','mt-eq'); fs.append(el('legend',null,'Equipo disponible (el peso corporal siempre cuenta)'));
-    const checks = Object.entries(MOTOR.EQUIPOS).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = !pr.equipo || pr.equipo.includes(k); l.append(i, document.createTextNode(' '+t)); fs.append(l); return i; });
+    const checks = Object.entries(MOTOR.EQUIPOS).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = tieneEq(pr.equipo, k); l.append(i, document.createTextNode(' '+t)); fs.append(l); return i; });
     det.append(fs, boton('Guardar ajustes', 'btn gold', () => { const eq = checks.filter(i => i.checked).map(i => i.value);
-      S.over['motor'] = { nivel: sn.value, dias: +sd.value }; if (eq.length < checks.length) S.over['motor'].equipo = eq; persistPlan(); renderAll(); }));
+      S.over['motor'] = { nivel: sn.value, dias: +sd.value }; if (eq.length < checks.length) S.over['motor'].equipo = conDetalle(eq); persistPlan(); renderAll(); }));
     a.append(det);
     if (PLAN.length > dias) { const p = el('p',null,'Tu plan tiene '+PLAN.length+' días y puedes entrenar '+dias+'. '); const g = el('a',null,'Genera una rutina de menos días'); g.href = '#generador'; p.append(g); a.append(p); }
     box.append(a);
@@ -180,7 +174,6 @@
   function usarAjustes(){
     const p = prefs(), firma = JSON.stringify(p); if (!p.nivel || firma === ajustesPuestos) return;
     ajustesPuestos = firma;
-    G.nivel = p.nivel; if (p.dias >= 3 && p.dias <= 6) G.dias = p.dias;
-    document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(G[seg.dataset.k]) === b.dataset.v))));
+    pintarGenerador();
   }
 

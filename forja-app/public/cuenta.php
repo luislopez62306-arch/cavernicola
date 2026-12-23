@@ -141,7 +141,7 @@ page_start('Cuenta', $u);
     <div class="pricing">
       <div class="panel price<?= $pro ? '' : ' pro' ?>">
         <h3>Gratis <?= $pro ? '' : '· tu plan' ?></h3>
-        <ul><li>Plan de 6 semanas con registro</li><li>Progreso guardado</li><li><?= $lim ?: 'Sin límite de' ?> rutinas generadas al mes</li></ul>
+        <ul><li>Programas de 4 a 12 semanas con registro</li><li>Progreso guardado</li><li><?= $lim ?: 'Sin límite de' ?> rutinas generadas al mes</li></ul>
       </div>
       <div class="panel price<?= $pro ? ' pro' : '' ?>">
         <h3>Pro <?= $pro ? '· tu plan' : '' ?></h3><p class="mut small"><?= e(precio_pro_texto()) ?></p>

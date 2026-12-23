@@ -52,7 +52,7 @@
     const firma = JSON.stringify([cuerpo.accion, cuerpo.texto, cuerpo.dia, cuerpo.indice]);
     if (!pendiente || pendiente.firma !== firma) pendiente = { firma, clave: nuevaClave() };
     const extra = { clave: pendiente.clave };
-    try { extra.rutina = window.forjaRutina(); extra.informe = window.forjaInforme(); } catch (e) {}
+    try { extra.rutina = window.forjaRutina(); extra.informe = window.forjaInforme(); extra.cambios = window.forjaCambios(); } catch (e) {}
     ocupado = true; [enviar, semana].forEach(b => { b.disabled = true; }); aviso.textContent = 'El coach está respondiendo…';
     const r = await api(Object.assign(extra, cuerpo));
     ocupado = false; [enviar, semana].forEach(b => { b.disabled = false; });

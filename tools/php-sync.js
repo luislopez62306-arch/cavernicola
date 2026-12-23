@@ -5,7 +5,7 @@
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const vacio = () => ({ gen: null, reset: null, w: {}, over: {}, body: {}, hist: {}, nom: {}, bloque: null, lleno: {}, base: {}, llenoBody: {}, maxBody: 0 });
   // Claves de «over» que el servidor combina entre dispositivos (la misma lista que src/progreso.php)
-  const fusionable = k => /^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/.test(k);
+  const fusionable = k => /^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|perfil|metodo|desc\|\d{1,2}|(ses|orden)\|[\d|]{1,5}|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/.test(k);
   const bodyEnviables = () => Object.keys(pend.body).filter(d => !pend.llenoBody[d]);
   let pend = vacio(); let synced = { prog: {}, over: {}, body: {}, custom: null };
   let avisoVivo = false;   // hay un aviso de descarte en pantalla: un envío de historial no lo tapa
@@ -460,7 +460,7 @@
       marcaRecup = d.recup_borrada || 0;
       RECUP = d.recup !== false;
       gen = d.gen || 0; SALUD = d.salud !== false; if (!SALUD) window.FORJA_MEDIDAS = d.body_guardadas || 0;
-      S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; setPlan(p0.custom);
+      S.prog = prog; S.over = copy(p0.over) || {}; if (Array.isArray(S.over)) S.over = {}; S.body = Array.isArray(p0.body) ? p0.body : []; if (pos) { S.week = pos.week || 1; S.day = pos.day || 1; pos = null; } setPlan(p0.custom);
       for (let antes = d.body_antes; antes;) {   // mediciones antiguas: también enteras antes de calcular
         const r3 = await fetch('api/progreso.php?body_antes=' + encodeURIComponent(antes), { headers:{'Accept':'application/json'}, cache: 'no-store' });
         if (!r3.ok) throw new Error(r3.status);
@@ -489,8 +489,10 @@
       programar(Math.min(60000, 2000 * 2 ** Math.min(fallos, 5)));
     } finally { loading = false; }
   }
+  // Semana y día en los que estabas. Se aplican al tener el plan: hasta entonces no se sabe cuántas semanas dura el bloque
+  let pos = null;
   async function initStore(){
-    try { const v = JSON.parse(localStorage.getItem('forja-pos') || 'null'); if (v) { S.week = v.week || 1; S.day = v.day || 1; } } catch(e){}
+    try { pos = JSON.parse(localStorage.getItem('forja-pos') || 'null'); if (pos) { S.week = pos.week || 1; S.day = pos.day || 1; } } catch(e){}
     aplicarHist(); if (hayPendiente()) aplicarPendiente();
     renderAll(); pintarRec();
     window.addEventListener('online', () => programar(0));

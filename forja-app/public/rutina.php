@@ -10,6 +10,7 @@ if (!$row) { http_response_code(404); }
 $datos = $row ? (json_decode($row['datos'], true) ?: []) : [];
 $oculta = $row && (json_decode($row['parametros'], true)['les'] ?? 'ninguna') !== 'ninguna' && !consentimiento_salud((int)$u['id']);
 if ($oculta) $datos = rutina_sin_salud($datos, $row['origen']);
+if ($row && (json_decode($row['parametros'], true)['recup'] ?? 'sin') !== 'sin' && !consentimiento_recup((int)$u['id'])) $datos = rutina_sin_recup($datos);
 page_start('Rutina', $u);
 ?>
 <main>

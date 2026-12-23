@@ -17,7 +17,7 @@ function planes_comparacion(): array {
     $lim = (int)cfg('free_monthly_routines', 3);
     $coach = cfg('anthropic_api_key') ? 'Sí, con límites de uso' : 'Próximamente';
     return [
-        ['Plan de 6 semanas con registro de cada serie', 'Sí', 'Sí'],
+        ['Programas de 4 a 12 semanas con registro de cada serie', 'Sí', 'Sí'],
         ['Historial, récords y progresión de cargas', 'Sí', 'Sí'],
         ['Metas, rachas y calendario', 'Sí', 'Sí'],
         ['Rutinas generadas', $lim ? "$lim rutinas al mes" : 'Sin límite', 'Sin límite'],

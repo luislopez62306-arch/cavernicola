@@ -16,7 +16,7 @@ function coach_nombre(string $id, $propio): string { return coach_catalogo()[$id
 
 /** La rutina que ve la persona, limitada a la forma esperada. */
 function coach_rutina($in): array {
-    $out = ['semana' => min(6, max(1, (int)($in['semana'] ?? 1))), 'dias' => []];
+    $out = ['semana' => min(12, max(1, (int)($in['semana'] ?? 1))), 'dias' => []];
     $tramo = fn($v) => is_scalar($v) && preg_match('/^[0-9 –\-+x\/.s]{1,14}$/u', (string)$v) ? (string)$v : '';
     foreach (array_slice(array_filter((array)($in['dias'] ?? []), 'is_array'), 0, 7) as $d) {
         $dia = ['d' => min(9, max(1, (int)($d['d'] ?? 0))), 'nombre' => coach_corto($d['nombre'] ?? '', 60), 'ej' => []];
@@ -94,6 +94,20 @@ function coach_informe($in, array $sesiones): array {
     $a = $in['adherencia'] ?? null;
     if (is_array($a)) foreach (['racha' => 520, 'porcentaje' => 100, 'dias' => 7] as $k => $tope)
         if (is_int($a[$k] ?? null) && $a[$k] >= 0 && $a[$k] <= $tope) $out['adherencia'][$k] = $a[$k];
+    return $out;
+}
+
+/**
+ * Cambios que propone el motor de la app (window.forjaCambios). La app corre en el navegador: solo entra lo que cuadra con el
+ * registro del servidor (ejercicio de la rutina, con sesiones suficientes) y el texto se escribe aquí.
+ */
+function coach_cambios($in, array $rutina, array $sesiones): array {
+    $out = []; $txt = ['menos' => 'quitar una serie', 'mas' => 'añadir una serie', 'reps' => 'cambiar el rango de repeticiones', 'cambio' => 'cambiarlo por otro con la misma función'];
+    foreach (array_slice((array)$in, 0, 5) as $c) {
+        if (!is_array($c) || !is_string($c['tipo'] ?? null) || !isset($txt[$c['tipo']]) || count($out) >= 2) continue;
+        foreach ($rutina['dias'] as $d) if ($d['d'] === ($c['dia'] ?? null)) foreach ($d['ej'] as $e)
+            if ($e['i'] === ($c['indice'] ?? null) && count($sesiones[$e['id']] ?? []) >= 4) $out[] = ['dia' => $d['d'], 'indice' => $e['i'], 'ejercicio' => $e['nombre'], 'cambio' => $txt[$c['tipo']], 'motivo' => 'estancado: ' . count($sesiones[$e['id']]) . ' sesiones registradas'];
+    }
     return $out;
 }
 

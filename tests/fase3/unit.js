@@ -24,18 +24,18 @@ test('P1 el filtro de tolerancia al dolor coincide en JavaScript y en PHP, y no 
 const PARAMS = []; for (const dias of [3, 4, 5, 6]) for (const nivel of ['principiante', 'intermedio', 'avanzado']) for (const prio of ['pecho', 'espalda', 'hombro', 'cuadriceps', 'femoral', 'brazos']) for (const les of ['ninguna', 'rodilla', 'hombro', 'lumbar']) PARAMS.push({ dias, nivel, prio, les });
 test('P2 el generador del servidor no tolera dolor y, con molestia, no vuelve a meter el ejercicio retirado (288 combinaciones)', () => {
   const S = J();
-  const { rutinas, swap } = phpF('generador.php', '["rutinas" => array_map("generar_rutina_reglas", $a[0]), "swap" => SWAP]', [PARAMS]);
+  const cat = Object.fromEntries(JSON.parse(leer('tools/ejercicios.json')).map(x => [x.id, x])), porNombre = Object.fromEntries(Object.values(cat).map(x => [x.nombre, x]));
+  const rutinas = phpF('generador.php', 'array_map("generar_rutina_reglas", $a[0])', [PARAMS]);
   const fallos = [];
   rutinas.forEach((r, i) => {
     const p = PARAMS[i], quien = `${p.dias}d ${p.nivel} ${p.prio} ${p.les}`; const textos = JSON.stringify(r);
     if (/3\/10|sobre 10/.test(textos)) fallos.push(quien + ': tolerancia numérica');
     r.notas.forEach(n => { if (S.texto(n) !== n) fallos.push(quien + ': ' + n); });
+    if (r.dias.some(d => d.finisher)) fallos.push(quien + ': finisher fuera del volumen');
     if (p.les === 'ninguna') return;
     if (!r.notas.join(' ').includes(S.REGLA)) fallos.push(quien + ': falta la regla de dolor');
-    const fuera = Object.keys(swap[p.les]);
-    r.dias.forEach(d => { d.ejercicios.forEach(e => fuera.forEach(x => { if (e.nombre === x || e.alternativa === x) fallos.push(quien + ': reaparece ' + x); })); fuera.forEach(x => { if (d.finisher.startsWith(x)) fallos.push(quien + ': finisher con ' + x); }); });
-    const zona = { rodilla: ['cuadriceps'], hombro: ['hombro', 'pecho'], lumbar: ['femoral'] }[p.les];
-    if (zona.includes(p.prio) && r.dias.some(d => d.finisher)) fallos.push(quien + ': finisher de 7 series sobre la zona con molestia');
+    const exige = x => x && (x.exige || []).includes(p.les);
+    r.dias.forEach(d => d.ejercicios.forEach(e => { if (exige(cat[e.id])) fallos.push(quien + ': reaparece ' + e.nombre); if (exige(porNombre[e.alternativa])) fallos.push(quien + ': alternativa ' + e.alternativa); }));
   });
   assert(!fallos.length, fallos.length + ' fallos, p. ej. ' + [...new Set(fallos)].slice(0, 3).join(' · '));
 });

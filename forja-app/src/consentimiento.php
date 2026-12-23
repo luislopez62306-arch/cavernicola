@@ -71,11 +71,27 @@ function marca_de(int $uid, string $tipo): int {
     $s = db()->prepare('SELECT MAX(id) FROM consentimientos WHERE usuario_id = ? AND tipo = ?'); $s->execute([$uid, $tipo]);
     return (int)$s->fetchColumn();
 }
+/** Rutinas generadas contando cómo se recuperaba: se borra la respuesta y los textos que la mencionan. Las series no cambian. */
+function rutina_sin_recup(array $d): array {
+    unset($d['recup']);
+    foreach (['notas', 'motivo', 'avisos'] as $c) if (isset($d[$c])) $d[$c] = array_values(array_filter((array)$d[$c], fn($t) => !preg_match('/recuperart|recuperas|recuperaci[oó]n/iu', (string)$t)));
+    return $d;
+}
+function limpiar_rutinas_recup(PDO $pdo, int $uid): void {
+    $s = $pdo->prepare('SELECT id, parametros, datos FROM rutinas WHERE usuario_id = ?'); $s->execute([$uid]);
+    foreach ($s->fetchAll() as $f) {
+        $p = json_decode($f['parametros'], true);
+        if (!is_array($p) || ($p['recup'] ?? 'sin') === 'sin') continue;
+        unset($p['recup']);
+        $pdo->prepare('UPDATE rutinas SET parametros = ?, datos = ? WHERE id = ?')->execute([json_encode($p), json_encode(rutina_sin_recup(json_decode($f['datos'], true) ?: []), JSON_UNESCAPED_UNICODE), $f['id']]);
+    }
+}
 function borrar_datos_recup(int $uid): void {
     db_tx(function (PDO $pdo) use ($uid): void {
         $s = $pdo->prepare('SELECT gen FROM usuarios WHERE id = ?' . for_update()); $s->execute([$uid]);
         cambiar_planes($pdo, $uid, 'quitar_recuperacion');
         quitar_marcas_cansancio($pdo, $uid);
+        limpiar_rutinas_recup($pdo, $uid);
         olvidar_respuestas_ia($pdo, $uid);
         olvidar_conversacion($pdo, $uid, [PATRON_RECUP, PATRON_SALUD]);
         marcar_borrado($pdo, $uid, ['recup_borrado']);
@@ -91,15 +107,12 @@ function mediciones_guardadas(int $uid): int {
 }
 
 // ---------- textos derivados de una molestia ----------
-/** Indicaciones que los generadores (servidor y app) escriben solo cuando adaptan por una molestia. */
+/** Indicaciones que los generadores (servidor y app) escribían solo al adaptar por una molestia. */
 function indicaciones_molestia(): array {
     static $todas = null;
     if ($todas !== null) return $todas;
-    require_once __DIR__ . '/generador.php';
-    $todas = [];
-    foreach (SWAP as $porMolestia) foreach ($porMolestia as $x) $todas[] = $x[3];
-    // las de la app las extrae tools/build.py de la plantilla
-    return $todas = array_values(array_unique(array_merge($todas, (array)json_decode((string)@file_get_contents(__DIR__ . '/../data/indicaciones-molestia.json'), true))));
+    // Las escribían los generadores anteriores a la fase 6B; el actual no cambia el texto de un ejercicio por una molestia
+    return $todas = (array)json_decode((string)file_get_contents(__DIR__ . '/../data/indicaciones-molestia.json'), true, 8, JSON_THROW_ON_ERROR);
 }
 
 function es_texto_salud($t, array $propias = []): bool {
@@ -111,7 +124,8 @@ function es_texto_salud($t, array $propias = []): bool {
 function rutina_sin_salud(array $d, string $origen): array {
     // Se escribe siempre por índice sobre $d: un foreach por referencia sobre "$d['dias'] ?? []" trabaja en una copia.
     $ia = $origen === 'ia';
-    unset($d['notas']); $d['resumen'] = '';
+    unset($d['notas'], $d['salud']); $d['resumen'] = '';
+    foreach (['motivo', 'avisos'] as $c) if (isset($d[$c])) $d[$c] = array_values(array_filter((array)$d[$c], fn($t) => !es_texto_salud($t)));
     if (es_texto_salud($d['nombre'] ?? '')) $d['nombre'] = 'Rutina';
     foreach (array_keys((array)($d['dias'] ?? [])) as $i) {
         if ($ia || es_texto_salud($d['dias'][$i]['finisher'] ?? '')) $d['dias'][$i]['finisher'] = '';
@@ -209,6 +223,7 @@ function borrar_datos_salud(int $uid): void {
         });
         $pdo->prepare('DELETE FROM mediciones WHERE usuario_id = ?')->execute([$uid]);
         quitar_marcas_cansancio($pdo, $uid);
+        limpiar_rutinas_recup($pdo, $uid);
         limpiar_rutinas($pdo, $uid);
         olvidar_respuestas_ia($pdo, $uid);
         olvidar_conversacion($pdo, $uid, [PATRON_SALUD, PATRON_RECUP]);

@@ -107,7 +107,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
   <div class="wrap">
     <div class="sec-head"><div><h2>Lo que suelen preguntar</h2></div></div>
     <div class="faq">
-      <details><summary>¿Necesito pagar para empezar?</summary><p>No. La cuenta gratis incluye el plan de 6 semanas, el registro de series y varias rutinas generadas al mes.</p></details>
+      <details><summary>¿Necesito pagar para empezar?</summary><p>No. La cuenta gratis incluye los programas, el registro de series y varias rutinas generadas al mes.</p></details>
       <details><summary>¿Mis datos están protegidos?</summary><p>Tu contraseña se guarda cifrada (no se puede leer) y solo tú ves tu progreso al entrar con tu cuenta.</p></details>
       <details><summary>¿Qué cambia cada semana?</summary><p>Las repeticiones, las series y el RIR avanzan; en las semanas 4 y 5 aparecen variantes, series extra y ejercicios añadidos; la semana 6 es de descarga.</p></details>
       <details><summary>¿Sirve si tengo una lesión?</summary><p>El generador cambia los ejercicios que cargan la zona molesta. No sustituye a un profesional de la salud.</p></details>
@@ -121,7 +121,7 @@ page_start('Hipertrofia con método', $u, ['#como' => 'Cómo funciona', '#funcio
     <div class="pricing">
       <div class="panel price">
         <h3>Gratis</h3><div class="amt">$0</div>
-        <ul><li>Plan de 6 semanas con registro de series</li><li>Progreso guardado en tu cuenta</li><li><?= (int)cfg('free_monthly_routines', 3) ?> rutinas generadas al mes</li></ul>
+        <ul><li>Programas de 4 a 12 semanas con registro de series</li><li>Progreso guardado en tu cuenta</li><li><?= (int)cfg('free_monthly_routines', 3) ?> rutinas generadas al mes</li></ul>
         <a class="btn" href="registro.php">Crear cuenta</a>
       </div>
       <div class="panel price pro">

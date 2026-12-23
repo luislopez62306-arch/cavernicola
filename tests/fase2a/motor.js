@@ -15,12 +15,11 @@ const pedir = (m, entradas, extra = {}) => m.recomendar(Object.assign({ nombre: 
 test('M1 todos los ejercicios del plan y del generador tienen identificador de catálogo, único y corto', () => {
   const m = M(), cat = JSON.parse(fs.readFileSync(path.join(root, 'tools', 'ejercicios.json'), 'utf8'));
   const ids = cat.map(x => x.id); assert(new Set(ids).size === ids.length, 'identificadores repetidos'); assert(ids.every(i => /^[a-z0-9-]{2,32}$/.test(i)), 'formato');
-  const tpl = fs.readFileSync(path.join(root, 'tools', 'forja.tpl.html'), 'utf8'), plan = JSON.parse(fs.readFileSync(path.join(root, 'tools', 'plan-data.json'), 'utf8'));
-  const nombres = new Set(); plan.dias.forEach(d => d.ex.forEach(x => { nombres.add(x[0]); if (x[8] && x[8] !== '—') nombres.add(x[8]); }));
-  for (const mm of tpl.matchAll(/\['([^']+)','[^']+','[cai]','(?:[^'\\]|\\.)*','([^']+)'\]/g)) { nombres.add(mm[1]); nombres.add(mm[2]); }
-  const php = fs.readFileSync(path.join(root, 'forja-app', 'src', 'generador.php'), 'utf8');
-  for (const linea of php.split('\n')) { const f = linea.match(/^\s*\['((?:[^'\\]|\\.)*)', '[^']*', '[cai]', '(?:[^'\\]|\\.)*', '((?:[^'\\]|\\.)*)'\]/); if (f) { nombres.add(f[1]); nombres.add(f[2]); } }
+  // Los nombres que usaban el plan y los generadores hasta la fase 6B, congelados: los registros antiguos dependen de ellos
+  const antes = JSON.parse(fs.readFileSync(path.join(root, 'tests', 'fase6b', 'nombres-anteriores.json'), 'utf8')), nombres = new Set(Object.keys(antes));
+  const plan = JSON.parse(fs.readFileSync(path.join(root, 'tools', 'plan-data.json'), 'utf8')); plan.dias.forEach(d => d.ex.forEach(x => { nombres.add(x[0]); if (x[8] && x[8] !== '—') nombres.add(x[8]); }));
   assert(nombres.size > 80, 'no se leyeron los nombres: ' + nombres.size);
+  const cambian = Object.keys(antes).filter(n => m.canon(antes[n]) !== m.ejercicio(n).id); assert(!cambian.length, 'su historial se separaría: ' + cambian.join(' · '));
   const faltan = [...nombres].filter(n => n.length > 1 && !m.ejercicio(n).conocido); assert(!faltan.length, 'sin catálogo: ' + faltan.join(' · '));
 });
 test('M2 los nombres antiguos o equivalentes comparten identificador y los desconocidos tienen uno estable', () => {
