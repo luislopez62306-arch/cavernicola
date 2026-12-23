@@ -98,6 +98,10 @@ test('P3 cada programa adaptado a otro equipo deja solo ejercicios posibles y av
 });
 test('P4 los programas no citan entrenadores, marcas ni programas ajenos', () => { const t = JSON.stringify(PROG); assert(!/rambod|lomel|bumstead|nippard|israetel|yates|starting strength|5\/3\/1|wendler|stronglifts|gzclp|phul|phat|smolov|athlean/i.test(t)); });
 
+test('P5 el texto de un programa no promete una duración que no cumple', () => {
+  G.PROGRAMAS.forEach(pr => { const r = G.programa(pr, pr.equipo ? { equipo: pr.equipo } : {}), max = Math.max(...r.dias.map(d => d.minutos)), t = pr.nombre + ' ' + pr.resumen + ' ' + pr.para, n = /media hora/i.test(t) ? 30 : /no pasar de una hora/i.test(t) ? 60 : +(t.match(/(\d+) minutos/) || [])[1];
+    if (n) assert(max <= n * 1.1, pr.nombre + ': dice ' + n + ' y dura ' + max); });
+});
 test('S1 bloques de 4, 6, 8 y 12 semanas con adaptación y sin descarga impuesta', () => {
   for (const n of [4, 6, 8, 12]) { const s = G.semanas(n, false); assert(s.length === n, n + ' → ' + s.length); assert(/Adaptación/.test(s[0][1]) && !s.some(x => /descarga/i.test(x[1])), JSON.stringify(s.map(x => x[1]))); }
   assert(G.semanas(8).some(x => x[1] === 'Mantener'), 'sin fase de mantenimiento');

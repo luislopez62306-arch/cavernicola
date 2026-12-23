@@ -1,0 +1,7 @@
+Cuenta con un programa de 12 semanas adoptado en la 6B, abierta con el código de la fase 4-5 (20543e8). Datos ficticios.
+Entrena semana a semana / Elige la semana y el día. Anota kg y reps de cada serie y márcala como hecha. El campo de kg te muestra lo que levantaste la semana anterior. / Siguiente sesión · semana 1 / D1 · Sentadilla y press / 4 ejercicios / 8 series por hacer / ≈ 47 min
+semanas guardadas: 0, 2, 9
+errores de página: []
+ok   la 4-5 abre la cuenta sin errores y no borra lo registrado
+
+1/1 pruebas pasan

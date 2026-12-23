@@ -406,3 +406,4 @@ fieldset.varios>legend{font-size:var(--t-s);font-weight:600;padding:0;margin-bot
 .gday .tnote{margin-bottom:var(--e3)}
 #progDetalle{scroll-margin-top:88px}
 fieldset.varios>.mas-chk{display:inline-flex;width:calc(50% - 6px)}
+@media(max-width:360px){#progDetalle details th,#progDetalle details td,#generador details th,#generador details td{padding-inline:5px;font-size:12px}}

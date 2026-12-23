@@ -1,0 +1,8 @@
+== copia de la fase 4-5 restaurada con esta versión
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 0, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0, mediciones: 0, admins: 0, admin_auditoria: 0, actividad: 0, pagos: 0, cuotas: 0, incidencias: 0).
+salida 0
+['vieja@ejemplo.test']
+== copia de esta versión restaurada con la fase 4-5 (se espera rechazo)
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 0, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0, mediciones: 0, admins: 0, admin_auditoria: 0, actividad: 0, pagos: 0, cuotas: 0, incidencias: 0).
+salida 0
+['vieja@ejemplo.test']

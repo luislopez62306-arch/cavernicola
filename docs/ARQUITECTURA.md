@@ -5,6 +5,8 @@
 |---|---|
 | `tools/forja.tpl.html`, `tools/plan-data.json` | Fuente única de la app (HTML, CSS, JS y plan) |
 | `tools/motor.js`, `tools/ejercicios.json` | Motor de entrenamiento y catálogo (ver `fase-2a/MOTOR.md`) |
+| `tools/reglas.json`, `tools/generador.js`, `tools/programas.json` | Reglas de entrenamiento, generador de rutinas y biblioteca (ver `fase-6b/REGLAS-DEPORTIVAS.md`). `forja-app/src/motor_rutinas.php` es el mismo generador en el servidor: `tests/fase6b/paridad.js` los compara |
+| `tools/programas-ui.js` | Programas, generador, perfil y adaptación de la sesión |
 | `tools/motor-ui.js` | Interfaz del motor; `build.py` la inserta en la plantilla. Su CSS está en la plantilla y, como el resto, repetido en `style.css` |
 | `tools/php-sync.js` | Sincronización con el servidor; `build.py` la inserta en `app.js` |
 | `tools/build.py` | Genera `forja-app/public/assets/app.js`, `forja-app/src/app_body.html`, `vercel-site/index.html` y `tools/dist/forja.html`. **No editar esos archivos a mano** |
@@ -13,7 +15,7 @@
 | `forja-app/bin/` | `migrar.php`, `backup.php`, `restore.php`, `recuperar.php`, `clave.php`, `reconciliar.php`, `vigilar.php`, `alertas.php`, `pro.php`, `probar-servicios.php` (solo consola) |
 
 ## Base de datos
-`usuarios` (incluye `plan`, `pro_hasta`, `stripe_*`, `gen`) · `progreso` (semana 0 = plan `{custom, over, body}`; 1–6 = series)
+`usuarios` (incluye `plan`, `pro_hasta`, `stripe_*`, `gen`) · `progreso` (semana 0 = plan `{custom, over, body}`; 1–12 = series)
 · `progreso_historial` (hasta 15 copias por usuario) · `rutinas` · `reset_tokens` (hash, 1 h) · `intentos` (límites, clave con hash)
 · `stripe_eventos` (eventos ya procesados) · `stripe_disputas`, `stripe_duplicadas` · `consentimientos` (historial) · `verif_tokens` (hash, 24 h)
 · `entrenos` (historial por ejercicio) · `alertas` · `sistema` (última copia, reconciliación y vigilancia). Todo lo del usuario cae con `ON DELETE CASCADE`.
@@ -21,9 +23,9 @@
 ## Guardado del progreso
 | Petición a `api/progreso.php` | Efecto |
 |---|---|
-| `GET` | `{progreso:{w0..w6}, gen, hist, …}` (sin autorización no se entregan datos de salud ni de recuperación) |
+| `GET` | `{progreso:{w0..w12}, gen, hist, …}` (sin autorización no se entregan datos de salud ni de recuperación) |
 | `{hist:{clave: registro\|null}}` | Añade, corrige o quita registros del historial. No depende de `gen` |
-| `{semana:1..6, gen, sets}` | Añade o actualiza esas series. **Nunca borra** |
+| `{semana:1..12, gen, sets}` | Añade o actualiza esas series. **Nunca borra** |
 | `{semana:0, gen, plan:{custom?, over_set, over_del, body_set, body_del}}` | Cambios sobre el plan |
 | `{reset:true, rid, gen, semanas, plan}` | Reemplazo total: copia al historial y `gen + 1`. Repetir el mismo `rid` no hace nada |
 
@@ -61,7 +63,9 @@ Rutinas sin límite (gratis: `free_monthly_routines`, cupo apartado en transacci
 **Fase 3:** toda consulta a la IA pasa por `src/ia_consumo.php` (cuotas, idempotencia, concurrencia, registro e interruptor:
 `bin/ia.php`). El chat está en `src/coach*.php`, `public/api/coach.php` y `public/assets/coach.js`; tablas `ia_consumo` y
 `coach_*`. Detalle en `fase-3/COACH.md`.
-El plan de 6 semanas y el registro son gratuitos.
+El plan, la biblioteca de programas, el generador por reglas de la app y el registro son gratuitos.
+
+**Fase 6B:** la rutina de la IA se completa con el catálogo y se valida con `reglas.json`; si no cumple, se usa la de reglas.
 
 ## Controles de seguridad
 - Correo confirmado (`email_estado`) para pagar y usar la IA; las cuentas anteriores quedan como `previo`, sin restricciones.
@@ -78,6 +82,6 @@ El plan de 6 semanas y el registro son gratuitos.
   Conviene revisar `suscripcion_duplicada` (posible cobro doble a reembolsar) y `error`.
 
 ## Pruebas
-`npm test` (estática, service worker, flujo PHP, fase 1 y fase 1B). Requiere Node, Playwright, Python 3 y PHP ≥ 8.1.
+`bash tests/todas.sh [carpeta]` ejecuta todos los conjuntos en paralelo. `npm test` (estática, service worker, flujo PHP, fase 1 y fase 1B). Requiere Node, Playwright, Python 3 y PHP ≥ 8.1.
 `MYSQL_DSN=… MYSQL_USER=… MYSQL_PASS=… bash tests/run-fase1.sh` (o `run-fase1b.sh`) contra una base MySQL/MariaDB recién creada.
 `bash tests/apache.sh` comprueba las reglas `.htaccess` con Apache.
