@@ -332,6 +332,13 @@ function crearMotor(CATALOGO) {
     }
     return out;
   }
+  /** Resumen de un mes «AAAA-MM»: lo que se registró, sin puntuarlo. */
+  function resumenMes(historial, mes) {
+    const ent = Object.values(historial || {}).filter(e => e && typeof e.f === 'string' && e.f.slice(0, 7) === mes && seriesDe(e).length), por = {};
+    ent.forEach(e => { musculos(e.n || '', e.m).directos.forEach(m => { por[m] = (por[m] || 0) + seriesDe(e).length; }); });
+    return { mes, dias: new Set(ent.map(e => e.f)).size, sesiones: new Set(ent.map(e => e.f + '|' + e.d)).size, series: ent.reduce((a, e) => a + seriesDe(e).length, 0), kilos: Math.round(ent.reduce((a, e) => a + seriesDe(e).reduce((b, x) => b + x[0] * x[1], 0), 0)),
+      ejercicios: new Set(ent.map(e => e.ej)).size, records: recordsNuevos(historial).filter(x => x.f && x.f.slice(0, 7) === mes).length, musculos: Object.entries(por).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5) };
+  }
   /** Semanas en las que se llegó a la meta. Una semana incompleta o una sola semana sin entrenar no cortan la racha; dos seguidas, sí. */
   function racha(historial, o) {
     const fechas = fechasHechas(historial, o.hoy), por = {}, meta = metaDias(o.meta);
@@ -392,7 +399,7 @@ function crearMotor(CATALOGO) {
   }
 
   return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, canon, falta, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, porcentaje, rango,
-    entradas, archivar, recomendar, estancamiento, records, recuperacion, mediaDescanso, tendenciasDescanso, propuestaHoy, descarga, disponible, sustituto, adherencia, informe,
+    entradas, archivar, recomendar, estancamiento, records, recuperacion, mediaDescanso, resumenMes, tendenciasDescanso, propuestaHoy, descarga, disponible, sustituto, adherencia, informe,
     metaDias, semanasNaturales, racha, diasSeguidos, nuevoRecord, recordsNuevos, logros, calendarioIcs };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor;

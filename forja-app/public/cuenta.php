@@ -5,6 +5,7 @@ require __DIR__ . '/../src/stripe.php';
 require __DIR__ . '/../src/planes.php';
 require __DIR__ . '/../src/admin.php';
 require __DIR__ . '/../src/registros.php';
+require __DIR__ . '/../src/fotos.php';
 $u = require_login();
 $pro = is_pro($u);
 $lim = (int)cfg('free_monthly_routines', 3);
@@ -13,6 +14,7 @@ $msg = ''; $err = ''; $msgRecup = ''; $msgSalud = ''; $msgMod = ''; $tipoMod = '
 const PANELES_MODULO = [
     'nutricion' => ['Alimentación', 'Entiendo que se borran mi diario, mis alimentos, recetas y objetivos, y no se puede deshacer.', 'Se borraron tus datos de alimentación.', 'coach_nutri'],
     'descanso' => ['Descanso', 'Entiendo que se borran mis registros de descanso y no se puede deshacer.', 'Se borraron tus registros de descanso.', 'coach_descanso'],
+    'fotos' => ['Fotografías de progreso', 'Entiendo que se borran todas mis fotografías y no se puede deshacer.', 'Se borraron todas tus fotografías.'],
     'coach_nutri' => ['Compartir mi alimentación con el coach IA'], 'coach_descanso' => ['Compartir mi descanso con el coach IA'],
 ];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -35,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         elseif (post_str('acepto') !== '1') $msgMod = 'Marca la casilla para continuar.';
         elseif ($accion === 'mod_si') { consentimiento_registrar($uid, true, $tipoMod); $msgMod = 'Autorización registrada.'; }
-        elseif (isset(PANELES_MODULO[$tipoMod][2])) { borrar_modulo($uid, $tipoMod); $msgMod = PANELES_MODULO[$tipoMod][2]; }
+        elseif (isset(PANELES_MODULO[$tipoMod][2])) { if ($tipoMod === 'fotos') borrar_fotos($uid); else borrar_modulo($uid, $tipoMod); $msgMod = PANELES_MODULO[$tipoMod][2]; }
     } elseif (in_array(post_str('accion'), ['salud_si', 'salud_no', 'salud_borrar'], true)) {
         $accion = post_str('accion'); $uid = (int)$u['id'];
         if (limite_sumar('salud', (string)$uid, 900) > 30) { http_response_code(429); $msgSalud = 'Demasiados cambios seguidos. Espera unos minutos.'; }
@@ -52,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $err = $fallo;   // no se borra: si no, se seguiría cobrando a una cuenta que ya no existe
         } else {
             db()->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$u['id']]);   // progreso, rutinas y tokens caen por ON DELETE CASCADE
+            fotos_vaciar_carpeta((int)$u['id']);
             log_evento('cuenta_borrada', ['usuario' => (int)$u['id']]);
             cerrar_sesion();
             pagina_salida((int)$u['id']); exit;
@@ -149,6 +152,7 @@ page_start('Cuenta', $u);
     <div class="panel" style="padding:24px;display:flex;flex-direction:column;gap:14px;max-width:480px">
       <div class="eyebrow">Tus datos</div><h3>Descargar o borrar</h3>
       <form method="post" action="exportar.php"><?= csrf_field() ?><button class="btn" type="submit">Descargar mis datos (JSON)</button></form>
+      <?php if (fotos_lista((int)$u['id'])): ?><form method="post" action="exportar.php"><?= csrf_field() ?><input type="hidden" name="que" value="fotos"><button class="btn" type="submit">Descargar mis fotografías (ZIP)</button></form><?php endif; ?>
       <form method="post" style="display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px">
         <?= csrf_field() ?><input type="hidden" name="accion" value="borrar">
         <p class="mut small">Borrar la cuenta elimina para siempre tu perfil, progreso y rutinas. No se puede deshacer.</p>

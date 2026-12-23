@@ -1,0 +1,7 @@
+const cp = require('child_process'), hace = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+// Las «fotografías» son siluetas geométricas generadas: no hay imágenes de personas.
+const silueta = (L, n, g) => { const a = `${L.TMP}/s${n}.jpg`; cp.execFileSync('php', ['-r', `$i=imagecreatetruecolor(900,1200);imagefill($i,0,0,imagecolorallocate($i,${g},${g + 6},${g + 2}));$c=imagecolorallocate($i,${g + 60},${g + 70},${g + 62});imagefilledellipse($i,450,260,170,200,$c);imagefilledrectangle($i,${330 - n * 6},390,${570 + n * 6},760,$c);imagefilledrectangle($i,345,760,435,1150,$c);imagefilledrectangle($i,465,760,555,1150,$c);imagejpeg($i,'${a}');`]); return a; };
+module.exports = { nombre: '7d', semilla(u, L) { for (const t of ['salud', 'fotos']) L.sql('INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, ?, ?, 1, ?)', [u.id, t, '1', L.fecha()]); }, async fotos(p, n, X, L, u) {
+  await X.ir(p, 'evolucion'); await p.waitForTimeout(500); if (!await p.locator('.evo-fotos li').count()) { for (const i of [0, 1, 2]) { await p.setInputFiles('#fotoArchivo', silueta(L, i, 40 + i * 12)); await p.locator('#evoBody input[type=date]').fill(hace(60 - i * 30)); await p.locator('#evoBody').getByRole('button', { name: 'Guardar foto' }).click(); await p.getByText('Foto guardada.').waitFor(); } await p.waitForTimeout(500); }
+  await X.ir(p, 'evolucion'); await X.foto(p, 'evolucion' + n); await X.ir(p, 'evolucion', '.evo-comp'); await p.waitForTimeout(400); await X.foto(p, 'evolucion-fotos' + n);
+} };

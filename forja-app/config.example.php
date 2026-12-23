@@ -78,5 +78,10 @@ return [
 
     // Módulos opcionales: registros por cuenta. Al llegar al tope se avisa y no se borra nada
     'nutricion_max' => 60000,
+    // Fotografías de progreso: se guardan fuera de la web. Vacío = ../fotos-rir junto a public_html. Requiere la extensión GD de PHP.
+    'fotos_dir' => '',
+    'fotos_max' => 120,        // por cuenta
+    'fotos_mb' => 60,          // espacio total por cuenta
+    'foto_mb' => 12,           // tamaño máximo de cada archivo que se sube
     'descanso_max'  => 3660,
 ];

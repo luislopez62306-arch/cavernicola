@@ -40,6 +40,8 @@ try {
     };
     $file = $dir . '/forja-' . date('Y-m-d') . '.json.gz' . ($cifrar ? '.enc' : '');
     $guardar($file, $gz);
+    [$fotosNuevas, $fotosFaltan] = copia_fotos($tablas['fotos'], $dir, $id, $clave);
+    fotos_huerfanas($pdo, true);
 
     if ($cifrar && in_array('--cifrar-antiguas', $opciones, true)) {
         foreach (glob($dir . '/forja-*.json.gz') ?: [] as $vieja) {
@@ -58,6 +60,7 @@ try {
 }
 
 sistema_guardar('ultima_copia', $cifrar ? 'cifrada' : 'sin cifrar');
+if ($fotosFaltan) alerta('fotos_sin_archivo', "$fotosFaltan fotografías tienen ficha pero falta su archivo en " . fotos_dir()); else alerta_resolver('fotos_sin_archivo');
 alerta_resolver('copia_fallida'); alerta_resolver('copia_antigua');
 if ($cifrar) {
     sistema_guardar('clave_copias', $id);
@@ -66,4 +69,4 @@ if ($cifrar) {
     else alerta_resolver('clave_sin_confirmar');
 } else echo "AVISO: copia sin cifrar (contiene datos personales).\n";
 $n = implode(', ', array_map(fn($t) => "$t: " . count($tablas[$t]), COPIA_TABLAS));
-echo "OK $file (" . filesize($file) . " bytes; $n)\n";
+echo "OK $file (" . filesize($file) . " bytes; $n; fotografías copiadas ahora: $fotosNuevas)\n";

@@ -39,4 +39,8 @@ try {
     $pdo->rollBack();
     fwrite(STDERR, 'No se restauró nada: ' . $e->getMessage() . "\n"); exit(1);
 }
-echo "Restaurado ($n).\n";
+// Las fotografías van aparte, en la carpeta «fotos» junto a la copia (o la que indique --fotos)
+$i2 = array_search('--fotos', $argv, true);
+[$si, $no] = copia_fotos_reponer($tablas['fotos'] ?? [], rtrim($i2 !== false ? (string)($argv[$i2 + 1] ?? '') : dirname($file) . '/fotos', '/'), copia_claves($i !== false ? (string)($argv[$i + 1] ?? '') : copia_archivo_claves()));
+if ($no) fwrite(STDERR, "AVISO: $no fotografías no se pudieron recuperar (sin copia, dañadas o cifradas con otra clave). Sus fichas siguen en la base.\n");
+echo "Restaurado ($n; fotografías repuestas: $si).\n";

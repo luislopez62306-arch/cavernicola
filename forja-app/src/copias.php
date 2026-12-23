@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Formato y cifrado de las copias de seguridad, compartido por bin/backup.php, bin/restore.php y bin/clave.php.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require_once __DIR__ . '/fotos.php';
 
 // Orden de restauración: primero usuarios (las demás dependen). No se copian enlaces temporales, contadores ni alertas.
 const COPIA_TABLAS = ['usuarios', 'progreso', 'progreso_historial', 'rutinas', 'stripe_eventos', 'consentimientos', 'stripe_disputas', 'stripe_duplicadas', 'entrenos', 'ia_consumo', 'coach_mensajes', 'coach_memoria', 'coach_propuestas', 'coach_perfil', 'mediciones',
@@ -26,15 +27,6 @@ function copia_claves(string $archivo): array {
     return $out;
 }
 
-/** Carpeta junto a public_html (nunca dentro). */
-function copia_fuera_de_la_web(string $nombre): string {
-    $app = str_replace('\\', '/', (string)realpath(__DIR__ . '/..'));
-    foreach (['/public_html', '/htdocs'] as $web) {
-        $i = strpos($app . '/', $web . '/');
-        if ($i !== false) return substr($app, 0, $i) . '/' . $nombre;
-    }
-    return dirname($app) . '/' . $nombre;
-}
 function copia_archivo_claves(): string { return (string)(cfg('backup_key_file', '') ?: copia_fuera_de_la_web('claves-rir') . '/backup.key'); }
 function copia_carpeta_defecto(): string { return copia_fuera_de_la_web('backups-rir'); }
 
@@ -101,10 +93,43 @@ function copia_leer(string $file, ?array $claves = null): array {
     return $tablas;
 }
 
-/** ¿La carpeta queda dentro de una zona que el servidor web publica? */
-function copia_es_publica(string $dir): bool {
-    $real = str_replace('\\', '/', realpath($dir) ?: $dir) . '/';
-    $public = realpath(__DIR__ . '/../public');   // no existe si el contenido de public/ se subió directamente a public_html
-    return str_contains($real, '/public_html/') || str_contains($real, '/htdocs/')
-        || ($public !== false && str_starts_with($real, str_replace('\\', '/', $public) . '/'));
+// ---------- fotografías ----------
+// Cada foto se copia una vez, cifrada, en <copias>/fotos. Las que ya no existen en la app se conservan 14 días más, como el resto de copias.
+function copia_foto_leer(string $file, string $id, array $claves): string {
+    $b = (string)file_get_contents($file);
+    if (str_starts_with($b, COPIA_MAGIA)) $b = copia_descifrar($b, $claves);
+    if (!str_starts_with($b, $id)) throw new RuntimeException("La copia de la foto $id no es válida.");
+    return substr($b, strlen($id));
+}
+/** Copia las que falten y retira las antiguas. Devuelve [nuevas, sin archivo]. */
+function copia_fotos(array $filas, string $dir, string $idClave, string $clave): array {
+    $dir .= '/fotos'; $nuevas = 0; $faltan = 0; $hay = [];
+    if ($filas && !is_dir($dir) && !mkdir($dir, 0700, true)) throw new RuntimeException("No se pudo crear $dir");
+    foreach ($filas as $f) {
+        $hay[$f['id']] = 1; $to = "$dir/{$f['id']}.foto"; $de = foto_ruta((int)$f['usuario_id'], $f['id']);
+        if (is_file("$to.baja")) rename("$to.baja", $to);
+        if (is_file($to) && ($clave === '' || str_starts_with((string)file_get_contents($to, false, null, 0, 7), COPIA_MAGIA))) continue;
+        $b = is_file($de) ? file_get_contents($de) : false;
+        if ($b === false) { $faltan++; continue; }
+        if (file_put_contents("$to.tmp", $clave === '' ? $f['id'] . $b : copia_cifrar($f['id'] . $b, $idClave, $clave)) === false) throw new RuntimeException("No se pudo escribir $to");
+        chmod("$to.tmp", 0600);
+        if (copia_foto_leer("$to.tmp", $f['id'], [$idClave => $clave]) !== $b || !rename("$to.tmp", $to)) throw new RuntimeException("No se pudo guardar $to");
+        $nuevas++;
+    }
+    foreach (glob("$dir/*.foto") ?: [] as $x) if (!isset($hay[basename($x, '.foto')])) { rename($x, "$x.baja"); touch("$x.baja"); }
+    foreach (glob("$dir/*.baja") ?: [] as $x) if (filemtime($x) < time() - 14 * 86400) unlink($x);
+    return [$nuevas, $faltan];
+}
+/** Devuelve a su sitio las fotos de una copia. No pisa las que ya están. Devuelve [repuestas, que faltan]. */
+function copia_fotos_reponer(array $filas, string $dir, array $claves): array {
+    $si = 0; $no = 0;
+    foreach ($filas as $f) {
+        $to = foto_ruta((int)$f['usuario_id'], (string)$f['id']); if (is_file($to) && hash_equals((string)$f['huella'], hash_file('sha256', $to))) continue;
+        $de = "$dir/{$f['id']}.foto"; if (!is_file($de)) $de .= '.baja';
+        try { $b = is_file($de) ? copia_foto_leer($de, $f['id'], $claves) : null; } catch (RuntimeException $e) { $b = null; }
+        if ($b === null || !hash_equals((string)$f['huella'], hash('sha256', $b))) { $no++; continue; }
+        if (!is_dir(dirname($to))) mkdir(dirname($to), 0700, true);
+        file_put_contents($to, $b); chmod($to, 0600); $si++;
+    }
+    return [$si, $no];
 }

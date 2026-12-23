@@ -5,6 +5,11 @@ $u = require_login();
 if (limite_sumar('exportar', (string)$u['id'], 600) > 20) { http_response_code(429); exit('Demasiadas descargas. Espera unos minutos.'); }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('cuenta.php');
 csrf_check($_POST['csrf'] ?? null);
+if (post_str('que') === 'fotos') {   // derecho de acceso: también si retiró la autorización de mostrarlas
+    require_once __DIR__ . '/../src/fotos.php'; session_write_close();
+    header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="forja-mis-fotos-' . date('Y-m-d') . '.zip"'); header('Cache-Control: no-store');
+    fotos_zip((int)$u['id']); exit;
+}
 $q = function (string $sql) use ($u): array { $s = db()->prepare($sql); $s->execute([$u['id']]); return $s->fetchAll(); };
 $dec = fn(array $rows) => array_map(function ($r) { if (isset($r['datos'])) $r['datos'] = json_decode($r['datos'], true); if (isset($r['parametros'])) $r['parametros'] = json_decode($r['parametros'], true) ?? $r['parametros']; return $r; }, $rows);
 $out = [
@@ -16,6 +21,7 @@ $out = [
     'consentimientos' => $q('SELECT tipo, version, otorgado, creado FROM consentimientos WHERE usuario_id = ? ORDER BY id'),
     'historial_ejercicios' => ($marca = 'historial-' . bin2hex(random_bytes(12))),   // se escribe aparte, por tandas
     'alimentacion_y_descanso' => ($marca2 = 'registros-' . bin2hex(random_bytes(12))),   // también por tandas
+    'fotografias' => $q('SELECT id, fecha, vista, ancho, alto, bytes, creado FROM fotos WHERE usuario_id = ? ORDER BY fecha, id'),   // los archivos se descargan aparte, en ZIP
     'consumo_ia' => $q('SELECT tipo, estado, modelo, tokens_entrada, tokens_salida, error, creado FROM ia_consumo WHERE usuario_id = ? ORDER BY id'),
     'coach' => [
         'mensajes' => $q('SELECT rol, texto, fuente, creado FROM coach_mensajes WHERE usuario_id = ? ORDER BY id'),
