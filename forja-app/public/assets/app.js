@@ -3123,7 +3123,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   const pg = { cat: '', nivel: '', dias: '', min: '', eq: false, sel: '', montada: false };
   let pgCache = {}, pgFirma = '';
   function programaDe(pr){
-    const o = pg.eq ? { equipo: perfilAct().equipo, excluidos: perfilAct().excluidos } : {}, f = JSON.stringify(o); if (f !== pgFirma) { pgFirma = f; pgCache = {}; }
+    const o = pg.eq ? { equipo: perfilAct().equipo, excluidos: perfilAct().excluidos } : pr.equipo ? { equipo: pr.equipo } : {}, f = JSON.stringify(pg.eq ? o : 0); if (f !== pgFirma) { pgFirma = f; pgCache = {}; }
     return pgCache[pr.id] = pgCache[pr.id] || GEN.programa(pr, o);
   }
   const minProg = r => Math.max(...r.dias.map(d => d.minutos));

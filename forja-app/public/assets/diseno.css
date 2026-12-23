@@ -402,3 +402,6 @@ fieldset.varios>legend{font-size:var(--t-s);font-weight:600;padding:0;margin-bot
 .gen-vol h4,.gen-meta h4{margin:0}
 .gen-meta .pplan{margin:var(--e2) 0}
 @media (max-width:860px){.wk-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-facts div:last-child:nth-child(even){grid-column:auto}.pplan{grid-template-columns:1fr 1fr}}
+.estado[hidden]{display:none}
+.gday .tnote{margin-bottom:var(--e3)}
+#progDetalle{scroll-margin-top:88px}

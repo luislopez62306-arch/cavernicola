@@ -1401,6 +1401,9 @@ fieldset.varios>legend{font-size:var(--t-s);font-weight:600;padding:0;margin-bot
 .gen-vol h4,.gen-meta h4{margin:0}
 .gen-meta .pplan{margin:var(--e2) 0}
 @media (max-width:860px){.wk-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-facts div:last-child:nth-child(even){grid-column:auto}.pplan{grid-template-columns:1fr 1fr}}
+.estado[hidden]{display:none}
+.gday .tnote{margin-bottom:var(--e3)}
+#progDetalle{scroll-margin-top:88px}
 </style>
 
 <a class="skip" href="#plan">Saltar al plan</a>
@@ -4392,7 +4395,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   const pg = { cat: '', nivel: '', dias: '', min: '', eq: false, sel: '', montada: false };
   let pgCache = {}, pgFirma = '';
   function programaDe(pr){
-    const o = pg.eq ? { equipo: perfilAct().equipo, excluidos: perfilAct().excluidos } : {}, f = JSON.stringify(o); if (f !== pgFirma) { pgFirma = f; pgCache = {}; }
+    const o = pg.eq ? { equipo: perfilAct().equipo, excluidos: perfilAct().excluidos } : pr.equipo ? { equipo: pr.equipo } : {}, f = JSON.stringify(pg.eq ? o : 0); if (f !== pgFirma) { pgFirma = f; pgCache = {}; }
     return pgCache[pr.id] = pgCache[pr.id] || GEN.programa(pr, o);
   }
   const minProg = r => Math.max(...r.dias.map(d => d.minutos));
