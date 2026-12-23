@@ -1,7 +1,7 @@
 # Puesta en marcha
 
 Las pruebas automáticas pasan (también contra MariaDB 10.11). **Stripe, el correo, el coach IA y Hostinger no se han probado en real.**
-¿Ya tenías la app instalada? Sigue primero `docs/fase-1/INSTALACION-Y-REVERSION.md`, `docs/fase-1b/INSTALACION-Y-REVERSION.md`, `docs/fase-2a/`, `docs/fase-3/`, `docs/fase-4-5/` y `docs/fase-6b/` (en cada una, `INSTALACION-Y-REVERSION.md`).
+¿Ya tenías la app instalada? Sigue primero `docs/fase-1/INSTALACION-Y-REVERSION.md`, `docs/fase-1b/INSTALACION-Y-REVERSION.md`, `docs/fase-2a/`, `docs/fase-3/`, `docs/fase-4-5/`, `docs/fase-6b/` y `docs/fase-7/` (en cada una, `INSTALACION-Y-REVERSION.md`).
 Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
 
 ## A. App con cuentas en Hostinger (≈20 min)
@@ -10,6 +10,7 @@ Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
 3. **Subir archivos:** sube el contenido de `forja-app/` (el zip, sin `vendor/` ni `config.php`).
    El dominio debe apuntar a la carpeta `public/` (hPanel → Sitios web → Avanzado, o sube `public/` a `public_html` y el resto un nivel arriba).
 4. **Configuración:** copia `config.example.php` a `config.php` y llena `db_dsn`, `db_user`, `db_pass`, `app_url` y `mail_from` (un correo de tu dominio, créalo en hPanel → Correos).
+   Comprueba el servidor con `php bin/requisitos.php` (requisitos y ensayo: `docs/fase-7/REQUISITOS-HOSTINGER.md`; antes de abrir: `docs/fase-7/CHECKLIST-LANZAMIENTO.md`).
 5. **Prueba en vivo (checklist):**
    - [ ] Crear cuenta y entrar.
    - [ ] Anotar kg/reps, recargar: se conservan.
@@ -32,7 +33,7 @@ Todo se activa rellenando `config.php`; si lo dejas vacío, la app funciona igua
 - **Cobros (Stripe):**
   1. En Stripe crea un Producto con precio recurrente mensual → copia el `price_...` a `stripe_price`.
   2. API keys → `stripe_secret` (empieza con `sk_test_` para probar; cambia a `sk_live_` al lanzar).
-  3. Developers → Webhooks → añade `https://TUDOMINIO/stripe-webhook.php` con los eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed` → copia el `whsec_...` a `stripe_webhook_secret`.
+  3. Developers → Webhooks → añade `https://TUDOMINIO/stripe-webhook.php` con los eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed` → copia el `whsec_...` a `stripe_webhook_secret`.
   4. Activa el Customer Portal en Stripe (Settings → Billing → Customer portal) para que los usuarios gestionen o cancelen.
   5. Prueba con la tarjeta 4242 4242 4242 4242 en modo test: Cuenta → "Hazte Pro" → debe pasar a Pro.
   - Si ya tenías la base creada antes de los pagos, ejecuta una vez `migracion-pagos.sql` en phpMyAdmin.

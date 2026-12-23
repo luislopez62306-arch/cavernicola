@@ -8,16 +8,20 @@
 | `tools/reglas.json`, `tools/generador.js`, `tools/programas.json` | Reglas de entrenamiento, generador de rutinas y biblioteca (ver `fase-6b/REGLAS-DEPORTIVAS.md`). `forja-app/src/motor_rutinas.php` es el mismo generador en el servidor: `tests/fase6b/paridad.js` los compara |
 | `tools/programas-ui.js` | Programas, generador, perfil y adaptación de la sesión |
 | `tools/motor-ui.js` | Interfaz del motor; `build.py` la inserta en la plantilla. Su CSS está en la plantilla y, como el resto, repetido en `style.css` |
+| `tools/nutricion.js`, `tools/alimentos.json` | Cálculos de alimentación y biblioteca del USDA (ver `fase-7/REGLAS-Y-FUENTES.md`) |
+| `tools/modulos.js` + `modulos-local.js` o `modulos-servidor.js` | Almacén de alimentación y descanso: en el navegador o en la cuenta, con cola sin conexión |
+| `tools/{nutricion,descanso,evolucion,inicio,editor}-ui.js` | Pantallas de la fase 7 |
 | `tools/php-sync.js` | Sincronización con el servidor; `build.py` la inserta en `app.js` |
 | `tools/build.py` | Genera `forja-app/public/assets/app.js`, `forja-app/src/app_body.html`, `vercel-site/index.html` y `tools/dist/forja.html`. **No editar esos archivos a mano** |
 | `forja-app/public/` | Páginas, `api/progreso.php`, webhook, estáticos, service worker |
 | `forja-app/src/` | `bootstrap` (sesión, usuario), `seguridad` (cabeceras, transacciones, límites), `log`, `progreso`, `historial`, `stripe`, `copias`, `alertas`, `salud`, `verificacion`, `consentimiento`, `dispositivo`, generador, IA, correo |
-| `forja-app/bin/` | `migrar.php`, `backup.php`, `restore.php`, `recuperar.php`, `clave.php`, `reconciliar.php`, `vigilar.php`, `alertas.php`, `pro.php`, `probar-servicios.php` (solo consola) |
+| `forja-app/bin/` | `migrar.php`, `backup.php`, `restore.php`, `recuperar.php`, `clave.php`, `reconciliar.php`, `vigilar.php`, `alertas.php`, `pro.php`, `probar-servicios.php`, `requisitos.php` (solo consola) |
 
 ## Base de datos
 `usuarios` (incluye `plan`, `pro_hasta`, `stripe_*`, `gen`) · `progreso` (semana 0 = plan `{custom, over, body}`; 1–12 = series)
 · `progreso_historial` (hasta 15 copias por usuario) · `rutinas` · `reset_tokens` (hash, 1 h) · `intentos` (límites, clave con hash)
 · `stripe_eventos` (eventos ya procesados) · `stripe_disputas`, `stripe_duplicadas` · `consentimientos` (historial) · `verif_tokens` (hash, 24 h)
+· `registros` (alimentación y descanso, una fila por dato) · `fotos` (ficha; la imagen está en `fotos-rir/`)
 · `entrenos` (historial por ejercicio) · `alertas` · `sistema` (última copia, reconciliación y vigilancia). Todo lo del usuario cae con `ON DELETE CASCADE`.
 
 ## Guardado del progreso
@@ -84,4 +88,5 @@ El plan, la biblioteca de programas, el generador por reglas de la app y el regi
 ## Pruebas
 `bash tests/todas.sh [carpeta]` ejecuta todos los conjuntos en paralelo. `npm test` (estática, service worker, flujo PHP, fase 1 y fase 1B). Requiere Node, Playwright, Python 3 y PHP ≥ 8.1.
 `MYSQL_DSN=… MYSQL_USER=… MYSQL_PASS=… bash tests/run-fase1.sh` (o `run-fase1b.sh`) contra una base MySQL/MariaDB recién creada.
+`IA_PORT=… MAIN=$PWD/tests/fase7/rendimiento.js bash tests/run-fase1b.sh` mide tiempos con tres años de datos.
 `bash tests/apache.sh` comprueba las reglas `.htaccess` con Apache.
