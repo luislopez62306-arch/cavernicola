@@ -418,7 +418,7 @@
       const ahora = porEj(x.id).length ? calculoSugerencia(d, S.week, x).R.accion : '';
       if (conDolor(x.id) || ahora === 'bajar' || ahora === 'parar' || (v && (Date.parse(hoy) - Date.parse(v.f)) / 864e5 < DIAS_VETO)) vetados.push(x.id);
     }));
-    const rec = MOTOR.recuperacion({ hoy, historial: histTodo(), checkins: RECUP ? respuestasRec() : {} }), p = perfilAct();
+    const rec = MOTOR.recuperacion({ hoy, historial: histTodo(), checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc() }), p = perfilAct();
     return GEN.proponerCambios({ nivel: nivelAct(), equipo: p.equipo, excluidos: p.excluidos, recuperacion: rec.nivel, plan, estados, vetados });
   }
   window.forjaCambios = () => cambiosMotor().propuestas.map(c => ({ tipo: c.tipo, dia: c.d, indice: c.i, texto: c.texto, motivo: c.motivo }));

@@ -5,8 +5,10 @@
   const conDolor = id => memDolor.has(id) || (RECUP && !!S.over['dolor|'+id]);
   const respuestasRec = () => Object.keys(S.over).filter(k => k.startsWith('rec|')).reduce((o, k) => { o[k.slice(4)] = S.over[k]; return o; }, {});
   const nombreEj = (id, entradasDeEj) => entradasDeEj.map(e => e.n).find(Boolean) || (MOTOR.porId(id) || {}).nombre || 'Ejercicio';
-  const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
-  window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
+  const diarioDesc = () => MOD.desc.si ? MOD.desc.R : {};
+  const propuestaDeHoy = () => MOTOR.propuestaHoy({ hoy: hoyISO(), checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc() });
+  const cansadoHoy = () => ['reducir', 'descansar'].includes(propuestaDeHoy().accion);
+  window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc(), conSalud: RECUP || MOD.desc.si });
 
   // Lo que necesita el coach (app PHP): la rutina en pantalla y aplicar un cambio ya confirmado
   const forjaEj = c => { const d = PLAN.find(x => x.n === c.d), x = d && c.i < d.ex.length && exFor(S.week, d).find(y => y.i === c.i); return x && x.id === c.ej ? d : null; };
@@ -76,6 +78,7 @@
   function bloqueRecup(){
     const det = el('details','rec'); det.open = recAbierto; det.addEventListener('toggle', () => { recAbierto = det.open; });
     det.append(el('summary',null,'Sueño, agujetas y cansancio (opcional)'));
+    if (MOD.desc.si) { det.append(el('p',null,'Ya lo llevas en «Descanso».'), enlace(MOD.desc.R[hoyISO()] ? 'Ver lo de hoy' : 'Anotar lo de hoy', '#descanso', 'btn')); return det; }
     if (!RECUP) { det.append(avisoCuenta('Para guardar estas respuestas necesitamos tu autorización.')); return det; }
     const hoy = S.over['rec|'+hoyISO()] || {};
     [['s','Sueño',[['bien','Dormí bien'],['regular','Regular'],['mal','Dormí mal']]], ['g','Agujetas',[['no','Ninguna'],['algo','Algunas'],['mucho','Muchas']]], ['c','Cansancio',[['bajo','Bajo'],['medio','Medio'],['alto','Alto']]]].forEach(([k, titulo, ops]) => {
@@ -118,7 +121,7 @@
     const todo = histTodo(), hoy = hoyISO(), pr = prefs(), nivel = nivelAct(), lista = Object.values(todo);
 
     const rech = S.over['dec|descarga'];
-    const ds = MOTOR.descarga({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, nivel, yaEnDescarga: isDeload(S.week), rechazada: rech && rech.f });
+    const ds = MOTOR.descarga({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc(), nivel, yaEnDescarga: isDeload(S.week), rechazada: rech && rech.f });
     if (ds.recomendar) {
       const p = panel('mtDescarga', 'Quizá te convenga descargar'); const ul = el('ul'); ds.motivos.forEach(m => ul.append(el('li',null,m)));
       const fila = el('div','sug-act');
@@ -133,7 +136,7 @@
       el('p','tnote','Cuenta los días con al menos una serie marcada en las últimas 4 semanas.'));
     box.append(c);
 
-    const rec = MOTOR.recuperacion({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {} }), r = panel('mtRecup', 'Recuperación estimada');
+    const rec = MOTOR.recuperacion({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc() }), r = panel('mtRecup', 'Recuperación estimada');
     r.append(el('p','mt-nivel', { buena:'Buena', media:'Media', baja:'Baja', sin_datos:'Sin datos suficientes' }[rec.nivel]));
     if (rec.senales.length) { const ul = el('ul'); rec.senales.forEach(t => ul.append(el('li',null,t))); r.append(ul); }
     r.append(el('p','tnote', rec.aviso)); box.append(r);

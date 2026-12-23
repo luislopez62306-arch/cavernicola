@@ -353,17 +353,47 @@ function crearMotor(CATALOGO) {
       return !!a && u.f && dias(hoy) - dias(u.f) <= 14 && marca(u) < marca(a) * 0.95;
     }).length;
   }
-  function respuestas(checkins, hoy) {
-    return Object.entries(checkins || {}).filter(([f, v]) => /^\d{4}-\d{2}-\d{2}$/.test(f) && v && dias(hoy) - dias(f) >= 0 && dias(hoy) - dias(f) <= 7)
-      .map(([, v]) => { const o = {}; Object.keys(RESPUESTAS).forEach(k => { if (Object.prototype.hasOwnProperty.call(RESPUESTAS[k], v[k])) o[k] = RESPUESTAS[k][v[k]]; }); return o; })
-      .filter(o => Object.keys(o).length);
+  // Diario de descanso: { fecha: { h horas, cal calidad 1 muy mala … 5 muy buena, fat, est, mus 1 nada … 5 muchísimo } }. Todo opcional.
+  const CAMPOS_DESCANSO = ['h', 'cal', 'fat', 'est', 'mus'], alto = v => v >= 4 ? 2 : v === 3 ? 1 : 0;
+  /** Une las respuestas rápidas de la sesión y el diario: de cada señal queda la peor de las dos. */
+  function unirRespuestas(checkins, diario, hoy) {
+    const o = {}, pon = (f, k, n) => { o[f] = o[f] || {}; o[f][k] = Math.max(o[f][k] || 0, n); }, vale = f => /^\d{4}-\d{2}-\d{2}$/.test(f) && dias(hoy) - dias(f) >= 0 && dias(hoy) - dias(f) <= 7;
+    Object.entries(checkins || {}).forEach(([f, v]) => { if (vale(f) && v) Object.keys(RESPUESTAS).forEach(k => { if (Object.prototype.hasOwnProperty.call(RESPUESTAS[k], v[k])) pon(f, k, RESPUESTAS[k][v[k]]); }); });
+    Object.entries(diario || {}).forEach(([f, v]) => { if (!vale(f) || !v) return; if (v.cal) pon(f, 's', alto(6 - v.cal)); if (v.mus) pon(f, 'g', alto(v.mus)); if (v.fat) pon(f, 'c', alto(v.fat)); });
+    return o;
+  }
+  const sumaDia = o => o ? (o.s || 0) + (o.g || 0) + (o.c || 0) : 0;
+  /** Medias del diario en una ventana de n días que termina en «hasta». Los días sin anotar no cuentan. */
+  function mediaDescanso(diario, hasta, n) {
+    const fin = dias(hasta), v = Object.entries(diario || {}).filter(([f, x]) => x && /^\d{4}-\d{2}-\d{2}$/.test(f) && dias(f) <= fin && dias(f) > fin - n).map(x => x[1]), o = { desde: new Date((fin - n + 1) * 86400000).toISOString().slice(0, 10), hasta, dias: v.length, de: n };
+    CAMPOS_DESCANSO.forEach(c => { const l = v.map(x => x[c]).filter(x => typeof x === 'number'); o[c] = l.length ? Math.floor(l.reduce((a, x) => a + x, 0) / l.length * 10 + 0.5) / 10 : null; o['n_' + c] = l.length; });
+    return o;
+  }
+  /** Cuatro semanas de medias y, si hay al menos 3 días anotados en cada una de las dos últimas, qué cambió. */
+  function tendenciasDescanso(diario, hoy) {
+    const s = [3, 2, 1, 0].map(i => mediaDescanso(diario, new Date((dias(hoy) - 7 * i) * 86400000).toISOString().slice(0, 10), 7)), a = s[2], b = s[3], cambios = [], n1 = x => String(Math.round(Math.abs(x) * 10) / 10).replace('.', ',');
+    const par = c => a['n_' + c] >= 3 && b['n_' + c] >= 3 ? b[c] - a[c] : null, h = par('h');
+    if (h !== null && Math.abs(h) >= 0.5) cambios.push('Dormiste ' + n1(h) + ' h ' + (h < 0 ? 'menos' : 'más') + ' por noche que la semana anterior.');
+    [['cal', 'La calidad del descanso', -1], ['fat', 'La fatiga', 1], ['est', 'El estrés', 1], ['mus', 'La carga muscular', 1]].forEach(([c, t]) => { const x = par(c); if (x !== null && Math.abs(x) >= 0.7) cambios.push(t + ' que anotas ' + (x > 0 ? 'subió' : 'bajó') + ' de ' + n1(a[c]) + ' a ' + n1(b[c]) + ' sobre 5.'); });
+    return { semanas: s, cambios };
+  }
+  /** Propuesta para la sesión de hoy a partir de lo anotado. Nunca se aplica sola y nunca pide compensar un descanso. */
+  function propuestaHoy(d) {
+    const u = unirRespuestas(d.checkins, d.diario, d.hoy), hoy = sumaDia(u[d.hoy]), previos = Object.keys(u).filter(f => f < d.hoy && dias(d.hoy) - dias(f) <= 3), malos = previos.filter(f => sumaDia(u[f]) >= 4).length, x = (d.diario || {})[d.hoy] || {}, motivos = [];
+    if (u[d.hoy]) { if (u[d.hoy].s === 2) motivos.push('descansaste mal'); if (u[d.hoy].c === 2) motivos.push('la fatiga es alta'); if (u[d.hoy].g === 2) motivos.push('tienes los músculos muy cargados'); }
+    if (x.est >= 4) motivos.push('el estrés es alto');
+    const nada = { accion: 'normal', motivos, texto: motivos.length ? 'Entrena según lo previsto si te apetece y corta antes si no va bien.' : '' };
+    if (hoy < 4) return nada;
+    if (malos >= 1) return { accion: 'descansar', motivos, texto: 'Llevas más de un día así. Descansar hoy es una buena opción: la sesión puede esperar y no pierdes nada por hacerla otro día.' };
+    return { accion: 'reducir', motivos, texto: 'Puedes hacer hoy la sesión más ligera: una serie menos por ejercicio y una repetición más en reserva.' };
   }
   function recuperacion(d) {
-    const r = respuestas(d.checkins, d.hoy), bajadas = caidas(d.historial, d.hoy), senales = [];
+    const juntas = unirRespuestas(d.checkins, d.diario, d.hoy), r = Object.values(juntas), bajadas = caidas(d.historial, d.hoy), senales = [], estres = Object.entries(d.diario || {}).filter(([f, v]) => v && v.est && dias(d.hoy) - dias(f) >= 0 && dias(d.hoy) - dias(f) <= 7).map(x => x[1].est);
     const mitad = k => r.length && r.filter(o => o[k] === 2).length * 2 >= r.length;
     if (mitad('s')) senales.push('Dormiste mal en tus últimas respuestas');
     if (mitad('g')) senales.push('Muchas agujetas');
     if (mitad('c')) senales.push('Cansancio alto');
+    if (estres.length && estres.filter(x => x >= 4).length * 2 >= estres.length) senales.push('Estrés alto');
     if (bajadas >= 2) senales.push('Rendiste menos que la vez anterior en ' + bajadas + ' ejercicios');
     let nivel = 'sin_datos';
     if (r.length) { const media = r.reduce((a, o) => a + (o.s || 0) + (o.g || 0) + (o.c || 0), 0) / r.length; nivel = media >= 4 ? 'baja' : media >= 2 ? 'media' : 'buena'; }
@@ -495,7 +525,7 @@ function crearMotor(CATALOGO) {
   }
 
   return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, canon, falta, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, porcentaje, rango,
-    entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe,
+    entradas, archivar, recomendar, estancamiento, records, recuperacion, mediaDescanso, tendenciasDescanso, propuestaHoy, descarga, disponible, sustituto, adherencia, informe,
     metaDias, semanasNaturales, racha, diasSeguidos, nuevoRecord, recordsNuevos, logros, calendarioIcs };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = crearMotor;
@@ -2302,8 +2332,10 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   const conDolor = id => memDolor.has(id) || (RECUP && !!S.over['dolor|'+id]);
   const respuestasRec = () => Object.keys(S.over).filter(k => k.startsWith('rec|')).reduce((o, k) => { o[k.slice(4)] = S.over[k]; return o; }, {});
   const nombreEj = (id, entradasDeEj) => entradasDeEj.map(e => e.n).find(Boolean) || (MOTOR.porId(id) || {}).nombre || 'Ejercicio';
-  const cansadoHoy = () => { const r = RECUP && S.over['rec|'+hoyISO()]; return !!r && MOTOR.recuperacion({ hoy: hoyISO(), checkins: { [hoyISO()]: r }, historial: {} }).nivel === 'baja'; };
-  window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: respuestasRec(), conSalud: RECUP });
+  const diarioDesc = () => MOD.desc.si ? MOD.desc.R : {};
+  const propuestaDeHoy = () => MOTOR.propuestaHoy({ hoy: hoyISO(), checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc() });
+  const cansadoHoy = () => ['reducir', 'descansar'].includes(propuestaDeHoy().accion);
+  window.forjaInforme = () => MOTOR.informe({ hoy: hoyISO(), historial: histTodo(), nivel: nivelAct(), dias: prefs().dias || PLAN.length, checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc(), conSalud: RECUP || MOD.desc.si });
 
   // Lo que necesita el coach (app PHP): la rutina en pantalla y aplicar un cambio ya confirmado
   const forjaEj = c => { const d = PLAN.find(x => x.n === c.d), x = d && c.i < d.ex.length && exFor(S.week, d).find(y => y.i === c.i); return x && x.id === c.ej ? d : null; };
@@ -2373,6 +2405,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   function bloqueRecup(){
     const det = el('details','rec'); det.open = recAbierto; det.addEventListener('toggle', () => { recAbierto = det.open; });
     det.append(el('summary',null,'Sueño, agujetas y cansancio (opcional)'));
+    if (MOD.desc.si) { det.append(el('p',null,'Ya lo llevas en «Descanso».'), enlace(MOD.desc.R[hoyISO()] ? 'Ver lo de hoy' : 'Anotar lo de hoy', '#descanso', 'btn')); return det; }
     if (!RECUP) { det.append(avisoCuenta('Para guardar estas respuestas necesitamos tu autorización.')); return det; }
     const hoy = S.over['rec|'+hoyISO()] || {};
     [['s','Sueño',[['bien','Dormí bien'],['regular','Regular'],['mal','Dormí mal']]], ['g','Agujetas',[['no','Ninguna'],['algo','Algunas'],['mucho','Muchas']]], ['c','Cansancio',[['bajo','Bajo'],['medio','Medio'],['alto','Alto']]]].forEach(([k, titulo, ops]) => {
@@ -2415,7 +2448,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const todo = histTodo(), hoy = hoyISO(), pr = prefs(), nivel = nivelAct(), lista = Object.values(todo);
 
     const rech = S.over['dec|descarga'];
-    const ds = MOTOR.descarga({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, nivel, yaEnDescarga: isDeload(S.week), rechazada: rech && rech.f });
+    const ds = MOTOR.descarga({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc(), nivel, yaEnDescarga: isDeload(S.week), rechazada: rech && rech.f });
     if (ds.recomendar) {
       const p = panel('mtDescarga', 'Quizá te convenga descargar'); const ul = el('ul'); ds.motivos.forEach(m => ul.append(el('li',null,m)));
       const fila = el('div','sug-act');
@@ -2430,7 +2463,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       el('p','tnote','Cuenta los días con al menos una serie marcada en las últimas 4 semanas.'));
     box.append(c);
 
-    const rec = MOTOR.recuperacion({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {} }), r = panel('mtRecup', 'Recuperación estimada');
+    const rec = MOTOR.recuperacion({ hoy, historial: todo, checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc() }), r = panel('mtRecup', 'Recuperación estimada');
     r.append(el('p','mt-nivel', { buena:'Buena', media:'Media', baja:'Baja', sin_datos:'Sin datos suficientes' }[rec.nivel]));
     if (rec.senales.length) { const ul = el('ul'); rec.senales.forEach(t => ul.append(el('li',null,t))); r.append(ul); }
     r.append(el('p','tnote', rec.aviso)); box.append(r);
@@ -2546,7 +2579,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
 
   // ----- vistas -----
   const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], programas:['programas'], biblioteca:['biblioteca'],
-    herramientas:['herramientas'], nutricion:['nutricion'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
+    herramientas:['herramientas'], nutricion:['nutricion'], descanso:['descanso'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
   // En la barra inferior, lo que no tiene botón propio cuelga de «Más»
   const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach', editor:'plan' };
   const unaPagina = () => pref('ui-vista-completa') === '1';
@@ -2563,7 +2596,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const marcado = EN_BARRA[vista] || 'mas';
     document.querySelectorAll('.barra-inf a').forEach(a => { if (a.dataset.v === marcado) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.querySelectorAll('.nav ul a[href^="#"]').forEach(a => { if (vistaDe(a.getAttribute('href').slice(1)) === vista && !todo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas(); if (vista === 'nutricion' || todo) pintarNutri();
+    if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || todo) pintarProgramas(); if (vista === 'nutricion' || todo) pintarNutri(); if (vista === 'descanso' || todo) pintarDescanso(true);
   }
   function mostrar(id, conFoco){
     if (enfoqueActivo() && vistaDe(id) !== 'plan') salirEnfoque(false);
@@ -2866,7 +2899,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales'), item('Descanso', '#descanso', 'Sueño, fatiga, estrés y propuestas para hoy'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -3284,6 +3317,45 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       nodo('div', 'acciones', boton('Calcular', 'btn', () => { if (!ok.checked) { out.replaceChildren(el('p', 'alerta', 'Marca la casilla para continuar. Si no se cumple, consulta a un profesional de la nutrición.')); return; } const r = NUT.energia({ adulto: true, sexo: s.i.value, edad: e.i.value, kg: k.i.value, cm: cm.i.value, actividad: a.i.value }); if (!r) { out.replaceChildren(el('p', 'alerta', 'Revisa los datos: edad de 18 a 80, peso de 35 a 250 kg y estatura de 130 a 220 cm.')); return; } muestra(r, 'Fórmula de Mifflin-St Jeor (1990) por tu nivel de actividad, con un margen del 10 %. No es una medición ni un objetivo. Estos datos no se guardan.'); }),
         boton('Estimar con mi diario', 'btn', () => { const r = SALUD ? NUT.energiaObservada(NR(), S.body, hoyISO()) : null; if (!r) { out.replaceChildren(el('p', 'tnote', 'Hacen falta, en los últimos 28 días, 14 días anotados sin alimentos con calorías desconocidas y 4 pesajes repartidos en dos semanas' + (SALUD ? '.' : ', y tu autorización para usar medidas corporales.'))); return; } muestra(r, 'Según ' + r.dias + ' días anotados y ' + r.pesos + ' pesajes. Si olvidaste anotar cosas, saldrá más bajo de lo real.'); })), out); return det;
   }
+  // ---------- descanso y recuperación (tools/descanso-ui.js): diario opcional, tendencias y propuesta para hoy. Las reglas están en motor.js ----------
+  const de = { f: hoyISO(), ver: 'h' }, DESC = [['cal', 'Calidad del descanso', ['Muy mala', 'Mala', 'Normal', 'Buena', 'Muy buena']], ['fat', 'Fatiga', ['Nada', 'Poca', 'Media', 'Alta', 'Muy alta']], ['est', 'Estrés', ['Nada', 'Poco', 'Medio', 'Alto', 'Muy alto']], ['mus', 'Músculos cargados', ['Nada', 'Poco', 'Medio', 'Mucho', 'Muchísimo']]];
+  const deNom = { h: 'Horas de sueño', cal: 'Calidad', fat: 'Fatiga', est: 'Estrés', mus: 'Músculos cargados' };
+  function ponerDescanso(f, k, v){ const n = Object.assign({}, MOD.desc.R[f] || {}); if (v === null || n[k] === v) delete n[k]; else n[k] = v; modPoner('desc', { [f]: Object.keys(n).length ? n : null }); if (typeof renderMotor === 'function') { renderMotor(); renderSession(); } }
+  function ponReady(w, dn, v){ (RECUP ? S.over : memReady)['ready|' + w + '|' + dn] = v; persistPlan(); renderSession(); renderHoy(); }
+  /** Lo que se propone para hoy, con el motivo y la decisión en manos de la persona. */
+  function tarjetaPropuesta(enHoy){
+    const p = propuestaDeHoy(), d = nextDay(S.week), hoy = hoyISO(); if (p.accion === 'normal') return enHoy || !p.motivos.length ? null : nodo('article', 'tarjeta', el('h4', null, 'Para hoy'), el('p', null, 'Anotaste que ' + unirY(p.motivos) + '. ' + p.texto));
+    if (enHoy && pref('descanso-no') === hoy) return null; const hecho = d && readyOf(S.week, d.n) === 'mal', des = pref('descanso-hoy') === hoy;
+    const c = nodo('article', 'tarjeta de-prop', el('h3', null, des ? 'Hoy descansas' : hecho ? 'Sesión más ligera' : p.accion === 'descansar' ? 'Quizá hoy convenga descansar' : 'Quizá hoy convenga aflojar'));
+    if (des) { c.append(el('p', null, 'Tu sesión sigue en la lista para cuando vuelvas. Descansar no resta nada a tu constancia semanal.'), nodo('div', 'acciones', boton('Al final entreno', 'btn', () => { ponPref('descanso-hoy', ''); renderHoy(); pintarDescanso(true); }))); return c; }
+    c.append(el('p', null, 'Anotaste que ' + unirY(p.motivos) + '. ' + p.texto)); const a = el('div', 'acciones');
+    if (d && !hecho && !isDeload(S.week)) a.append(boton('Hacer la sesión más ligera', p.accion === 'reducir' ? 'btn gold' : 'btn', () => { ponReady(S.week, d.n, 'mal'); pintarDescanso(true); }));
+    if (hecho) a.append(boton('Volver a la sesión normal', 'btn', () => { ponReady(S.week, d.n, 'normal'); pintarDescanso(true); }));
+    a.append(boton('Descansar hoy', p.accion === 'descansar' && !hecho ? 'btn gold' : 'btn', () => { ponPref('descanso-hoy', hoy); renderHoy(); pintarDescanso(true); })); if (enHoy && !hecho) a.append(boton('Entrenar como estaba previsto', 'btn', () => { ponPref('descanso-no', hoy); renderHoy(); }));
+    c.append(a, el('p', 'tnote', MOTOR.AVISO_RECUPERACION)); return c;
+  }
+  const unirY = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || 'estás cansado';
+  function pintarDescanso(forzar){
+    const box = $('#descansoBody'); if (!box) return; const act = document.activeElement, clave = act && box.contains(act) ? act.dataset.nu || '' : '';
+    const puerta = modPuerta('desc', ['Lleva un registro de tu descanso', 'Anota en unos segundos cómo dormiste y cómo te sientes. Sirve para ver tendencias y para proponerte sesiones más ligeras cuando te haga falta.']); if (puerta) { box.replaceChildren(puerta); return; }
+    if (!forzar && act && act.id === 'deHoras' && box.contains(act)) return;
+    const hoy = hoyISO(), x = MOD.desc.R[de.f] || {}, aviso = el('p', 'tnote', MOD.desc.aviso); aviso.setAttribute('role', 'status'); const mueve = n => { de.f = NUT.masDias(de.f, n); pintarDescanso(true); };
+    const ir = (t, l, n) => { const b = boton(t, 'btn ed-ic', () => mueve(n)); b.setAttribute('aria-label', l); b.dataset.nu = 'de' + n; b.disabled = n > 0 && de.f >= hoy; return b; };
+    const h = el('input'), hl = nodo('label', 'campo', el('span', null, 'Horas de sueño'), h), err = el('p', 'tnote'); h.id = 'deHoras'; h.inputMode = 'decimal'; h.maxLength = 5; h.placeholder = 'por ejemplo 7,5'; h.value = x.h == null ? '' : String(x.h).replace('.', ','); err.setAttribute('role', 'alert');
+    h.addEventListener('change', () => { const t = h.value.trim(), n = NUT.num(t); if (t && (n === null || n > 16)) { err.textContent = 'Escribe las horas entre 0 y 16.'; return; } err.textContent = ''; ponerDescanso(de.f, 'h', t ? Math.round(n * 10) / 10 : null); });
+    const form = nodo('article', 'tarjeta de-form', nodo('div', 'nu-dia', ir('‹', 'Día anterior', -1), el('h3', null, de.f === hoy ? 'Hoy' : de.f === NUT.masDias(hoy, -1) ? 'Ayer' : fechaLarga(de.f)), ir('›', 'Día siguiente', 1)), hl, err);
+    DESC.forEach(([k, t, ops]) => { const g = nodo('div', 'de-esc', el('span', null, t)); g.setAttribute('role', 'group'); g.setAttribute('aria-label', t); const fila = el('div'); ops.forEach((o, i) => { const b = boton('', 'de-n', () => { ponerDescanso(de.f, k, i + 1); }); b.append(el('b', null, String(i + 1)), el('small', null, i === 0 || i === 2 || i === 4 ? o : '')); b.setAttribute('aria-label', o); b.setAttribute('aria-pressed', String(x[k] === i + 1)); b.dataset.nu = k + i; fila.append(b); }); g.append(fila); form.append(g); });
+    form.append(el('p', 'tnote', 'Todo es opcional. Toca otra vez una respuesta para quitarla.')); const partes = [aviso, form], pr = tarjetaPropuesta(); if (pr) partes.push(pr);
+    const T = MOTOR.tendenciasDescanso(MOD.desc.R, hoy), hay = T.semanas.some(s => s.dias), tt = nodo('article', 'tarjeta de-form', el('h3', null, 'Tus últimas cuatro semanas'));
+    if (!hay) tt.append(el('p', 'tnote', 'Cuando anotes algunos días verás aquí las medias de cada semana.')); else {
+      const th = nodo('tr', null, ...['Semana'].concat(Object.values(deNom)).map(t => { const c = el('th', null, t); c.scope = 'col'; return c; })), tb = el('tbody'); T.semanas.slice().reverse().forEach(s => tb.append(nodo('tr', null, el('td', null, 'Hasta el ' + fechaCorta(s.hasta) + ' (' + plural(s.dias, 'día', 'días') + ')'), ...Object.keys(deNom).map(k => el('td', 'num', s[k] === null ? '–' : nEs(s[k]))))));
+      const sel = campoN('Ver', de.ver, { lista: Object.entries(deNom) }); sel.i.dataset.nu = 'ver'; sel.i.addEventListener('change', () => { de.ver = sel.i.value; pintarDescanso(true); }); const pts = Object.keys(MOD.desc.R).sort().filter(f => f > NUT.masDias(hoy, -28) && MOD.desc.R[f][de.ver] != null).map(f => ({ f, v: MOD.desc.R[f][de.ver] }));
+      if (T.cambios.length) tt.append(nodo('ul', 'de-cambios', ...T.cambios.map(t => el('li', null, t)))); tt.append(sel.n, pts.length > 1 ? grafica(pts, deNom[de.ver], de.ver === 'h' ? 'h' : 'de 5', ['día', 'días']) : el('p', 'tnote', 'La gráfica aparece con dos días anotados.'), nodo('div', 'tbl', nodo('table', null, nodo('thead', null, th), tb)), el('p', 'tnote', 'Son medias de lo que tú anotas; los días vacíos no cuentan. ' + MOTOR.AVISO_RECUPERACION));
+    }
+    partes.push(tt, nodo('article', 'tarjeta de-form', el('h3', null, 'Cuándo pedir ayuda'), el('p', null, 'Si llevas semanas durmiendo mal, muy cansado o con mucho estrés, o si algo te preocupa, habla con un profesional de la salud. Esta app no diagnostica.'), modPrivacidad('desc'))); box.replaceChildren(...partes);
+    if (clave) { const n = box.querySelector('[data-nu="' + clave + '"]'); if (n) n.focus({ preventScroll: true }); }
+  }
+  MOD.desc.oye.push(() => pintarDescanso()); BLOQUES_HOY.unshift(() => tarjetaPropuesta(true));
 
   // ---------- render: progress ----------
   function renderProgress(){
@@ -3797,7 +3869,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       const ahora = porEj(x.id).length ? calculoSugerencia(d, S.week, x).R.accion : '';
       if (conDolor(x.id) || ahora === 'bajar' || ahora === 'parar' || (v && (Date.parse(hoy) - Date.parse(v.f)) / 864e5 < DIAS_VETO)) vetados.push(x.id);
     }));
-    const rec = MOTOR.recuperacion({ hoy, historial: histTodo(), checkins: RECUP ? respuestasRec() : {} }), p = perfilAct();
+    const rec = MOTOR.recuperacion({ hoy, historial: histTodo(), checkins: RECUP ? respuestasRec() : {}, diario: diarioDesc() }), p = perfilAct();
     return GEN.proponerCambios({ nivel: nivelAct(), equipo: p.equipo, excluidos: p.excluidos, recuperacion: rec.nivel, plan, estados, vetados });
   }
   window.forjaCambios = () => cambiosMotor().propuestas.map(c => ({ tipo: c.tipo, dia: c.d, indice: c.i, texto: c.texto, motivo: c.motivo }));

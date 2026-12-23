@@ -1,0 +1,4 @@
+const hace = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+module.exports = { nombre: '7c', semilla(u, L) { L.sql("INSERT INTO consentimientos (usuario_id, tipo, version, otorgado, creado) VALUES (?, 'descanso', '1', 1, ?)", [u.id, L.fecha()]);
+  for (let i = 0; i < 27; i++) if (i % 6 !== 5) L.sql('INSERT INTO registros (usuario_id, modulo, clave, datos, actualizado) VALUES (?, ?, ?, ?, ?)', [u.id, 'desc', hace(i), JSON.stringify(i === 0 ? { h: 5.5, cal: 2, fat: 4, est: 3, mus: 3 } : { h: 6.4 + (i * 7 % 5) * 0.4, cal: 2 + i % 3, fat: 1 + (i * 3) % 4, est: 1 + (i * 5) % 4, mus: 1 + i % 4 }), L.fecha()]);
+}, async fotos(p, n, X) { await X.ir(p, 'descanso'); await X.foto(p, 'descanso' + n); await X.ir(p, 'descanso', '.de-prop'); await X.foto(p, 'descanso-propuesta' + n); await X.ir(p, 'hoy', '.de-prop'); await X.foto(p, 'hoy-propuesta' + n); } };

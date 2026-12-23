@@ -48,7 +48,7 @@ tpl = tpl.replace('  /*__PROGRAMAS_UI__*/', prog_ui)
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1
 tpl = tpl.replace('  /*__MOTOR_UI__*/', ui)
-app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('modulos.js', 'app-ui.js', 'retencion-ui.js', 'editor-ui.js', 'nutricion-ui.js'))
+app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('modulos.js', 'app-ui.js', 'retencion-ui.js', 'editor-ui.js', 'nutricion-ui.js', 'descanso-ui.js'))
 assert tpl.count('  /*__APP_UI__*/') == 1 and '</script' not in app
 tpl = tpl.replace('  /*__APP_UI__*/', app)
 leer = lambda f: open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n')
