@@ -16,7 +16,7 @@ se probaron con servidores falsos locales; todos los datos son ficticios y las �
 | 7D · Evolución | Fotografías privadas, comparación, medidas con gráfica, resumen mensual. Los récords y la fuerza por ejercicio ya existían y se enlazan | P1, NF1–NF10, EA1–EA4 |
 | 7E · Coach | Explica rendimiento, constancia, descanso, alimentación y propuestas con cuentas de la app, con o sin IA | CE1–CE6, EC1 |
 | 7F · Inicio | Resumen de hoy, semana con medias, accesos rápidos, orden y módulos a elegir. La barra inferior sigue con cinco botones | I1–I3 |
-| 7G · Calidad | Requisitos del hosting, ensayo, lista de lanzamiento, migración, reversión, rendimiento | NG1 y `evidencias/` |
+| 7G · Calidad | Requisitos del hosting, ensayo, lista de lanzamiento, migración, reversión, rendimiento; guardado del artifact con almacén simulado | NG1, CL1–CL4 y `evidencias/` |
 
 ## Fotografías: cómo se protegen
 * Se guardan en `fotos-rir/`, junto a `public_html` y nunca dentro. Si la carpeta quedara pública, la app se niega a guardar.
