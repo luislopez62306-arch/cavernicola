@@ -1,6 +1,6 @@
 # Archivos modificados desde la fase 6B (335c9f6)
 
-`A` nuevo · `M` modificado.
+`A` nuevo · `M` modificado. No se borró ninguno.
 
 ```
 M	.github/workflows/test.yml
@@ -9,6 +9,7 @@ M	DEPLOY.md
 M	docs/ARQUITECTURA.md
 M	docs/fase-6b/CATALOGO.md
 M	docs/fase-6b/PROGRAMAS.md
+A	docs/fase-7/ARCHIVOS-MODIFICADOS.md
 A	docs/fase-7/CHECKLIST-LANZAMIENTO.md
 A	docs/fase-7/CONTINUACION.md
 A	docs/fase-7/INFORME-TECNICO.md
@@ -22,6 +23,8 @@ A	docs/fase-7/evidencias/copias-entre-versiones.txt
 A	docs/fase-7/evidencias/migracion.txt
 A	docs/fase-7/evidencias/rendimiento.txt
 A	docs/fase-7/evidencias/reversion.txt
+A	docs/fase-7/evidencias/suite-mariadb.txt
+A	docs/fase-7/evidencias/suite-sqlite.txt
 M	forja-app/bin/backup.php
 M	forja-app/bin/migrar.php
 A	forja-app/bin/requisitos.php
@@ -73,6 +76,7 @@ A	tests/fase7/foto-7c.js
 A	tests/fase7/foto-7d.js
 A	tests/fase7/foto-7f.js
 A	tests/fase7/main.js
+A	tests/fase7/nube.js
 A	tests/fase7/rendimiento.js
 A	tests/fase7/servidor-7b.js
 A	tests/fase7/servidor-7d.js

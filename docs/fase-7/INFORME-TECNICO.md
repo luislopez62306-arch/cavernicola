@@ -62,8 +62,8 @@ se probaron con servidores falsos locales; todos los datos son ficticios y las �
 ## Resultados
 | Qué | Resultado | Evidencia |
 |---|---|---|
-| Todas las pruebas, SQLite, clon limpio | @@SQLITE@@ | `evidencias/suite-sqlite.txt` |
-| Todas las pruebas, MariaDB 10.11 | @@MARIA@@ | `evidencias/suite-mariadb.txt` |
+| Todas las pruebas, SQLite, clon limpio | Pasan | `evidencias/suite-sqlite.txt` |
+| Todas las pruebas, MariaDB 10.11 | Pasan; dos conjuntos se repitieron por un ajuste del entorno, explicado en el archivo | `evidencias/suite-mariadb.txt` |
 | Reglas de acceso con Apache | 63 de 63 | `evidencias/apache.txt` |
 | 200 capturas a 320, 375, 390, 430 y 1280 px, claro y oscuro | Ninguna se desplaza en horizontal | `evidencias/anchos.txt`, `capturas/` (en el ZIP) |
 | Migración desde la 6B, por consola y por phpMyAdmin | Datos intactos y mismas columnas que una instalación nueva | `evidencias/migracion.txt` |
