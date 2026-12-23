@@ -1,7 +1,7 @@
 {
- "version": 2,
- "claves_musculo": [["pecho","pecho"],["deltoides","hombro"],["hombro","hombro"],["bíceps","biceps"],["braquial","biceps"],["tríceps","triceps"],["cuádriceps","cuadriceps"],["femoral","femoral"],["glúteo","gluteo"],["dorsal","dorsal"],["espalda","dorsal"],["trapecio","trapecio"],["romboides","trapecio"],["gastrocnemio","pantorrilla"],["sóleo","pantorrilla"],["pantorrilla","pantorrilla"],["abdomen","abs"]],
- "musculos": {"pecho":"Pecho","dorsal":"Dorsal","hombro":"Hombros","cuadriceps":"Cuádriceps","femoral":"Femoral","gluteo":"Glúteo","biceps":"Bíceps","triceps":"Tríceps","pantorrilla":"Pantorrillas","abs":"Abdomen","trapecio":"Trapecio"},
+ "version": 3,
+ "claves_musculo": [["pecho","pecho"],["deltoides","hombro"],["hombro","hombro"],["bíceps","biceps"],["braquial","biceps"],["tríceps","triceps"],["cuádriceps","cuadriceps"],["femoral","femoral"],["glúteo","gluteo"],["dorsal","dorsal"],["espalda","dorsal"],["trapecio","trapecio"],["romboides","trapecio"],["gastrocnemio","pantorrilla"],["sóleo","pantorrilla"],["pantorrilla","pantorrilla"],["abdomen","abs"],["aductores","aductor"],["antebrazo","antebrazo"]],
+ "musculos": {"pecho":"Pecho","dorsal":"Dorsal","hombro":"Hombros","cuadriceps":"Cuádriceps","femoral":"Femoral","gluteo":"Glúteo","biceps":"Bíceps","triceps":"Tríceps","pantorrilla":"Pantorrillas","abs":"Abdomen","trapecio":"Trapecio","aductor":"Aductores","antebrazo":"Antebrazos"},
  "niveles": {"principiante":"Principiante","intermedio":"Intermedio","avanzado":"Avanzado"},
  "objetivos": {
   "masa": {"l":"Ganar masa muscular","vol":100,"t":"Volumen moderado y repeticiones de 6 a 15 con progresión de carga."},
@@ -14,14 +14,14 @@
  },
  "volumen": {
   "base": {
-   "principiante": {"pecho":8,"dorsal":8,"hombro":6,"cuadriceps":8,"femoral":6,"gluteo":4,"biceps":4,"triceps":4,"pantorrilla":4,"abs":4,"trapecio":0},
-   "intermedio": {"pecho":12,"dorsal":12,"hombro":10,"cuadriceps":11,"femoral":8,"gluteo":6,"biceps":8,"triceps":8,"pantorrilla":6,"abs":6,"trapecio":0},
-   "avanzado": {"pecho":15,"dorsal":15,"hombro":13,"cuadriceps":13,"femoral":10,"gluteo":8,"biceps":10,"triceps":10,"pantorrilla":8,"abs":6,"trapecio":0}
+   "principiante": {"pecho":8,"dorsal":8,"hombro":6,"cuadriceps":8,"femoral":6,"gluteo":4,"biceps":4,"triceps":4,"pantorrilla":4,"abs":4,"trapecio":0,"aductor":0,"antebrazo":0},
+   "intermedio": {"pecho":12,"dorsal":12,"hombro":10,"cuadriceps":11,"femoral":8,"gluteo":6,"biceps":8,"triceps":8,"pantorrilla":6,"abs":6,"trapecio":0,"aductor":0,"antebrazo":0},
+   "avanzado": {"pecho":15,"dorsal":15,"hombro":13,"cuadriceps":13,"femoral":10,"gluteo":8,"biceps":10,"triceps":10,"pantorrilla":8,"abs":6,"trapecio":0,"aductor":0,"antebrazo":0}
   },
   "techo": {
-   "principiante": {"pecho":12,"dorsal":12,"hombro":10,"cuadriceps":12,"femoral":10,"gluteo":12,"biceps":8,"triceps":8,"pantorrilla":8,"abs":8,"trapecio":10},
-   "intermedio": {"pecho":18,"dorsal":18,"hombro":16,"cuadriceps":17,"femoral":14,"gluteo":17,"biceps":14,"triceps":14,"pantorrilla":12,"abs":12,"trapecio":14},
-   "avanzado": {"pecho":22,"dorsal":22,"hombro":20,"cuadriceps":20,"femoral":17,"gluteo":21,"biceps":18,"triceps":18,"pantorrilla":16,"abs":14,"trapecio":18}
+   "principiante": {"pecho":12,"dorsal":12,"hombro":10,"cuadriceps":12,"femoral":10,"gluteo":12,"biceps":8,"triceps":8,"pantorrilla":8,"abs":8,"trapecio":10,"aductor":8,"antebrazo":8},
+   "intermedio": {"pecho":18,"dorsal":18,"hombro":16,"cuadriceps":17,"femoral":14,"gluteo":17,"biceps":14,"triceps":14,"pantorrilla":12,"abs":12,"trapecio":14,"aductor":12,"antebrazo":12},
+   "avanzado": {"pecho":22,"dorsal":22,"hombro":20,"cuadriceps":20,"femoral":17,"gluteo":21,"biceps":18,"triceps":18,"pantorrilla":16,"abs":14,"trapecio":18,"aductor":14,"antebrazo":14}
   },
   "extra_prioridad": {"principiante":2,"intermedio":4,"avanzado":5},
   "sesion_musculo": {"principiante":6,"intermedio":8,"avanzado":10},
@@ -32,7 +32,7 @@
  },
  "ajuste_objetivo": {"classic":{"hombro":2,"pantorrilla":2},"mens":{"hombro":2,"dorsal":2}},
  "mantener_objetivo": {"mens":["cuadriceps","femoral","gluteo","pantorrilla"]},
- "tiempo": {"calentamiento":300,"aproximacion":180,"cambio":75,"trabajo":40,"por_serie":{"principiante":155,"intermedio":175,"avanzado":180},"minutos":[30,45,60,75,90],"defecto":75},
+ "tiempo": {"calentamiento":300,"aproximacion":180,"aproximacion_extra":60,"cambio":120,"por_rep":4,"trabajo":40,"trabajo_min":25,"trabajo_max":90,"por_serie":{"principiante":155,"intermedio":175,"avanzado":180},"minutos":[30,45,60,75,90],"defecto":75},
  "carga": {
   "c": {"reps":["6–10","8–12"],"rir":{"principiante":"2–3","intermedio":"1–2","avanzado":"1–2"},"desc":{"principiante":120,"intermedio":150,"avanzado":150},"tempo":"3-1-1"},
   "a": {"reps":["8–12","10–12"],"rir":{"principiante":"2–3","intermedio":"1–2","avanzado":"1–2"},"desc":{"principiante":90,"intermedio":120,"avanzado":120},"tempo":"3-1-1"},
@@ -53,7 +53,7 @@
  "secuencias": {
   "pecho": [["empuje-inclinado","empuje-horizontal","apertura"],["empuje-horizontal","apertura","empuje-inclinado"],["apertura","empuje-declinado","empuje-inclinado"]],
   "dorsal": [["traccion-vertical","traccion-horizontal","extension-hombro"],["traccion-horizontal","traccion-vertical","extension-hombro"]],
-  "hombro": [["elevacion-lateral","elevacion-posterior","empuje-vertical"],["empuje-vertical","elevacion-lateral","elevacion-posterior"],["elevacion-posterior","elevacion-lateral","empuje-vertical"]],
+  "hombro": [["elevacion-lateral","elevacion-posterior","empuje-vertical"],["elevacion-posterior","empuje-vertical","elevacion-lateral"],["empuje-vertical","elevacion-lateral","elevacion-posterior"]],
   "cuadriceps": [["sentadilla","prensa","extension-rodilla"],["prensa","zancada","extension-rodilla"],["zancada","extension-rodilla","sentadilla"]],
   "femoral": [["bisagra","curl-rodilla"],["curl-rodilla","bisagra"]],
   "gluteo": [["empuje-cadera","abduccion-cadera","patada-cadera"],["patada-cadera","abduccion-cadera","zancada"],["abduccion-cadera","empuje-cadera","patada-cadera"]],
@@ -61,10 +61,13 @@
   "triceps": [["extension-codo-cabeza","extension-codo","empuje-cerrado"],["extension-codo","extension-codo-cabeza","empuje-cerrado"]],
   "pantorrilla": [["talon-recta","talon-flexionada"],["talon-flexionada","talon-recta"]],
   "abs": [["flexion-tronco","antiextension"],["antiextension","antirotacion","flexion-tronco"],["antirotacion","flexion-tronco","antiextension"]],
-  "trapecio": [["encogimiento"]]
+  "trapecio": [["encogimiento"]],
+  "aductor": [["aduccion-cadera"]],
+  "antebrazo": [["flexion-muneca","extension-muneca"],["extension-muneca","flexion-muneca"]]
  },
- "familias": [["empuje-inclinado","empuje-horizontal","empuje-declinado"],["sentadilla","prensa","zancada"],["curl","curl-neutro"],["extension-codo","extension-codo-cabeza","empuje-cerrado"],["traccion-vertical","extension-hombro"],["traccion-horizontal","extension-hombro"],["empuje-cadera","patada-cadera","abduccion-cadera"],["talon-recta","talon-flexionada"],["flexion-tronco","antiextension","antirotacion"],["bisagra","curl-rodilla"]],
- "patrones": {"empuje-inclinado":"Empuje inclinado","empuje-horizontal":"Empuje horizontal","empuje-declinado":"Empuje declinado","empuje-vertical":"Empuje vertical","empuje-cerrado":"Empuje de tríceps","apertura":"Apertura de pecho","traccion-vertical":"Tracción vertical","traccion-horizontal":"Tracción horizontal","extension-hombro":"Extensión de hombro","encogimiento":"Encogimiento","elevacion-lateral":"Elevación lateral","elevacion-posterior":"Hombro posterior","elevacion-frontal":"Elevación frontal","sentadilla":"Sentadilla","prensa":"Prensa","zancada":"Zancada","extension-rodilla":"Extensión de rodilla","bisagra":"Bisagra de cadera","curl-rodilla":"Flexión de rodilla","empuje-cadera":"Empuje de cadera","patada-cadera":"Patada de cadera","abduccion-cadera":"Abducción de cadera","talon-recta":"Talón, rodilla recta","talon-flexionada":"Talón, rodilla flexionada","curl":"Flexión de codo","curl-neutro":"Flexión de codo, agarre neutro","extension-codo":"Extensión de codo","extension-codo-cabeza":"Extensión de codo sobre la cabeza","flexion-tronco":"Flexión de tronco","antiextension":"Estabilidad del tronco","antirotacion":"Antirrotación"},
+ "acompana": {"trapecio":"dorsal","aductor":"cuadriceps","antebrazo":"biceps"},
+ "familias": [["flexion-muneca","extension-muneca"],["empuje-inclinado","empuje-horizontal","empuje-declinado"],["sentadilla","prensa","zancada"],["curl","curl-neutro"],["extension-codo","extension-codo-cabeza","empuje-cerrado"],["traccion-vertical","extension-hombro"],["traccion-horizontal","extension-hombro"],["empuje-cadera","patada-cadera","abduccion-cadera"],["talon-recta","talon-flexionada"],["flexion-tronco","antiextension","antirotacion"],["bisagra","curl-rodilla"]],
+ "patrones": {"empuje-inclinado":"Empuje inclinado","empuje-horizontal":"Empuje horizontal","empuje-declinado":"Empuje declinado","empuje-vertical":"Empuje vertical","empuje-cerrado":"Empuje de tríceps","apertura":"Apertura de pecho","traccion-vertical":"Tracción vertical","traccion-horizontal":"Tracción horizontal","extension-hombro":"Extensión de hombro","encogimiento":"Encogimiento","elevacion-lateral":"Elevación lateral","elevacion-posterior":"Hombro posterior","elevacion-frontal":"Elevación frontal","sentadilla":"Sentadilla","prensa":"Prensa","zancada":"Zancada","extension-rodilla":"Extensión de rodilla","bisagra":"Bisagra de cadera","curl-rodilla":"Flexión de rodilla","empuje-cadera":"Empuje de cadera","patada-cadera":"Patada de cadera","abduccion-cadera":"Abducción de cadera","aduccion-cadera":"Aducción de cadera","flexion-muneca":"Flexión de muñeca","extension-muneca":"Extensión de muñeca","agarre":"Agarre","talon-recta":"Talón, rodilla recta","talon-flexionada":"Talón, rodilla flexionada","curl":"Flexión de codo","curl-neutro":"Flexión de codo, agarre neutro","extension-codo":"Extensión de codo","extension-codo-cabeza":"Extensión de codo sobre la cabeza","flexion-tronco":"Flexión de tronco","antiextension":"Estabilidad del tronco","antirotacion":"Antirrotación"},
  "repartos": {
   "full": {"l":"Cuerpo completo (Full Body)","t":"Todo el cuerpo en cada sesión: cada músculo se repite varios días con poca fatiga por sesión.","dias":{
    "2":[["Cuerpo completo A",["cuadriceps","pecho","dorsal","femoral","hombro","triceps","abs"]],["Cuerpo completo B",["femoral","dorsal","pecho","cuadriceps","hombro","biceps","pantorrilla"]]],
@@ -103,5 +106,5 @@
   "R": ["Revisión","Semana normal. Si tus registros muestran fatiga, aquí te propondremos una descarga; tú decides.",70],
   "D": ["Descarga","La mitad de las series y más margen. Mismo peso o un poco menos.",35]
  },
- "calentamiento": {"pecho":"Aperturas con banda o flexiones fáciles: 2×10","hombro":"Círculos de brazos y rotaciones suaves: 2×12","dorsal":"Retracciones de escápulas o jalón ligero: 2×12","trapecio":"Elevaciones de hombros sin peso: 1×15","biceps":"Curl ligero: 1×15","triceps":"Extensión ligera de codo: 1×15","cuadriceps":"Sentadillas sin peso: 2×10","femoral":"Bisagra de cadera sin peso: 2×10","gluteo":"Puente de glúteo sin peso: 2×12","pantorrilla":"Elevaciones de talón: 1×15","abs":"Dead bug lento: 1×8 por lado"}
+ "calentamiento": {"pecho":"Aperturas con banda o flexiones fáciles: 2×10","hombro":"Círculos de brazos y rotaciones suaves: 2×12","dorsal":"Retracciones de escápulas o jalón ligero: 2×12","trapecio":"Elevaciones de hombros sin peso: 1×15","biceps":"Curl ligero: 1×15","triceps":"Extensión ligera de codo: 1×15","cuadriceps":"Sentadillas sin peso: 2×10","femoral":"Bisagra de cadera sin peso: 2×10","gluteo":"Puente de glúteo sin peso: 2×12","pantorrilla":"Elevaciones de talón: 1×15","abs":"Dead bug lento: 1×8 por lado","aductor":"Balanceos suaves de pierna hacia los lados: 1×10","antebrazo":"Círculos de muñeca: 1×15 por lado"}
 }

@@ -66,8 +66,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const suma = R.ajuste_objetivo[p.objetivo] || {}, mant = R.mantener_objetivo[p.objetivo] || [];
     Object.keys(R.musculos).forEach(m => {
       let v = base[m]; const prio = p.prioridades.includes(m);
-      if (v === 0 && !prio) { out[m] = 0; return; }
-      if (v === 0) v = 4;
+      if (v === 0 && !prio && !(clave === 'custom' && p.dias_custom.some(d => d.includes(m)))) { out[m] = 0; return; }
+      if (v === 0) v = 4;   // trapecio, aductores y antebrazos: solo si se piden
       v = pct(v, R.objetivos[p.objetivo].vol) + (suma[m] || 0);
       if (mant.includes(m) && !prio) v = pct(v, 60);
       if (rep.vol) v = pct(v, rep.vol);
@@ -138,9 +138,12 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   }
 
   // ---------- duración ----------
-  const segEj = e => { const x = porId[e.id], t = T.trabajo * (x && x.unilateral ? 2 : 1); return e.series * (t + (e.tech === 'ss' ? pct(e.seg, 50) : e.seg)) + (e.extra || 0) * 45 + T.cambio; };
+  /** Segundos de una serie según sus repeticiones; si no se saben, un valor medio. */
+  const segSerie = (reps, uni) => { const m = String(reps || '').match(/^(\d+)(?:[–-](\d+))?$/), t = m ? Math.max(T.trabajo_min, Math.min(T.trabajo_max, Math.floor((+m[1] + +(m[2] || m[1])) * T.por_rep / 2))) : T.trabajo; return uni ? t * 2 : t; };
+  // El descanso va entre series: después de la última se cambia de ejercicio
+  const segEj = (e, i) => { const x = porId[e.id], des = e.tech === 'ss' ? pct(e.seg, 50) : e.seg; return e.series * segSerie(e.reps, x && x.unilateral) + Math.max(0, e.series - 1) * des + (e.extra || 0) * 45 + T.cambio + (i && x && x.tipo === 'c' ? T.aproximacion_extra : 0); };
   /** Minutos estimados: calentamiento, series, descansos y cambios. Es una estimación, no un cronómetro. */
-  const minutosDe = ej => ej.length ? Math.floor((T.calentamiento + T.aproximacion + ej.reduce((a, e) => a + segEj(e), 0) + 30) / 60) : 0;
+  const minutosDe = ej => ej.length ? Math.floor((T.calentamiento + T.aproximacion + ej.reduce((a, e, i) => a + segEj(e, i), 0) + 30) / 60) : 0;
 
   // ---------- recuento ----------
   function contar(dias) {
@@ -165,8 +168,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       let veces = tabla.filter(d => d[1].includes(m)).length;
       for (let i = tabla.length - 1; i >= 0 && veces < tope; i--) if (!tabla[i][1].includes(m)) { tabla[i][1].push(m); veces++; }
     });
-    // la prioridad que el reparto no incluye (trapecio) se añade a un día
-    p.prioridades.forEach(m => { if (!tabla.some(d => d[1].includes(m))) { const k = tabla.findIndex(d => d[1].includes('dorsal')); tabla[Math.max(0, k)][1].push(m); } });
+    // la prioridad que el reparto no incluye (trapecio, aductores, antebrazos) acompaña a su músculo afín, en dos días si se puede
+    p.prioridades.forEach(m => { if (!tabla.some(d => d[1].includes(m))) { const con = tabla.filter(d => d[1].includes(R.acompana[m])); (con.length ? con.slice(0, 2) : [tabla[0]]).forEach(d => d[1].push(m)); } });
     return tabla;
   }
   const frase = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
@@ -418,7 +421,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       return { nombre, ejercicios: ej, minutos: minutosDe(ej) };
     }).filter(d => d.ejercicios.length);
     const c = contar(dias), meta = {}; Object.keys(R.musculos).forEach(m => { meta[m] = c.d[m] || 0; });
-    const sin = Object.keys(R.musculos).filter(m => m !== 'trapecio' && !c.d[m]).map(m => R.musculos[m].toLowerCase());
+    const sin = Object.keys(R.musculos).filter(m => V.base[p.nivel][m] && !c.d[m]).map(m => R.musculos[m].toLowerCase());
     if (sin.length) avisos.push('Este programa no lleva ejercicio propio para ' + frase(sin) + '.');
     const notas = p.les !== 'ninguna' ? ['Por tu molestia se cambiaron los ejercicios que suelen exigir más esa zona. No es una rutina de rehabilitación.'] : [];
     const r = armar({ nombre: pr.nombre, resumen: pr.resumen, dias, p, clave: pr.reparto, motivo: [pr.para], avisos: p.les === 'ninguna' ? avisos : [], notas, consejos: [TXT[pr.progresion]].concat(pr.criterios.map(k => TXT[k])), pres: presupuesto(dias, meta, p.nivel), origen: 'programa' });

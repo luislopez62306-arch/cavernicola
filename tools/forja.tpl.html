@@ -1325,7 +1325,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   const setsFor = (w, s) => isDeload(w) ? Math.max(1, Math.ceil(s/2)) : s;
   // Cómo cambia cada ejercicio con la semana: reps, variante, serie extra y ejercicio añadido
   const VAR_WHY = {
-    'Sentadilla hack o péndulo':['Sentadilla perfecta inversa: de cara a la máquina, la rodilla avanza más.','Carga el vasto medial y cambia la curva de resistencia, como la usaba el Charro Lomelí.'],
+    'Sentadilla hack o péndulo':['Sentadilla perfecta inversa: de cara a la máquina, la rodilla avanza más.','Carga el vasto medial y cambia la curva de resistencia.'],
     'Biserie: extensión de cuádriceps + curl femoral sentado':['El femoral pasa a la máquina acostada.','Con la cadera extendida el femoral trabaja en otra longitud; un estímulo distinto para la semana de sobrecarga.'],
     'Crunch en polea alta':['Crunch en máquina: trayectoria guiada.','Te deja cargar más y concentrarte en enrollar la columna.'],
     'Elevaciones laterales en máquina':['Laterales en polea: tensión constante desde abajo.','La polea carga el deltoides también en la parte baja del recorrido, donde la mancuerna no pesa.'],
@@ -1601,7 +1601,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   const kgNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(',','.')); return isFinite(n) ? n : 0; };
   const fmtKg = n => String(Math.round(n*10)/10).replace('.',',');
   /** Duración estimada con las series que tocan esa semana. */
-  const durDe = (w, d) => '≈ ' + GEN.minutosDe(exFor(w, d).map(x => ({ id: x.id, series: x.n, seg: parseRest(x.rest) }))) + ' min';
+  const durDe = (w, d) => '≈ ' + GEN.minutosDe(exFor(w, d).map(x => ({ id: x.id, series: x.n, reps: x.reps, seg: parseRest(x.rest) }))) + ' min';
   /** Días de la semana en el orden en que tocan. Si se reorganizó, los que se dejaron pasar no cuentan como pendientes. */
   function diasEnOrden(w){ const o = S.over['orden|'+w]; if (!o) return PLAN; const de = n => PLAN.find(d => d.n === n);
     return (o.o || []).map(de).concat(PLAN.filter(d => !(o.o || []).includes(d.n) && !(o.f || []).includes(d.n))).filter(Boolean); }
@@ -1649,6 +1649,15 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   }
   { const ct = $('#ctaToday'); if (ct) ct.addEventListener('click', () => { const nd = nextDay(S.week); if (nd && nd.n !== S.day) { S.day = nd.n; persistState(); renderDays(); renderSession(); } }); }
 
+  /** Trabajo opcional del final. El FST-7 va aparte: son cuatro series más y no es para todo el mundo. */
+  function finisher(w, d){
+    const clas = clasico(), f = el(clas ? 'div' : 'details', 'fin' + (clas ? '' : ' fin-op')); f.append(el(clas ? 'b' : 'summary', null, clas ? 'Finisher' : 'Finisher opcional'));
+    if (isDeload(w)) { f.append(el('p', null, 'Semana de descarga: hoy no hay finisher.')); return f; }
+    f.append(el('p', null, (clas && w === 1 ? 'Semana 1: sin finisher. Empieza en la semana 2. ' : '') + d.fin));
+    if (d.fst) { const x = el('details', 'fst'); x.append(el('summary', null, 'Versión FST-7 (avanzada)'), el('p', null, d.fst + ' Son 4 series más para ese músculo: hazla solo si tienes experiencia, te recuperas bien y no te molesta nada.')); f.append(x); }
+    f.append(el('p', 'tnote', 'No está incluido en tus series de la semana: si lo haces, súmalas. Mejor sin él si estás empezando o te cuesta recuperarte.'));
+    return f;
+  }
   // ---------- render: plan ----------
   const WEEK_GUIDE = [
     ['Usa esta semana para encontrar el peso de cada ejercicio: termina cada serie sabiendo que te quedaban 2–3.','Anota peso y repeticiones de todo: es la marca que vas a superar.','Si un ejercicio te molesta, cámbialo ahora por su alternativa y mantenlo todo el bloque.'],
@@ -1881,8 +1890,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       card.append(sug.nodo, coach, sets);
       list.append(card);
     });
-    if (d.fin && !clasico()) { const f = el('details','fin fin-op'); f.append(el('summary',null,'Finisher opcional'), el('p',null,d.fin), el('p','tnote','No está incluido en tus series de la semana: si lo haces, súmalas. Mejor sin él si estás empezando o te cuesta recuperarte.')); list.append(f); }
-    else if (d.fin) { const f = el('div','fin'); f.append(el('b',null,'Finisher FST-7'), document.createTextNode(isDeload(w) ? 'Semana de descarga: hoy no hay finisher.' : (w===1 ? 'Semana 1: sin finisher. Empieza en la semana 2. · ' + d.fin : d.fin))); list.append(f); }
+    if (d.fin) list.append(finisher(w, d));
 
     const sum = el('div','panel sess-sum'); sum.id = 'sessSum'; sum.setAttribute('aria-live','polite'); list.append(sum); drawSessSum();
 

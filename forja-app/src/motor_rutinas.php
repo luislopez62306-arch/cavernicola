@@ -112,7 +112,7 @@ final class MotorRutinas {
         $suma = $this->R['ajuste_objetivo'][$p['objetivo']] ?? []; $mant = $this->R['mantener_objetivo'][$p['objetivo']] ?? [];
         foreach (array_keys($this->R['musculos']) as $m) {
             $v = $V['base'][$p['nivel']][$m]; $prio = in_array($m, $p['prioridades'], true);
-            if ($v === 0 && !$prio) { $out[$m] = 0; continue; }
+            if ($v === 0 && !$prio && !($clave === 'custom' && array_filter($p['dias_custom'], fn($d) => in_array($m, $d, true)))) { $out[$m] = 0; continue; }
             if ($v === 0) $v = 4;
             $v = self::pct($v, $this->R['objetivos'][$p['objetivo']]['vol']) + ($suma[$m] ?? 0);
             if (in_array($m, $mant, true) && !$prio) $v = self::pct($v, 60);
@@ -182,10 +182,18 @@ final class MotorRutinas {
         return $o;
     }
 
+    private function segSerie(string $reps, bool $uni): int {
+        $T = $this->R['tiempo']; $t = $T['trabajo'];
+        if (preg_match('/^(\d+)(?:[–-](\d+))?$/u', $reps, $m)) $t = max($T['trabajo_min'], min($T['trabajo_max'], intdiv(((int)$m[1] + (int)($m[2] ?? $m[1])) * $T['por_rep'], 2)));
+        return $uni ? $t * 2 : $t;
+    }
     private function minutosDe(array $ej): int {
         if (!$ej) return 0;
         $T = $this->R['tiempo']; $s = $T['calentamiento'] + $T['aproximacion'] + 30;
-        foreach ($ej as $e) $s += $e->series * ($T['trabajo'] * (!empty($this->porId[$e->id]['unilateral']) ? 2 : 1) + ($e->tech === 'ss' ? self::pct($e->seg, 50) : $e->seg)) + $e->extra * 45 + $T['cambio'];
+        foreach (array_values($ej) as $i => $e) {
+            $x = $this->porId[$e->id];
+            $s += $e->series * $this->segSerie((string)$e->reps, !empty($x['unilateral'])) + max(0, $e->series - 1) * ($e->tech === 'ss' ? self::pct($e->seg, 50) : $e->seg) + $e->extra * 45 + $T['cambio'] + ($i && $x['tipo'] === 'c' ? $T['aproximacion_extra'] : 0);
+        }
         return intdiv($s, 60);
     }
 
@@ -208,8 +216,8 @@ final class MotorRutinas {
         }
         foreach ($p['prioridades'] as $m) {
             if (array_filter($tabla, fn($d) => in_array($m, $d[1], true))) continue;
-            $k = 0; foreach ($tabla as $i => $d) if (in_array('dorsal', $d[1], true)) { $k = $i; break; }
-            $tabla[$k][1][] = $m;
+            $con = array_slice(array_keys(array_filter($tabla, fn($d) => in_array($this->R['acompana'][$m] ?? '', $d[1], true))), 0, 2);
+            foreach ($con ?: [0] as $k) $tabla[$k][1][] = $m;
         }
         return $tabla;
     }
