@@ -58,6 +58,10 @@ Objetivo táctil mínimo `--toque` 44 px. Movimiento `--dur` 160 ms; con «reduc
 | `.campo` | Etiqueta más control |
 | `.cifra` | Número de marcador |
 | `.pestanas` | Dos o tres secciones hermanas |
+| `.barra-inf` | Navegación inferior en móvil (cinco destinos) |
+| `.admin-nav` | Secciones del panel |
+| `.cifras > .cifra` | Indicadores del panel |
+| `.tabla` (`.ancha`) | Tabla desplazable y accesible por teclado; `.ancha` para más de tres columnas |
 
 ## Comprobaciones automáticas
 
