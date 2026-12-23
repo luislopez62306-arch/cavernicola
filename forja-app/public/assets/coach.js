@@ -4,7 +4,7 @@
   const el = (tag, cls, texto) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texto != null) n.textContent = texto; return n; };
   const boton = (texto, cls, fn) => { const b = el('button', cls, texto); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; };
   const nuevaClave = () => Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('');
-  const E = { consentido: false, texto: '', ia: false, perfil: {}, memoria: [], mensajes: [] };
+  const E = { consentido: false, texto: '', ia: false, perfil: {}, memoria: [], mensajes: [], modulos: {} };
   let pendiente = null, ocupado = false;
 
   const sec = el('section'); sec.id = 'coach';
@@ -29,10 +29,19 @@
   form.addEventListener('submit', e => { e.preventDefault(); const t = area.value.trim(); if (t) turno({ accion: 'mensaje', texto: t }); });
   area.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) form.requestSubmit(); });
 
+  // Preguntas frecuentes: las contestan las cuentas de la app aunque no haya IA
+  const rapidas = el('div', 'coach-rapidas'); rapidas.setAttribute('role', 'group'); rapidas.setAttribute('aria-label', 'Preguntas rápidas');
+  function pintarRapidas() {
+    const l = [['Mi rendimiento', '¿Cómo ha cambiado mi rendimiento este mes?'], ['Constancia', '¿Estoy cumpliendo el programa?'], ['Qué ajustar', '¿Qué me propones ajustar en mi rutina?']];
+    if (E.modulos.desc && E.modulos.desc.ver) l.push(['Mi descanso', '¿Cómo va mi descanso?']);
+    if (E.modulos.nutri && E.modulos.nutri.ver) l.push(['Mi alimentación', '¿Cómo va mi alimentación?']);
+    rapidas.replaceChildren(...l.map(([t, q]) => boton(t, 'btn', () => turno({ accion: 'mensaje', texto: q }))));
+  }
+
   const mem = el('details', 'coach-mem'), memCuerpo = el('div'); mem.append(el('summary', null, 'Lo que recuerda de ti'), memCuerpo);
   const pestanas = el('nav', 'pestanas'); pestanas.setAttribute('aria-label', 'Secciones del coach');
   [['app.php#coach', 'Conversar', true], ['generador.php', 'Crear rutina', false]].forEach(([h, t, act]) => { const a = el('a', null, t); a.href = h; if (act) a.setAttribute('aria-current', 'page'); pestanas.append(a); });
-  wrap.append(pestanas, cab, permiso, estado, log, aviso, form, mem);
+  wrap.append(pestanas, cab, permiso, estado, log, aviso, rapidas, form, mem);
   const antes = document.getElementById('herramientas');
   if (antes) antes.before(sec); else document.getElementById('main').append(sec);
 
@@ -102,7 +111,10 @@
 
   function pintarPermiso() {
     permiso.replaceChildren();
-    if (E.consentido) permiso.append(el('p', 'tnote', 'Coach IA autorizado: tus mensajes y tu registro se envían a Anthropic para responderte.'),
+    const m = E.modulos, va = [], no = [];
+    [['desc', 'descanso'], ['nutri', 'alimentación']].forEach(([k, t]) => { if (m[k] && m[k].ver) (m[k].ia ? va : no).push(t); });
+    if (E.consentido) permiso.append(el('p', 'tnote', 'Coach IA autorizado: tus mensajes y tu registro se envían a Anthropic para responderte.' + (va.length ? ' También los promedios de tu ' + va.join(' y ') + '.' : '') + (no.length ? ' No se envía tu ' + no.join(' ni tu ') + '.' : '')),
+      ...(va.length || no.length ? [Object.assign(el('a', 'link', 'Elegir qué se comparte'), { href: 'cuenta.php#' + (m.desc && m.desc.ver ? 'descanso' : 'nutricion') })] : []),
       boton('Retirar autorización', 'link', () => api({ accion: 'consentir', otorgado: false }).then(cargar)));
     else permiso.append(el('p', null, E.texto), boton('Autorizar el coach IA', 'btn', () => api({ accion: 'consentir', otorgado: true }).then(cargar)),
       el('p', 'tnote', 'Sin autorizarlo no se envía nada fuera: el coach responde con las reglas de la app.'));
@@ -132,8 +144,8 @@
     const r = await api();
     if (!r.ok) return;
     const d = r.datos;
-    Object.assign(E, { consentido: d.consentimiento, texto: d.texto_consentimiento, ia: d.ia.disponible, perfil: d.perfil, memoria: d.memoria, mensajes: d.mensajes });
-    pintarPermiso(); pintarLog(); pintarMemoria();
+    Object.assign(E, { consentido: d.consentimiento, texto: d.texto_consentimiento, ia: d.ia.disponible, perfil: d.perfil, memoria: d.memoria, mensajes: d.mensajes, modulos: d.modulos || {} });
+    pintarRapidas(); pintarPermiso(); pintarLog(); pintarMemoria();
   }
 
   window.forjaCoach = {

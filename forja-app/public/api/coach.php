@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     json_out([
         'consentimiento' => consentimiento($uid, 'coach', COACH_VERSION), 'texto_consentimiento' => COACH_TEXTO,
         'ia' => ['disponible' => $disp], 'perfil' => coach_perfil($uid), 'memoria' => coach_memoria($uid),
-        'mensajes' => coach_mensajes($uid), 'propuestas' => coach_propuestas($uid),
+        'mensajes' => coach_mensajes($uid), 'propuestas' => coach_propuestas($uid), 'modulos' => coach_permisos($uid),
     ]);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['error' => 'Método no permitido'], 405);

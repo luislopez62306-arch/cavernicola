@@ -70,7 +70,7 @@ test('H10 en el navegador: sin autorizar no hay formulario de medidas; al autori
   const u = nuevoUsuario(); guardarMedicionAntigua(u); const a = await abrir(u);
   assert(await a.p.locator('#bw').count() === 0, 'hay formulario sin autorización');
   assert(/1 medici/.test(await a.p.textContent('#toolBody')) && await a.p.locator('#toolBody a[href="cuenta.php#salud"]').count() === 1, await a.p.textContent('#toolBody'));
-  await a.p.goto(L.B + 'cuenta.php#salud'); await a.p.check('#salud input[name=acepto]'); await a.p.getByRole('button', { name: 'Autorizar' }).click();
+  await a.p.goto(L.B + 'cuenta.php#salud'); await a.p.check('#salud input[name=acepto]'); await a.p.locator('#salud').getByRole('button', { name: 'Autorizar' }).click();
   await a.p.goto(L.B + 'app.php'); await L.listo(a.p); await a.p.fill('#bw', '72'); await a.p.getByRole('button', { name: 'Guardar medición' }).click(); await espera(1800);
   assert(cuerpo(u).split(',').length === 2, cuerpo(u)); assert(!a.errores.length, a.errores.join()); await a.ctx.close();
 });

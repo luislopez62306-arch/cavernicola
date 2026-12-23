@@ -482,7 +482,7 @@ button.nu-item{cursor:pointer}
 .de-cambios{margin:0;padding-left:1.2em}
 .evo{display:flex;flex-direction:column;gap:var(--e4);min-width:0}
 .evo h4{margin:0;font-size:var(--t-m)}
-.evo-comp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e3);align-items:start}
+.evo-comp{max-width:680px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e3);align-items:start}
 .evo-lado{display:flex;flex-direction:column;gap:var(--e2);min-width:0}
 .evo-lado select{width:100%;min-width:0}
 .evo img{display:block;width:100%;height:auto;border-radius:var(--r-md);background:var(--surface-2)}
@@ -492,3 +492,5 @@ button.nu-item{cursor:pointer}
 .evo-fotos .link{align-self:flex-start;min-height:var(--toque)}
 .evo input[type=file],.evo input[type=date]{width:100%;min-width:0;min-height:var(--toque);padding:var(--e2);border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface-2);color:var(--fg);font:inherit}
 .evo .alerta{margin:0;padding:var(--e3);border:1px solid var(--error);border-radius:var(--r-md)}
+.coach-rapidas{display:flex;flex-wrap:wrap;gap:var(--e2);margin:var(--e3) 0}
+.coach-rapidas .btn{min-height:var(--toque);font-size:var(--t-s)}

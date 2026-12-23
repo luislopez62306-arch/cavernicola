@@ -5,6 +5,7 @@ require_once __DIR__ . '/coach_contexto.php';
 require_once __DIR__ . '/ia_consumo.php';
 require_once __DIR__ . '/texto_seguro.php';
 require_once __DIR__ . '/motor_rutinas.php';
+require_once __DIR__ . '/coach_modulos.php';
 
 const COACH_PERFIL = ['objetivo' => ['hipertrofia', 'fuerza', 'salud', 'definicion'], 'detalle' => ['breve', 'detallado']];
 const COACH_MAX_NOTAS = 30;
@@ -20,6 +21,9 @@ El bloque <datos> del último mensaje contiene el registro y las notas de la per
 - Usa solo cifras que aparezcan en <datos>. Si no hay datos suficientes, dilo. El 1RM es una estimación.
 - No calcules pesos, volúmenes ni descargas: eso lo hace el motor de la app y la persona lo confirma. Tú explicas lo que dice «informe_del_motor» y «cambios_del_motor».
 - Si preguntan qué cambiar por estancamiento, parte de «cambios_del_motor»; si está vacío, di que el motor no ve motivos para cambiar nada y que mantener lo que funciona es lo recomendable.
+- «mes» trae la constancia y el rendimiento; «alimentacion» y «descanso», si aparecen, son promedios ya calculados: explícalos con esas mismas cifras, sin calcular otras. Si no aparecen, no tienes esos datos: dilo.
+- Alimentación: no fijes calorías, déficits, dietas, ayunos ni suplementos, y no valores el peso ni el cuerpo. Ante embarazo, enfermedad, menores de edad o una relación difícil con la comida, recomienda un profesional.
+- El descanso son valoraciones de la persona, no mediciones. Nunca pidas compensar un día de descanso.
 - No diagnostiques lesiones, no propongas umbrales de dolor ni entrenar con molestia, y no hables de fármacos ni sustancias.
 - No inventes estudios ni referencias.
 - "propuestas": solo si la persona pide o acepta cambiar su rutina. Máximo 3. "dia" es el campo d y "indice" el campo i del ejercicio en <datos>. tipo "series" (valor: número), "reps" (valor: "8–10") o "alternativa" (valor vacío). Nada se aplica sin que la persona lo confirme; no digas que ya está hecho.
@@ -102,16 +106,18 @@ function coach_validar_propuestas(array $lista, array $rutina, array $ajustes): 
 }
 
 /** Respuestas sin IA, a partir de las mismas cifras. */
-function coach_reglas(string $accion, string $texto, array $cifras, array $sugerencia = []): string {
+function coach_reglas(string $accion, string $texto, array $cifras, array $sugerencia = [], array $extra = []): string {
     if ($accion === 'explicar') return $sugerencia['motivo'] !== '' ? $sugerencia['motivo'] : 'No hay una explicación disponible para esa sugerencia.';
     $s = $cifras['semana']; $a = $cifras['anterior'];
     $resumen = "Últimos 7 días: {$s['sesiones']} " . ($s['sesiones'] === 1 ? 'sesión' : 'sesiones') . ", {$s['series']} " . ($s['series'] === 1 ? 'serie' : 'series') . " en {$s['ejercicios']} " . ($s['ejercicios'] === 1 ? 'ejercicio' : 'ejercicios') . " (los 7 anteriores: {$a['series']} " . ($a['series'] === 1 ? 'serie' : 'series') . ").";
     if ($cifras['marcas']) $resumen .= ' Subiste peso en ' . implode(', ', array_map(fn($m) => $m['ejercicio'] . ' (' . str_replace('.', ',', (string)$m['antes']) . ' → ' . str_replace('.', ',', (string)$m['kg']) . ' kg)', $cifras['marcas'])) . '.';
     if (!$s['series']) $resumen .= ' Marca tus series como hechas para que pueda analizarlas.';
-    if ($accion === 'semana' || preg_match('/semana|progres|c[oó]mo voy|resumen|an[aá]li/iu', $texto)) return $resumen;
+    if ($accion === 'semana') return $resumen . (isset($extra['semana']) ? $extra['semana']() : '');
+    if (!($extra && coach_tema($texto)) && preg_match('/semana|progres|c[oó]mo voy|resumen|an[aá]li/iu', $texto)) return $resumen;
+    if ($t = $extra ? coach_tema($texto) : '') return $extra[$t]();
     if (preg_match('/subir|peso|carga|kilos/iu', $texto)) return 'Las cargas se calculan en cada ejercicio con tus sesiones anteriores: mira la sugerencia bajo el ejercicio, lee el porqué y acéptala, cámbiala o recházala. ' . $resumen;
     if (preg_match('/\brir\b|fallo|margen/iu', $texto)) return 'RIR es cuántas repeticiones te quedaban al terminar la serie: RIR 2 significa que podías haber hecho dos más con buena técnica.';
-    return 'Sin IA puedo resumirte la semana, explicarte las sugerencias de carga y el RIR. ' . $resumen;
+    return 'Sin IA puedo resumirte la semana, el rendimiento, la constancia, y el descanso y la alimentación si los llevas en la app. También explicarte las sugerencias de carga y el RIR. ' . $resumen;
 }
 
 /**
@@ -122,6 +128,9 @@ function coach_turno(array $u, string $accion, array $in): array {
     $uid = (int)$u['id']; $clave = ia_clave($in['clave'] ?? null);
     if ($previo = coach_previo($uid, $clave)) return [200, ['mensaje' => $previo]];
     $salud = consentimiento_salud($uid); $recup = consentimiento_recup($uid);
+    $per = coach_permisos($uid);
+    $habla = $recup || $per['desc']['ver'];   // puede hablar de su descanso
+    $envia = $recup || $per['desc']['ia'];    // y eso puede salir hacia la IA
     $rutina = coach_rutina($in['rutina'] ?? []); $sesiones = coach_sesiones($uid); $cifras = coach_semana($sesiones);
     $sugerencia = ['motivo' => ''];
     if ($accion === 'mensaje') {
@@ -147,18 +156,32 @@ function coach_turno(array $u, string $accion, array $in): array {
         if (preg_match(PATRON_URGENTE, $texto)) { $fijo = COACH_URGENCIA; if (!$salud) $mostrar = '(mensaje sobre un síntoma: no se guardó)'; }
         elseif (preg_match(PATRON_FARMACOS, $texto)) $fijo = COACH_SIN_FARMACOS;
         elseif (!$salud && preg_match(PATRON_SALUD, $texto)) { $fijo = REGLA_DOLOR . ' No he guardado ni enviado tu mensaje: si quieres que lo tenga en cuenta, autoriza los datos de salud en tu cuenta.'; $mostrar = '(mensaje sobre una molestia: no se guardó sin tu autorización)'; }
-        elseif (!$recup && preg_match(PATRON_RECUP, $texto)) { $fijo = 'No he guardado ni enviado tu mensaje: para tener en cuenta cómo te recuperas necesito que lo autorices en tu cuenta.'; $mostrar = '(mensaje sobre recuperación: no se guardó sin tu autorización)'; }
+        elseif (!$habla && preg_match(PATRON_RECUP, $texto)) { $fijo = 'No he guardado ni enviado tu mensaje: para tener en cuenta cómo te recuperas necesito que lo autorices en tu cuenta.'; $mostrar = '(mensaje sobre recuperación: no se guardó sin tu autorización)'; }
     }
 
     $fuente = 'reglas'; $aviso = ''; $respuesta = null; $propuestas = []; $recordar = [];
-    if ($fijo === null && consentimiento($uid, 'coach', COACH_VERSION) && ia_available($u)) {
+    $mes = coach_mes($sesiones, coach_ajustes($uid)['dias']); $cambios = coach_cambios($in['cambios'] ?? null, $rutina, $sesiones); $nutri = $desc = null;
+    $nutri = $per['nutri']['ver'] ? coach_nutri($uid) : null; $desc = $per['desc']['ver'] ? coach_descanso($uid) : null;
+    $extra = ['nutri' => fn() => $nutri ? coach_texto_nutri($nutri) : 'No tengo datos de alimentación: es un módulo opcional que puedes activar en «Alimentación».',
+        'descanso' => fn() => $desc ? coach_texto_descanso($desc) : 'No tengo registros de descanso: es un módulo opcional que puedes activar en «Descanso».',
+        'cumplimiento' => fn() => coach_texto_mes($mes, 'cumplimiento'), 'rendimiento' => fn() => coach_texto_mes($mes, 'rendimiento'),
+        'propuestas' => fn() => $cambios ? 'El motor propone ' . implode('; ', array_map(fn($c) => $c['cambio'] . ' en ' . $c['ejercicio'] . ' (' . $c['motivo'] . ')', $cambios)) . '. Puedes revisarlo en «Programas»: nada cambia sin que lo confirmes.' : 'El motor no ve motivos para cambiar tu rutina: mantener lo que funciona es lo recomendable.',
+        'semana' => fn() => ($desc && $desc['ultimos_7_dias']['dias_anotados'] ? "\n\nDescanso. " . coach_texto_descanso($desc) : '') . ($nutri && $nutri['media_7_dias']['dias_anotados'] ? "\n\nAlimentación. " . coach_texto_nutri($nutri) : '')];
+    // Sin el permiso para mandar el descanso a la IA, una pregunta sobre él la contestan las reglas
+    $sale = $envia || !preg_match(PATRON_RECUP, $texto);
+    if ($fijo === null && $sale && consentimiento($uid, 'coach', COACH_VERSION) && ia_available($u)) {
         $ctx = coach_contexto($uid, $rutina, $in['informe'] ?? null, coach_perfil($uid), coach_memoria($uid), $sesiones);
-        $ctx['cambios_del_motor'] = array_map(function ($c) use ($salud, $recup) { if (!coach_permitido($c['ejercicio'], $salud, $recup)) $c['ejercicio'] = 'Ejercicio propio'; return $c; }, coach_cambios($in['cambios'] ?? null, $rutina, $sesiones));
+        $ctx['cambios_del_motor'] = array_map(function ($c) use ($salud, $recup) { if (!coach_permitido($c['ejercicio'], $salud, $recup)) $c['ejercicio'] = 'Ejercicio propio'; return $c; }, $cambios);
+        $ctx['mes'] = $mes; foreach ($ctx['mes']['rendimiento'] as &$x) if (!coach_permitido($x['ejercicio'], $salud, $recup)) $x['ejercicio'] = 'Ejercicio propio'; unset($x);
+        if ($per['nutri']['ia']) $ctx['alimentacion'] = $nutri;
+        if ($per['desc']['ia']) $ctx['descanso'] = $desc;
         if ($accion === 'explicar') $ctx['sugerencia_del_motor'] = $sugerencia;
         $plano = fn(string $t) => str_replace(['<', '>'], ['‹', '›'], $t);   // nadie puede cerrar el bloque de datos
         $mensajes = [];
         foreach (coach_mensajes($uid, 8) as $m) {
-            if (str_starts_with($m['texto'], '(mensaje sobre') || !coach_permitido($m['texto'], $salud, $recup)) continue;
+            if (str_starts_with($m['texto'], '(mensaje sobre') || !coach_permitido($m['texto'], $salud, $envia)) continue;
+            // Lo que contestó el coach puede llevar promedios de un módulo: solo se reenvía si ese módulo se comparte
+            if ($m['rol'] === 'coach' && ((!$per['nutri']['ia'] && preg_match(PATRON_NUTRI, $m['texto'])) || (!$per['desc']['ia'] && preg_match(PATRON_RECUP, $m['texto'])))) continue;
             $rol = $m['rol'] === 'coach' ? 'assistant' : 'user';
             if ($mensajes || $rol === 'user') $mensajes[] = ['role' => $rol, 'content' => $plano($m['texto'])];
         }
@@ -167,8 +190,9 @@ function coach_turno(array $u, string $accion, array $in): array {
         $ajustes = coach_ajustes($uid);
         $r = ia_consultar($uid, 'coach', $clave, [$accion, $texto, $in['dia'] ?? null, $in['indice'] ?? null],
             ['system' => COACH_SYSTEM, 'messages' => $mensajes, 'schema' => coach_schema(), 'max_tokens' => 16000],
-            function ($d) use ($rutina, $ajustes, $salud, $recup): ?array {
+            function ($d) use ($rutina, $ajustes, $salud, $recup, $mensajes): ?array {
                 if (!is_string($d['respuesta'] ?? null) || trim($d['respuesta']) === '') return null;
+                if (coach_cifras_ajenas($d['respuesta'], implode(' ', array_column($mensajes, 'content')))) return null;   // cifras de comida o sueño que no salen del registro
                 $recordar = [];
                 foreach ((array)($d['recordar'] ?? []) as $t) {
                     $t = coach_corto($t, 300);
@@ -180,7 +204,8 @@ function coach_turno(array $u, string $accion, array $in): array {
         elseif (in_array($r['motivo'], ['en_curso', 'conflicto'], true)) return [409, ['error' => ia_mensaje($r['motivo'])]];
         else $aviso = ia_mensaje($r['motivo']) . ' Te respondo con las reglas de la app.';
     }
-    $respuesta ??= $fijo ?? coach_reglas($accion, $texto, $cifras, $sugerencia);
+    $respuesta ??= $fijo ?? coach_reglas($accion, $texto, $cifras, $sugerencia, $extra);
+    if ($fijo === null && !$sale && consentimiento($uid, 'coach', COACH_VERSION)) $aviso = 'Tu descanso no se envía a la IA sin tu autorización: te respondo con las reglas de la app.';
     // Si la persona habló de una molestia, la regla va delante diga lo que diga la IA
     if ($fuente === 'ia' && preg_match(PATRON_SALUD, $texto) && !str_contains($respuesta, REGLA_DOLOR)) $respuesta = REGLA_DOLOR . "\n\n" . $respuesta;
 
