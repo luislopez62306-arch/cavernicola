@@ -68,7 +68,7 @@ function leer_entrenos(int $uid, string $desde = ''): array {
 
 /** Red de seguridad antes de un reinicio: anota lo registrado (con fecha) que ningún dispositivo archivó todavía. */
 function archivar_registro(PDO $pdo, int $uid): void {
-    $s = $pdo->prepare('SELECT semana, datos FROM progreso WHERE usuario_id = ? AND semana BETWEEN 1 AND 6'); $s->execute([$uid]);
+    $s = $pdo->prepare('SELECT semana, datos FROM progreso WHERE usuario_id = ? AND semana BETWEEN 1 AND 12'); $s->execute([$uid]);
     $mapa = [];
     foreach ($s->fetchAll() as $fila) {
         foreach ((array)json_decode($fila['datos'], true) as $k => $v) {
@@ -80,6 +80,13 @@ function archivar_registro(PDO $pdo, int $uid): void {
             $rir = isset($v['rir']) && $v['rir'] !== '' ? (int)$v['rir'] : null;
             $mapa[$c]['s'][] = [(float)$kg, (int)($v['r'] ?? 0), $rir];
         }
+    }
+    // Al reordenar los días del plan la app ya guardó la misma sesión con su día nuevo: no se duplica
+    $igual = $pdo->prepare('SELECT datos FROM entrenos WHERE usuario_id = ? AND clave LIKE ?');
+    $kilos = fn($s) => array_map(fn($x) => [(float)($x[0] ?? 0), (int)($x[1] ?? 0)], (array)$s);
+    foreach ($mapa as $c => $e) {
+        $igual->execute([$uid, $e['ej'] . '|' . $e['f'] . '|%']);
+        foreach ($igual->fetchAll(PDO::FETCH_COLUMN) as $j) if ($kilos(json_decode((string)$j, true)['s'] ?? []) == $kilos($e['s'])) { unset($mapa[$c]); break; }
     }
     guardar_entrenos($pdo, $uid, $mapa, true, false);   // copia de lo propio: nunca se descarta por el tope
 }

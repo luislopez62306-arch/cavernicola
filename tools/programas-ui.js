@@ -15,10 +15,11 @@
   }
   function guardarPerfil(){
     const q = Object.assign({}, P); delete q.nivel; delete q.dias; delete q.equipo; S.over['perfil'] = q;
-    S.over['motor'] = Object.assign({ nivel: P.nivel, dias: P.dias }, P.equipo ? { equipo: P.equipo } : {});
+    S.over['motor'] = Object.assign({ nivel: P.nivel, dias: P.dias }, prefs().pct ? { pct: 1 } : {}, P.equipo ? { equipo: P.equipo } : {});
+    const lg = lugares(); if (lg) S.over['lugares'] = Object.assign({}, lg, { [lg.act]: P.equipo || null });
     ajustesPuestos = JSON.stringify(prefs()); persistPlan();
   }
-  function borrarPerfil(){ delete S.over['perfil']; delete S.over['motor']; P = null; Psal = { les: 'ninguna', recup: 'sin' }; Z.step = 0; Z.ans = {}; ponPref('ui-quiz', null); persistPlan(); pintarGenerador(); renderQuiz(); renderAll(); }
+  function borrarPerfil(){ delete S.over['perfil']; delete S.over['motor']; delete S.over['lugares']; P = null; Psal = { les: 'ninguna', recup: 'sin' }; Z.step = 0; Z.ans = {}; ponPref('ui-quiz', null); persistPlan(); pintarGenerador(); renderQuiz(); renderAll(); }
   const pedido = () => Object.assign({}, P, { les: SALUD ? Psal.les : 'ninguna', recup: RECUP ? Psal.recup : 'sin' });
   const musTxt = m => RG.musculos[m];
   const conComas = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
@@ -121,8 +122,8 @@
 
   // ----- vista previa de una rutina -----
   const segDe = x => x.seg || parseRest(x.descanso);
-  const comoDias = r => (r.dias || []).map(d => ({ nombre: d.nombre, ejercicios: (d.ejercicios || []).map(x => ({ id: x.id || MOTOR.ejercicio(x.nombre).id, series: parseInt(x.series, 10) || 0, extra: x.extra || 0, seg: segDe(x) })) }));
-  const planComoDias = () => PLAN.map(d => ({ nombre: d.t, ejercicios: d.ex.map((x, i) => { const o = S.over[d.n + '|' + i] || {}, n = o.nombre || (o.swap && x[8] !== '—' ? x[8] : x[0]); return { id: MOTOR.ejercicio(n).id, series: +(o.n || x[2]), seg: parseRest(x[6]) }; }) }));
+  const comoDias = r => (r.dias || []).map(d => ({ nombre: d.nombre, ejercicios: (d.ejercicios || []).map(x => ({ id: x.id || MOTOR.ejercicio(x.nombre).id, series: parseInt(x.series, 10) || 0, extra: x.extra || 0, reps: x.reps, tech: x.tech || '', seg: segDe(x) })) }));
+  const planComoDias = () => PLAN.map(d => ({ nombre: d.t, ejercicios: d.ex.map((x, i) => { const o = S.over[d.n + '|' + i] || {}, n = o.nombre || (o.swap && x[8] !== '—' ? x[8] : x[0]); return { id: MOTOR.ejercicio(n).id, series: +(o.n || x[2]), reps: o.reps || x[3], seg: parseRest(x[6]) }; }) }));
   function semanaVista(r){
     const dias = r.dias || [], en = GEN.calendario(dias.length, P ? P.disp : []), ul = el('ol', 'sem-vista'); ul.setAttribute('aria-label', 'Reparto en la semana');
     DIA_SEM.forEach((d, i) => { const k = en.indexOf(i + 1), li = el('li', k < 0 ? 'libre' : ''); li.append(el('span', 'sv-d', d), k < 0 ? el('span', 'sv-l', 'Descanso') : el('b', null, dias[k].nombre)); if (k >= 0 && dias[k].minutos) li.append(el('span', 'sv-m', '≈ ' + dias[k].minutos + ' min')); ul.append(li); });
@@ -161,7 +162,7 @@
     if ((r.motivo || []).length) { const m = el('div', 'porque'); m.append(el('b', null, prog ? 'Para quién es' : 'Por qué este reparto')); r.motivo.forEach(x => m.append(el('p', null, x))); meta.append(m); }
     if ((r.avisos || []).length) { const a = el('div', 'avisos-r'); a.append(el('b', null, 'Ten en cuenta')); const ul = el('ul'); r.avisos.forEach(x => ul.append(el('li', null, x))); a.append(ul); meta.append(a); }
     const copy = boton('Copiar rutina', 'btn', async () => { try { await navigator.clipboard.writeText(toText(r)); copy.textContent = 'Copiada'; } catch(e) { copy.textContent = 'No se pudo copiar'; } setTimeout(() => copy.textContent = 'Copiar rutina', 1800); });
-    meta.append(nodo('div', 'cta', boton('Usar como mi plan', 'btn gold', b => adoptRoutine(r, b)), copy)); out.append(meta);
+    meta.append(nodo('div', 'cta', boton('Usar como mi plan', 'btn gold', b => adoptRoutine(r, b)), boton('Editar antes de usarla', 'btn', () => editarRutina(r)), copy)); out.append(meta);
     out.append(nodo('div', 'panel gen-vol', el('h4', null, 'Tu semana'), semanaVista(r)),
       nodo('div', 'panel gen-vol', el('h4', null, 'Series directas por músculo'), el('p', 'mut', 'La zona rayada va del objetivo al máximo para nivel ' + NIVEL_TXT[nivel].toLowerCase() + '. Es una referencia orientativa, no una medida exacta.'), barrasVolumen(r, nivel)),
       nodo('div', 'panel gen-vol', comparacion(r)));
@@ -194,20 +195,20 @@
       k: ['Empieza por el ejercicio 1: es el que más importa hoy.', 'Deja las repeticiones en reserva que marca cada ejercicio.', 'Si algo duele, para ese ejercicio y cámbialo.'],
       fr: 'La constancia gana a la motivación.', fin: String(d.finisher || ''), ex };
   }
-  function adoptRoutine(r, btn){
+  function adoptRoutine(r, btn, dias){
     const hasData = Object.values(S.prog).some(w => w && Object.keys(w).length);
     if (hasData && btn && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Empieza una semana 1 nueva; tu historial se conserva. Pulsa otra vez para confirmar'; return; }
     histArchivar(); pg.sel = ''; const pv = $('#progDetalle'); if (pv) pv.replaceChildren();
     const nivel = NIVEL_TXT[r.nivel] ? r.nivel : nivelAct();
     S.prog = {}; S.over = conservar(S.over); S.week = 1; S.day = 1;
-    setPlan(Object.assign({ v: 2, salud: r.salud || undefined, nombre: String(r.nombre || 'Rutina'), nivel, per: { n: r.semanas || 6, suave: r.reparto === 'regreso' }, dias: (r.dias || []).map((d, i) => toPlanDay(d, i, r)) },
+    setPlan(Object.assign({ v: 2, salud: r.salud || undefined, nombre: String(r.nombre || 'Rutina'), nivel, per: { n: r.semanas || 6, suave: r.reparto === 'regreso' }, dias: dias || (r.dias || []).map((d, i) => toPlanDay(d, i, r)) },
       r.objetivo ? { objetivo: r.objetivo } : {}, r.reparto ? { reparto: r.reparto } : {}, r.programa ? { programa: r.programa } : {}));
     persistAllClear(); persistState(); renderAll();
-    irA('plan'); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    irA('plan'); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'start' }); return true;
   }
 
   // ----- cuestionario -----
-  const CONSEJO_MUS = { pecho: 'Press inclinado y aperturas con pausa en el estiramiento.', dorsal: 'Un tirón vertical y uno horizontal, llevando los codos hacia la cadera.', hombro: 'Laterales dos veces por semana, sin balanceo.', cuadriceps: 'Recorrido completo y bajada controlada.', femoral: 'Una bisagra de cadera y una flexión de rodilla.', gluteo: 'Empuje de cadera con pausa arriba y abducción.', biceps: 'Un curl con palma arriba y otro con agarre neutro.', triceps: 'Un ejercicio por encima de la cabeza y otro con el codo abajo.', pantorrilla: 'Pausa de 1–2 s en el estiramiento.', abs: 'Enrollar el tronco y ejercicios de estabilidad.', trapecio: 'Encogimientos con pausa arriba.' };
+  const CONSEJO_MUS = { pecho: 'Press inclinado y aperturas con pausa en el estiramiento.', dorsal: 'Un tirón vertical y uno horizontal, llevando los codos hacia la cadera.', hombro: 'Laterales dos veces por semana, sin balanceo.', cuadriceps: 'Recorrido completo y bajada controlada.', femoral: 'Una bisagra de cadera y una flexión de rodilla.', gluteo: 'Empuje de cadera con pausa arriba y abducción.', biceps: 'Un curl con palma arriba y otro con agarre neutro.', triceps: 'Un ejercicio por encima de la cabeza y otro con el codo abajo.', pantorrilla: 'Pausa de 1–2 s en el estiramiento.', abs: 'Enrollar el tronco y ejercicios de estabilidad.', trapecio: 'Encogimientos con pausa arriba.', aductor: 'Aducción en máquina o polea con recorrido completo, y sentadillas profundas.', antebrazo: 'Flexión y extensión de muñeca; los tirones pesados sin correas también cuentan.' };
   const NOTAS_OBJ = {
     masa: ['Un superávit pequeño (250–400 kcal) y proteína suficiente ayudan más que comer sin límite.'],
     bajar: ['Un déficit moderado (300–500 kcal) conserva mejor el músculo. Mantén las cargas mientras puedas.', 'Camina a diario y deja el cardio lejos de los días de pierna.'],
@@ -327,40 +328,69 @@
   // ----- adaptar la sesión de hoy -----
   const claveSes = (w, d) => 'ses|' + w + '|' + d.n;
   let cortaVer = '';   // propuesta de sesión corta sin confirmar: «semana|día|minutos»
+  let lugarVer = '';   // propuesta de otro lugar sin confirmar: «semana|día|lugar»
+  /** Qué cambiaría hoy con el equipo de otro lugar. No aplica nada. */
+  function propuestaLugar(d, w, l){
+    const eq = equipoLugar(l), lista = exFor(w, d).filter(x => x.i < d.ex.length), usados = lista.filter(x => GEN.disponible(x.id, eq)).map(x => x.id), sub = {}, n = {}, p = Object.assign(perfilAct(), { les: 'ninguna', equipo: eq });
+    lista.forEach(x => {
+      if (GEN.disponible(x.id, eq) || !MOTOR.porId(x.id)) return;
+      if (Array.from({ length: x.n }).some((_, j) => dato(w, d.n, x, j).ok)) return;   // ya empezado: se queda
+      const id = porHistorial(GEN.alternativas(x.id, p, usados, 6).filter(q => !conDolor(q)))[0]; if (id) { sub[x.i] = MOTOR.porId(id).nombre; usados.push(id); } else n[x.i] = 0;
+    });
+    return { sub, n };
+  }
+  /** Primero lo que ya has hecho antes: así hay un peso de referencia y tu historial sigue. */
+  const porHistorial = ids => ids.map((id, i) => [porEj(id).length ? 0 : 1, i, id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  function bloqueLugar(d, w){
+    const g = lugares(); if (!g) return null; const otro = g.act === 'casa' ? 'gym' : 'casa', box = el('div', 'lugar-hoy'), marca = w + '|' + d.n + '|' + otro, b = boton('Hoy entreno en ' + (otro === 'casa' ? 'casa' : 'el gimnasio'), 'btn', () => { lugarVer = lugarVer === marca ? '' : marca; renderSession(); });
+    b.setAttribute('aria-expanded', String(lugarVer === marca)); box.append(b); if (lugarVer !== marca) return box;
+    const r = propuestaLugar(d, w, otro), ul = el('ul', 'claves'), nom = i => exFor(w, d).find(x => x.i === +i).name;
+    Object.keys(r.sub).forEach(i => ul.append(el('li', null, nom(i) + ' → ' + r.sub[i]))); Object.keys(r.n).forEach(i => ul.append(el('li', null, nom(i) + ': hoy no, sin un ejercicio equivalente')));
+    const hay = ul.childElementCount;
+    box.append(nodo('div', 'propuesta', el('b', null, hay ? 'Propuesta con tu equipo de ' + LUGAR_TXT[otro].toLowerCase() : 'No hace falta cambiar nada'), ul, hay && el('p', 'tnote', 'Solo cambia hoy. El peso no tiene por qué ser el mismo.'),
+      nodo('div', 'acciones', hay ? boton('Usar solo hoy', 'btn gold', () => { const k = claveSes(w, d), t = S.over[k] || {}; S.over[k] = Object.assign({}, t, { lugar: otro, sub: Object.assign({}, t.sub, r.sub), n: Object.assign({}, t.n, r.n) }); if (!Object.keys(S.over[k].n).length) delete S.over[k].n; lugarVer = ''; persistPlan(); renderAll(); }) : false, boton('Cerrar', 'link', () => { lugarVer = ''; renderSession(); }))));
+    return box;
+  }
   function bloqueAdaptar(d, w){
-    const det = el('details', 'adaptar'), k = claveSes(w, d), t = S.over[k]; det.open = !!t || cortaVer.startsWith(w + '|' + d.n + '|');
-    det.append(el('summary', null, t ? 'Sesión adaptada solo para hoy' : '¿Tienes menos tiempo hoy?'));
+    const det = el('details', 'adaptar'), k = claveSes(w, d), t = S.over[k], marca = w + '|' + d.n + '|'; det.open = !!t || cortaVer.startsWith(marca) || lugarVer.startsWith(marca);
+    det.append(el('summary', null, t ? 'Sesión adaptada solo para hoy' : lugares() ? '¿Tienes menos tiempo hoy o entrenas en otro sitio?' : '¿Tienes menos tiempo hoy?'));
     if (t) {
-      const cambios = []; Object.keys(t.n || {}).forEach(i => { const x = (d.ex[i] || [])[0]; if (x) cambios.push(x + (t.n[i] ? ': ' + plural(t.n[i], 'serie', 'series') : ': hoy no')); }); Object.keys(t.sub || {}).forEach(i => cambios.push((d.ex[i] || [])[0] + ' → ' + t.sub[i]));
-      const ul = el('ul', 'claves'); cambios.forEach(x => ul.append(el('li', null, x))); det.append(ul, boton('Volver a la sesión completa', 'btn', () => { delete S.over[k]; persistPlan(); renderAll(); })); if (t.n) return det;
+      const cambios = [], deN = i => (d.ex[i] || [])[0]; Object.keys(t.n || {}).forEach(i => { if (deN(i)) cambios.push(deN(i) + (t.n[i] ? ': ' + plural(t.n[i], 'serie', 'series') : ': hoy no')); });
+      Object.keys(t.r || {}).forEach(i => { if (deN(i) && (t.n || {})[i] !== 0) cambios.push(deN(i) + ': descanso de ' + t.r[i] + ' s'); }); Object.keys(t.sub || {}).forEach(i => cambios.push(deN(i) + ' → ' + t.sub[i]));
+      const ul = el('ul', 'claves'); cambios.forEach(x => ul.append(el('li', null, x))); det.append(ul, boton('Volver a la sesión completa', 'btn', () => { delete S.over[k]; persistPlan(); renderAll(); })); if (t.n || t.r || t.lugar) return det;
     }
-    const lista = exFor(w, d), ej = lista.map(x => ({ id: x.id, m: groupsOf(x.mus)[0], series: x.n, seg: parseRest(x.rest) })), total = GEN.minutosDe(ej), fila = el('div', 'acciones');
+    const lg = bloqueLugar(d, w); if (lg) det.append(lg);
+    const lista = exFor(w, d), ej = lista.map(x => ({ id: x.id, m: groupsOf(x.mus)[0], series: x.n, reps: x.reps, seg: parseRest(x.rest) })), total = GEN.minutosDe(ej), fila = el('div', 'acciones');
     det.append(el('p', 'tnote', 'La sesión completa se estima en ' + total + ' minutos. Elige cuánto tienes y mira la propuesta antes de aceptarla.'));
     RG.tiempo.minutos.filter(m => m < total).forEach(m => { const b = boton(m + ' min', 'btn', () => { cortaVer = w + '|' + d.n + '|' + m; renderSession(); }); b.setAttribute('aria-pressed', String(cortaVer === w + '|' + d.n + '|' + m)); fila.append(b); });
     if (!fila.childElementCount) { det.append(el('p', 'tnote', 'Ya es una sesión corta.')); return det; } det.append(fila);
     const [cw, cd, cm] = cortaVer.split('|').map(Number);
     if (cw === w && cd === d.n && cm) {
-      const r = GEN.sesionCorta(ej, cm, P ? P.prioridades : []), ul = el('ul', 'claves'), n = Object.assign({}, (t || {}).n);
+      const r = GEN.sesionCorta(ej, cm, P ? P.prioridades : []), ul = el('ul', 'claves'), n = Object.assign({}, (t || {}).n), rr = {};
+      r.descansos.forEach(c => { const x = lista[c.i]; if (x.i >= d.ex.length) return; rr[x.i] = c.ahora; ul.append(el('li', null, x.name + ': descanso de ' + c.antes + ' a ' + c.ahora + ' s')); });
       r.cambios.forEach(c => { const x = lista[c.i], hechas = Array.from({ length: x.n }).filter((_, j) => dato(w, d.n, x, j).ok).length, q = Math.max(c.ahora, hechas); if (q === x.n) return; n[x.i] = q; ul.append(el('li', null, x.name + ': ' + (q ? x.n + ' → ' + plural(q, 'serie', 'series') : 'hoy no'))); });
-      det.append(nodo('div', 'propuesta', el('b', null, 'Propuesta para ' + cm + ' minutos (≈ ' + r.minutos + ')'), ul, r.cabe ? false : el('p', 'tnote', 'Con menos series dejaría de valer la pena: es lo mínimo razonable.'), el('p', 'tnote', 'Se mantiene lo importante del día. No hace falta recuperar lo que quitas.'),
-        nodo('div', 'acciones', boton('Usar solo hoy', 'btn gold', () => { S.over[k] = Object.assign({}, t, { n }); cortaVer = ''; persistPlan(); renderAll(); }), boton('Dejarla como está', 'link', () => { cortaVer = ''; renderSession(); }))));
+      det.append(nodo('div', 'propuesta', el('b', null, 'Propuesta para ' + cm + ' minutos (≈ ' + r.minutos + ')'), ul, r.cabe ? false : el('p', 'tnote', 'Con menos series dejaría de valer la pena: es lo mínimo razonable.'), el('p', 'tnote', 'Primero se acortan descansos y después series. Se mantiene lo importante del día y no hace falta recuperar lo que quitas.'),
+        nodo('div', 'acciones', boton('Usar solo hoy', 'btn gold', () => { S.over[k] = Object.assign({}, t, Object.keys(n).length ? { n } : {}, Object.keys(rr).length ? { r: rr } : {}); cortaVer = ''; persistPlan(); renderAll(); }), boton('Dejarla como está', 'link', () => { cortaVer = ''; renderSession(); }))));
     }
     return det;
   }
   /** Máquina ocupada: otro ejercicio con la misma función, solo por hoy. */
   function bloqueOcupado(d, w, X){
     if (X.i >= d.ex.length) return null; const k = claveSes(w, d), t = S.over[k] || {}, puesto = (t.sub || {})[X.i];
-    const quitar = () => { const s = Object.assign({}, t.sub); delete s[X.i]; const o = Object.assign({}, t, { sub: s }); if (!Object.keys(s).length) delete o.sub; if (Object.keys(o).length) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
+    const quitar = () => { const s = Object.assign({}, t.sub); delete s[X.i]; const o = Object.assign({}, t, { sub: s }); if (!Object.keys(s).length) delete o.sub; if (Object.keys(o).some(q => q !== 'lugar')) S.over[k] = o; else delete S.over[k]; persistPlan(); renderAll(); };
     const det = el('details', 'ocupado'); det.append(el('summary', null, puesto ? 'Cambiado solo por hoy' : '¿Está ocupado? Cámbialo solo por hoy'));
     if (puesto) { det.append(boton('Volver a ' + X.alt.toLowerCase(), 'btn', quitar)); return det; }
-    const p = Object.assign(perfilAct(), { les: 'ninguna' }), otros = GEN.alternativas(X.id, p, exFor(w, d).map(x => x.id), 4).filter(id => !conDolor(id)).slice(0, 3);
+    const p = Object.assign(perfilAct(), { les: 'ninguna', equipo: equipoHoy(w, d) || null }), otros = porHistorial(GEN.alternativas(X.id, p, exFor(w, d).map(x => x.id), 6).filter(id => !conDolor(id))).slice(0, 3);
     if (!otros.length) { det.append(el('p', 'tnote', 'No hay otro ejercicio parecido con tu equipo. Puedes pasar al siguiente y volver después.')); return det; }
-    const fila = el('div', 'acciones'); otros.forEach(id => { const n = MOTOR.porId(id).nombre; fila.append(boton(n, 'btn', () => { S.over[k] = Object.assign({}, t, { sub: Object.assign({}, t.sub, { [X.i]: n }) }); persistPlan(); renderAll(); })); });
-    det.append(fila, el('p', 'tnote', 'Las series se guardan a nombre del ejercicio que hagas. El peso no tiene por qué ser el mismo.')); return det;
+    const fila = el('div', 'acciones'), mov = (MOTOR.porId(X.id) || {}).patron; let conocido = false, distinto = false;
+    otros.forEach(id => { const f = MOTOR.porId(id), n = f.nombre, ya = porEj(id).length > 0, b = boton(n, 'btn', () => { S.over[k] = Object.assign({}, t, { sub: Object.assign({}, t.sub, { [X.i]: n }) }); persistPlan(); renderAll(); }); if (ya) { conocido = true; b.append(el('small', null, 'ya lo hiciste')); } else if (f.patron !== mov) { distinto = true; b.append(el('small', null, 'otro movimiento')); } fila.append(b); });
+    det.append(fila, el('p', 'tnote', (conocido ? 'Primero salen los que ya has hecho: tienes un peso de referencia. ' : '') + (distinto ? 'Los de otro movimiento trabajan el mismo músculo de forma algo distinta. ' : '') + 'Las series se guardan a nombre del ejercicio que hagas. El peso no tiene por qué ser el mismo.')); return det;
   }
 
   // ----- sesiones perdidas -----
   let quedanDias = 0;
+  /** Músculos de la última sesión, si fue ayer u hoy: conviene no repetirlos seguido. */
+  function ultimosMusculos(){ const h = Object.values(histTodo()).filter(e => e.f), u = h.reduce((a, e) => e.f > a ? e.f : a, ''); return u && Date.parse(hoyISO()) - Date.parse(u) <= 864e5 ? [...new Set(h.filter(e => e.f === u).flatMap(e => groupsOf(e.m)))] : []; }
   function tarjetaReorganizar(){
     const w = S.week, k = 'orden|' + w, hecho = S.over[k], n = plural;
     if (hecho) {
@@ -371,7 +401,7 @@
     const card = nodo('article', 'tarjeta reorg', el('h3', null, '¿Te quedan menos días esta semana?'), el('p', null, 'Faltan ' + n(pend.length, 'sesión', 'sesiones') + '. Dinos cuántas puedes hacer y te proponemos cuáles.')), fila = el('div', 'acciones');
     for (let i = 1; i < pend.length && i <= 4; i++) { const b = boton(n(i, 'sesión', 'sesiones'), 'btn', () => { quedanDias = i; renderHoy(); }); b.setAttribute('aria-pressed', String(quedanDias === i)); fila.append(b); } card.append(fila);
     if (quedanDias && quedanDias < pend.length) {
-      const mus = d => [...new Set(d.ex.flatMap(x => groupsOf(x[1])))], r = GEN.reorganizar(pend.map(d => ({ n: d.n, musculos: mus(d), prioridad: d.p })), quedanDias, hechos.flatMap(mus));
+      const mus = d => [...new Set(d.ex.flatMap(x => groupsOf(x[1])))], r = GEN.reorganizar(pend.map(d => ({ n: d.n, musculos: mus(d), prioridad: d.p })), quedanDias, hechos.flatMap(mus), ultimosMusculos());
       card.append(nodo('div', 'propuesta', el('b', null, 'Haz: ' + conComas(r.orden.map(q => PLAN.find(d => d.n === q).t))), el('p', null, r.texto), nodo('div', 'acciones', boton('Reorganizar esta semana', 'btn gold', () => { const parcial = PLAN.filter(d => { const s = dayStats(w, d.n); return s.done > 0 && s.done < s.tot; }).map(d => d.n); S.over[k] = { o: parcial.concat(r.orden), f: r.fuera }; quedanDias = 0; persistPlan(); renderAll(); }), boton('Dejarlo como está', 'link', () => { quedanDias = 0; renderHoy(); }))));
     }
     return card;

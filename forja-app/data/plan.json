@@ -155,10 +155,10 @@
   {
    "n": 2,
    "titulo": "Pierna · cuádriceps",
-   "subtitulo": "+ Femoral + Pantorrilla · estilo Charro Lomelí",
+   "subtitulo": "+ Femoral + Pantorrilla",
    "duracion": "70–80 min",
    "prioridad": true,
-   "objetivo": "Cuádriceps con el orden clásico del Charro Lomelí: sentadilla profunda, prensa, hack y extensiones, subiendo peso en cada serie y cerrando con técnicas en máquina.",
+   "objetivo": "Cuádriceps de lo más pesado a lo más aislado: sentadilla profunda, prensa, hack y extensiones, subiendo peso en cada serie y cerrando con técnicas en máquina.",
    "calentamiento": [
     "5–8 min de bici estática",
     "Movilidad de cadera y tobillo (90/90, tobillo a la pared) 2×10",
@@ -166,7 +166,7 @@
     "Aproximación a la sentadilla en pirámide: barra×20 · 40 %×12 · 60 %×6 · 75 %×3"
    ],
    "claves": [
-    "La sentadilla profunda manda: baja completo aunque tengas que quitar peso. Era el ejercicio favorito del Charro.",
+    "La sentadilla profunda manda: baja completo aunque tengas que quitar peso.",
     "Sube el peso en cada serie de los compuestos y deja 1–2 repeticiones en reserva; las técnicas de intensidad se quedan para las máquinas.",
     "En la biserie no descanses entre extensión y femoral: descansa al terminar las dos."
    ],
@@ -192,7 +192,7 @@
      "rir": "1",
      "tempo": "3-1-1",
      "descanso": "2,5 min",
-     "tecnica": "Pies bajos y a la anchura de la cadera. Baja todo lo que puedas sin despegar la pelvis y para 1 s abajo. En la última serie, haz una pausa de 10 s a media bajada en la rep 4 y en la 8, como hacía el Charro.",
+     "tecnica": "Pies bajos y a la anchura de la cadera. Baja todo lo que puedas sin despegar la pelvis y para 1 s abajo. En la última serie, haz una pausa de 10 s a media bajada en la rep 4 y en la 8.",
      "alternativa": "Prensa horizontal",
      "mejora": false,
      "tech": ""
@@ -237,7 +237,7 @@
      "tech": "parc"
     }
    ],
-   "finisher": "Extensión de cuádriceps · drop set final: 1 serie de 12–15 y dos bajadas de peso del 20–25 % sin descanso, hasta 1 repetición en reserva. Sustituye al FST-7.",
+   "finisher": "Extensión de cuádriceps · drop set final: 1 serie de 12–15 y dos bajadas de peso del 20–25 % sin descanso, hasta 1 repetición en reserva.",
    "frase": "Prefiero ser cola de león que cabeza de ratón."
   },
   {
@@ -383,7 +383,7 @@
    "claves": [
     "Usa 10–15 % menos peso que el día 1: hoy manda el estiramiento.",
     "Los fondos son exigentes para el hombro: si molestan, usa la alternativa.",
-    "Las 7 series de cruces del FST-7 son tu trabajo de aislamiento de pecho de la semana: no las hagas al fallo, busca estiramiento y bombeo."
+    "Los cruces del final son tu trabajo de aislamiento de pecho de la semana: no los hagas al fallo."
    ],
    "ejercicios": [
     {
@@ -452,7 +452,7 @@
      "tech": "drop"
     }
    ],
-   "finisher": "Cruces en polea · FST-7: 7 × 12–15, 45 s de descanso. Alterna poleas altas (series impares) y bajas hacia el mentón (series pares). Sin llegar al fallo: deja 1–2 repeticiones.",
+   "finisher": "Cruces en polea: 3 × 12–15 con 60 s de descanso, dejando 1–2 repeticiones en reserva. Alterna poleas altas y bajas.",
    "frase": "Sin estiramiento no hay crecimiento. Cada repetición es una oportunidad."
   },
   {
@@ -471,7 +471,7 @@
    "claves": [
     "Controla la bajada del rumano: es donde está el estímulo.",
     "El hip thrust exige pausa real arriba, no rebotes.",
-    "El FST-7 de curl sentado es tu segundo bloque de femoral: estira el músculo entre series."
+    "El curl sentado del final es tu segundo bloque de femoral: baja despacio."
    ],
    "ejercicios": [
     {
@@ -540,7 +540,7 @@
      "tech": "parc"
     }
    ],
-   "finisher": "Curl femoral sentado · FST-7: 7 × 10–15, 30–45 s. Estira el femoral entre series.",
+   "finisher": "Curl femoral sentado: 3 × 10–15 con 60 s de descanso, dejando 1–2 repeticiones en reserva.",
    "frase": "Unas piernas completas se ven desde atrás. No descuides los femorales."
   },
   {

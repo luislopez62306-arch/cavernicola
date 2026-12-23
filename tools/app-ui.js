@@ -11,9 +11,9 @@
 
   // ----- vistas -----
   const VISTAS = { hoy:['hoy'], plan:['plan'], progreso:['progreso','metas','calendario','recomendaciones'], coach:['coach','generador'], programas:['programas'], biblioteca:['biblioteca'],
-    herramientas:['herramientas'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
+    herramientas:['herramientas'], editor:['editor'], perfil:['perfil'], aprender:['inicio','rir','tecnicas','metodo','tips'], mas:['mas'] };
   // En la barra inferior, lo que no tiene botón propio cuelga de «Más»
-  const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach' };
+  const EN_BARRA = { hoy:'hoy', plan:'plan', progreso:'progreso', coach:'coach', editor:'plan' };
   const unaPagina = () => pref('ui-vista-completa') === '1';
   const idBloque = e => e.id || (e.classList.contains('hero-bg') ? 'inicio' : e.classList.contains('rirg') ? 'rir' : e.classList.contains('strip') ? 'inicio' : '');
   const vistaDe = id => { if (!id) return 'hoy'; for (const v in VISTAS) if (v === id || VISTAS[v].includes(id)) return v;
@@ -330,7 +330,7 @@
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -345,7 +345,7 @@
     pintarEnfoque();
   }
   function iniciarApp(){
-    montarBarra(); montarSinRed(); montarEnfoque(); renderMas();
+    montarBarra(); montarSinRed(); montarEnfoque(); renderMas(); pintarEditor(); { const b = $('#btnEditar'); if (b) b.addEventListener('click', editarPlan); }
     window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id === 'main') return; mostrar(id, true); if (vista === 'plan') ponPref('ui-plan', '1'); if (vista === 'hoy') renderHoy(); });
     window.addEventListener('popstate', () => { mostrar(location.hash.slice(1), false); });
     const id = location.hash.slice(1); aplicarVista(id); if (id && !unaPagina()) mostrar(id, false);

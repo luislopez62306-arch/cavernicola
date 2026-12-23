@@ -79,7 +79,7 @@
       <p class="mut">Elige la semana y el día. Anota kg y reps de cada serie y márcala como hecha. El campo de kg te muestra lo que levantaste la semana anterior.</p>
     </div>
     <div class="panel next" id="nextUp" aria-live="polite"></div>
-    <div class="toolrow"><button type="button" class="btn" id="btnPrint">Imprimir o guardar PDF</button><button type="button" class="btn" id="btnExport">Descargar mis datos</button><button type="button" class="btn" id="btnImport">Importar datos</button><input type="file" id="fileImport" accept="application/json,.json" hidden><span class="mut small" id="importMsg" aria-live="polite"></span><button type="button" class="btn" id="btnLock" aria-pressed="false">Pantalla de bloqueo: apagada</button><span class="mut small">Con la pantalla de bloqueo activada, el descanso aparece en el reproductor de tu teléfono: ⏮ suma 30 s, ⏭ marca la siguiente serie y ⏸ salta el descanso. Los kilos y reps se anotan dentro de la app.</span></div>
+    <div class="toolrow"><button type="button" class="btn" id="btnEditar">Editar mi plan</button><button type="button" class="btn" id="btnPrint">Imprimir o guardar PDF</button><button type="button" class="btn" id="btnExport">Descargar mis datos</button><button type="button" class="btn" id="btnImport">Importar datos</button><input type="file" id="fileImport" accept="application/json,.json" hidden><span class="mut small" id="importMsg" aria-live="polite"></span><button type="button" class="btn" id="btnLock" aria-pressed="false">Pantalla de bloqueo: apagada</button><span class="mut small">Con la pantalla de bloqueo activada, el descanso aparece en el reproductor de tu teléfono: ⏮ suma 30 s, ⏭ marca la siguiente serie y ⏸ salta el descanso. Los kilos y reps se anotan dentro de la app.</span></div>
     <div class="weeks" id="weeks" role="group" aria-label="Semana"></div>
     <div class="panel phase" id="phase"></div>
     <div class="days" id="days" role="group" aria-label="Día"></div>
@@ -173,6 +173,16 @@
       </form>
       <div class="gen-out" id="genOut"></div>
     </div>
+  </div>
+</section>
+
+<section id="editor">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Editar programa</h2></div>
+      <p class="mut">Cambia ejercicios, orden, series, repeticiones y descansos. Verás el volumen y el tiempo antes de guardar.</p>
+    </div>
+    <div id="editorBody"></div>
   </div>
 </section>
 

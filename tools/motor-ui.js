@@ -23,7 +23,7 @@
     const hoy = MOTOR.entradas(huecos(w).filter(h => h.d === d.n));
     const pasadas = porEj(X.id).filter(e => !Object.keys(hoy).some(k => hoy[k] === e || (hoy[k].ej === e.ej && hoy[k].f === e.f && hoy[k].d === e.d && hoy[k].w === e.w && hoy[k].b === e.b)));
     const dolor = conDolor(X.id), cansado = readyOf(w, d.n) === 'mal' || cansadoHoy();
-    const R = MOTOR.recomendar({ nombre: X.name, entradas: pasadas, reps: X.reps, rir: X.rir, series: X.n, nivel: nivelAct(), bloque: blockNum(), anterior: S.over['hist|'+d.n+'|'+X.i] || null, dolor, cansado, descarga: isDeload(w) });
+    const R = MOTOR.recomendar({ nombre: X.name, entradas: pasadas, reps: X.reps, rir: X.rir, series: X.n, nivel: nivelAct(), bloque: blockNum(), anterior: S.over['hist|'+d.n+'|'+X.i] || null, dolor, cansado, descarga: isDeload(w), porcentaje: !!prefs().pct });
     return { R, pasadas, dolor };
   }
   function sugerencia(d, w, X){
@@ -91,11 +91,18 @@
     return det;
   }
 
+  // Gimnasio y casa: cada lugar guarda su equipo; el activo es el de los ajustes. Un cambio de lugar puede ser solo de hoy.
+  const LUGAR_TXT = { gym: 'Gimnasio', casa: 'Casa' }, CASA0 = ['detalle', 'mancuernas', 'banco'];
+  const lugares = () => S.over['lugares'] || null;
+  const equipoLugar = l => { const g = lugares() || {}; return l in g ? g[l] : l === 'casa' ? CASA0 : null; };
+  const lugarHoy = (w, d) => (S.over['ses|'+w+'|'+d.n] || {}).lugar || '';
+  const equipoHoy = (w, d) => { const l = lugarHoy(w, d); return l ? equipoLugar(l) : prefs().equipo; };
+
   // Equipo disponible: avisa y ofrece otro ejercicio del mismo músculo
   function bloqueEquipo(d, X, setOv){
-    const equipo = prefs().equipo, puesto = (S.over[d.n+'|'+X.i] || {}).nombre;
+    const equipo = equipoHoy(S.week, d), puesto = (S.over[d.n+'|'+X.i] || {}).nombre;
     if (puesto) { const b = el('div','sug-eq'); b.append(el('span',null,'Cambiaste este ejercicio por tu equipo disponible.'), boton('Volver al del plan', 'link', () => setOv({ nombre: '' }))); return b; }
-    if (!equipo || MOTOR.disponible(X.name, equipo)) return null;
+    if (!equipo || MOTOR.disponible(X.name, equipo) || lugarHoy(S.week, d)) return null;
     const falta = MOTOR.EQUIPOS[MOTOR.falta(X.name, equipo)], otro = MOTOR.sustituto(X.name, X.mus, equipo, d.ex.map(x => x[0]));
     const box = el('div','sug-eq'); box.append(el('span',null,'No marcaste «'+falta+'» entre tu equipo.'));
     if (otro) box.append(boton('Usar '+otro, 'btn', () => setOv({ nombre: otro }))); else box.append(el('span',null,'No hay un sustituto claro en el catálogo: sáltalo o revisa tu equipo.'));
@@ -161,10 +168,16 @@
     const sel = (etiqueta, ops, v) => { const l = el('label','mt-sel'); l.append(el('span',null,etiqueta)); const s = el('select'); ops.forEach(([val, t]) => { const o = el('option',null,t); o.value = val; if (String(v) === String(val)) o.selected = true; s.append(o); }); l.append(s); det.append(l); return s; };
     const sn = sel('Experiencia', [['principiante','Principiante'],['intermedio','Intermedio'],['avanzado','Avanzado']], nivel);
     const sd = sel('Días que puedes entrenar', [2,3,4,5,6].map(n => [n, n+' días']), dias);
+    let lugar = (lugares() || {}).act || 'gym'; const porLugar = { gym: equipoLugar('gym'), casa: equipoLugar('casa') }; porLugar[lugar] = pr.equipo || null;
+    const marcar = () => checks.forEach(i => { i.checked = tieneEq(porLugar[lugar], i.value); }), leer = () => { const eq = checks.filter(i => i.checked).map(i => i.value); porLugar[lugar] = eq.length < checks.length ? conDetalle(eq) : null; };
+    const sl = sel('Dónde entrenas normalmente', Object.entries(LUGAR_TXT), lugar); sl.id = 'mtLugar'; sl.addEventListener('change', () => { leer(); lugar = sl.value; marcar(); });
     const fs = el('fieldset','mt-eq'); fs.append(el('legend',null,'Equipo disponible (el peso corporal siempre cuenta)'));
     const checks = Object.entries(MOTOR.EQUIPOS).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = tieneEq(pr.equipo, k); l.append(i, document.createTextNode(' '+t)); fs.append(l); return i; });
-    det.append(fs, boton('Guardar ajustes', 'btn gold', () => { const eq = checks.filter(i => i.checked).map(i => i.value);
-      S.over['motor'] = { nivel: sn.value, dias: +sd.value }; if (eq.length < checks.length) S.over['motor'].equipo = conDetalle(eq); persistPlan(); renderAll(); }));
+    const pc = el('input'); pc.type = 'checkbox'; pc.id = 'mtPct'; pc.checked = !!pr.pct;
+    det.append(fs, el('p','tnote','Cada lugar guarda su propio equipo. En la sesión puedes elegir el otro solo por un día.'),
+      nodo('label', 'mas-chk', pc, el('span', null, 'Sugerir el peso de los básicos por porcentaje de mi fuerza estimada')), el('p','tnote','Opcional, desde nivel intermedio y con 3 sesiones registradas. Se calcula con tus series: no tienes que probar tu máximo.'),
+      boton('Guardar ajustes', 'btn gold', () => { leer(); S.over['lugares'] = { act: lugar, gym: porLugar.gym, casa: porLugar.casa };
+      S.over['motor'] = Object.assign({ nivel: sn.value, dias: +sd.value }, pc.checked ? { pct: 1 } : {}, porLugar[lugar] ? { equipo: porLugar[lugar] } : {}); persistPlan(); renderAll(); }));
     a.append(det);
     if (PLAN.length > dias) { const p = el('p',null,'Tu plan tiene '+PLAN.length+' días y puedes entrenar '+dias+'. '); const g = el('a',null,'Genera una rutina de menos días'); g.href = '#generador'; p.append(g); a.append(p); }
     box.append(a);

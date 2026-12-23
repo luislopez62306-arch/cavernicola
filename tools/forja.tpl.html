@@ -1098,7 +1098,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <p class="mut">Elige la semana y el día. Anota kg y reps de cada serie y márcala como hecha. El campo de kg te muestra lo que levantaste la semana anterior.</p>
     </div>
     <div class="panel next" id="nextUp" aria-live="polite"></div>
-    <div class="toolrow"><button type="button" class="btn" id="btnPrint">Imprimir o guardar PDF</button><button type="button" class="btn" id="btnExport">Descargar mis datos</button><button type="button" class="btn" id="btnImport">Importar datos</button><input type="file" id="fileImport" accept="application/json,.json" hidden><span class="mut small" id="importMsg" aria-live="polite"></span><button type="button" class="btn" id="btnLock" aria-pressed="false">Pantalla de bloqueo: apagada</button><span class="mut small">Con la pantalla de bloqueo activada, el descanso aparece en el reproductor de tu teléfono: ⏮ suma 30 s, ⏭ marca la siguiente serie y ⏸ salta el descanso. Los kilos y reps se anotan dentro de la app.</span></div>
+    <div class="toolrow"><button type="button" class="btn" id="btnEditar">Editar mi plan</button><button type="button" class="btn" id="btnPrint">Imprimir o guardar PDF</button><button type="button" class="btn" id="btnExport">Descargar mis datos</button><button type="button" class="btn" id="btnImport">Importar datos</button><input type="file" id="fileImport" accept="application/json,.json" hidden><span class="mut small" id="importMsg" aria-live="polite"></span><button type="button" class="btn" id="btnLock" aria-pressed="false">Pantalla de bloqueo: apagada</button><span class="mut small">Con la pantalla de bloqueo activada, el descanso aparece en el reproductor de tu teléfono: ⏮ suma 30 s, ⏭ marca la siguiente serie y ⏸ salta el descanso. Los kilos y reps se anotan dentro de la app.</span></div>
     <div class="weeks" id="weeks" role="group" aria-label="Semana"></div>
     <div class="panel phase" id="phase"></div>
     <div class="days" id="days" role="group" aria-label="Día"></div>
@@ -1192,6 +1192,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       </form>
       <div class="gen-out" id="genOut"></div>
     </div>
+  </div>
+</section>
+
+<section id="editor">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Editar programa</h2></div>
+      <p class="mut">Cambia ejercicios, orden, series, repeticiones y descansos. Verás el volumen y el tiempo antes de guardar.</p>
+    </div>
+    <div id="editorBody"></div>
   </div>
 </section>
 
@@ -1382,6 +1392,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const t = S.over['ses|'+w+'|'+d.n]; if (!t) return lista;
     return lista.filter(x => !(t.n && t.n[x.i] === 0)).map(x => {
       if (t.n && t.n[x.i] > 0) x = Object.assign({}, x, { n: Math.min(x.n, t.n[x.i]), tag: x.tag || 'Solo hoy' });
+      if (t.r && t.r[x.i] > 0) x = Object.assign({}, x, { rest: t.r[x.i] + ' s' });
       const otro = t.sub && t.sub[x.i]; if (!otro) return x;
       const e = MOTOR.ejercicio(otro), f = GEN.ficha(e.id) || {};
       return Object.assign({}, x, { id: e.id, name: e.nombre, mus: e.musculo || x.mus, tec: f.instrucciones || x.tec, alt: x.name, tag: 'Solo hoy', vr: null });
@@ -1500,7 +1511,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       if (cambio) { HC = null; persist(w); }
     }
   }
-  const conservar = over => Object.keys(over).filter(k => ['motor','meta','aviso','perfil','metodo'].includes(k) || /^(rec|dolor|metaf)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
+  const conservar = over => Object.keys(over).filter(k => ['motor','meta','aviso','perfil','metodo','lugares','inicio'].includes(k) || /^(rec|dolor|metaf)\|/.test(k)).reduce((o, k) => { o[k] = over[k]; return o; }, {});
 
   function setPlan(c){ CUSTOM = c && c.dias && c.dias.length ? c : null; PLAN = CUSTOM ? SEGURIDAD.todo(CUSTOM.dias) : BASE_PLAN; if (S.day > PLAN.length) S.day = 1; ponerSemanas(); }
   function loadLocal(){ try { const v = JSON.parse(localStorage.getItem('forja-v1') || 'null'); if (v) { S.hist = v.hist || {}; S.prog = v.prog || {}; S.week = v.week || 1; S.day = v.day || 1; S.over = v.over || {}; S.body = Array.isArray(v.body) ? v.body : []; setPlan(v.custom); } } catch(e){} }
@@ -1697,7 +1708,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       const fact = (k, v, sub) => { const d = el('div'); d.append(el('dt',null,k), el('dd',null,v)); if (sub) d.append(el('dd','sub',sub)); facts.append(d); };
       fact('Series de la semana', String(cur), prev === null ? 'Punto de partida' : (cur - prev === 0 ? 'Igual que la semana '+(n-1) : (cur > prev ? '+' : '−')+Math.abs(cur - prev)+' frente a la semana '+(n-1)));
       if (nuevo) {
-        const minutos = PLAN.map(d => GEN.minutosDe(exFor(n, d).map(x => ({ id: x.id, series: x.n, seg: parseRest(x.rest) })))), media = Math.round(minutos.reduce((a, b) => a + b, 0) / (minutos.length || 1));
+        const minutos = PLAN.map(d => GEN.minutosDe(exFor(n, d).map(x => ({ id: x.id, series: x.n, reps: x.reps, seg: parseRest(x.rest) })))), media = Math.round(minutos.reduce((a, b) => a + b, 0) / (minutos.length || 1));
         fact('Margen', clave === 'D' ? 'RIR 3–4' : clave === 'A' ? 'RIR +1' : 'RIR del plan', clave === 'P' ? 'El de cada ejercicio' : clave === 'M' ? 'Sin buscar marcas' : clave === 'A' ? 'Una repetición más de sobra' : '');
         fact('Peso', clave === 'D' ? 'Igual o menos' : clave === 'A' ? 'Por encontrar' : 'Según tus series', 'Nunca sube solo');
         fact('Por sesión', '≈ '+media+' min', 'Estimado');
@@ -1758,8 +1769,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   const FRONT = [['hombro','ellipse',{cx:29,cy:52,rx:9,ry:8}],['hombro','ellipse',{cx:71,cy:52,rx:9,ry:8}],
     ['pecho','path',{d:'M38 49 Q50 45 50 51 L50 73 Q41 77 36 69 Q34 58 38 49Z'}],['pecho','path',{d:'M62 49 Q50 45 50 51 L50 73 Q59 77 64 69 Q66 58 62 49Z'}],
     ['biceps','ellipse',{cx:20,cy:71,rx:5.5,ry:13}],['biceps','ellipse',{cx:80,cy:71,rx:5.5,ry:13}],
-    ['abs','rect',{x:42,y:77,width:16,height:31,rx:6}],
+    ['abs','rect',{x:42,y:77,width:16,height:31,rx:6}],['antebrazo','ellipse',{cx:20,cy:101,rx:5,ry:14}],['antebrazo','ellipse',{cx:80,cy:101,rx:5,ry:14}],
     ['cuadriceps','path',{d:'M36 114 Q33 152 40 184 L48 184 Q51 148 49 114Z'}],['cuadriceps','path',{d:'M64 114 Q67 152 60 184 L52 184 Q49 148 51 114Z'}],
+    ['aductor','ellipse',{cx:47,cy:130,rx:2.4,ry:15}],['aductor','ellipse',{cx:53,cy:130,rx:2.4,ry:15}],
     ['pantorrilla','ellipse',{cx:42,cy:210,rx:6,ry:19}],['pantorrilla','ellipse',{cx:58,cy:210,rx:6,ry:19}]];
   const BACK = [['trapecio','path',{d:'M50 36 L36 48 Q50 64 64 48Z'}],
     ['hombro','ellipse',{cx:29,cy:52,rx:9,ry:8}],['hombro','ellipse',{cx:71,cy:52,rx:9,ry:8}],

@@ -48,7 +48,7 @@ tpl = tpl.replace('  /*__PROGRAMAS_UI__*/', prog_ui)
 ui = open(os.path.join(T, 'motor-ui.js'), encoding='utf-8').read().rstrip('\n')
 assert tpl.count('/*__MOTOR_UI__*/') == 1
 tpl = tpl.replace('  /*__MOTOR_UI__*/', ui)
-app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('app-ui.js', 'retencion-ui.js'))
+app = '\n'.join(open(os.path.join(T, f), encoding='utf-8').read().rstrip('\n') for f in ('app-ui.js', 'retencion-ui.js', 'editor-ui.js'))
 assert tpl.count('  /*__APP_UI__*/') == 1 and '</script' not in app
 tpl = tpl.replace('  /*__APP_UI__*/', app)
 tpl = tpl.replace('/*__MOTOR__*/', motor + '\n  const MOTOR = crearMotor(' + catalogo + ');\n' + gen + '\n  const GEN = crearGenerador(MOTOR.CATALOGO, ' + reglas + ', ' + programas + ');')
@@ -79,6 +79,14 @@ open(os.path.join(ROOT, 'forja-app', 'src', 'app_body.html'), 'w', encoding='utf
 
 # ---- PHP: indicaciones que versiones anteriores escribían al adaptar por una molestia (para poder borrarlas) ----
 shutil.copy(os.path.join(T, 'indicaciones-molestia.json'), os.path.join(ROOT, 'forja-app', 'data', 'indicaciones-molestia.json'))
+
+# ---- PHP: el plan de la página pública toma los textos de tools/plan-data.json (una sola fuente) ----
+rp = os.path.join(ROOT, 'forja-app', 'data', 'plan.json'); pub = json.load(open(rp, encoding='utf-8')); src = json.loads(plan)
+for a, b_ in zip(pub['dias'], src['dias']):
+    a.update(titulo=b_['t'], subtitulo=b_['s'], objetivo=b_['obj'], calentamiento=b_['wu'], claves=b_['k'], finisher=b_['fin'], frase=b_['fr'])
+    assert len(a['ejercicios']) == len(b_['ex'])
+    for x, y in zip(a['ejercicios'], b_['ex']): x['tecnica'] = y[7]
+open(rp, 'w', encoding='utf-8').write(json.dumps(pub, ensure_ascii=False, indent=1) + '\n')
 
 # ---- PHP: app.js con guardado en el servidor ----
 L = tpl.split('\n')

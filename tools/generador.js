@@ -478,8 +478,10 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   // ---------- adaptación ----------
   /** Una sesión para el tiempo que hay hoy. No cambia nada: devuelve la propuesta y qué se deja fuera. */
   function sesionCorta(ejercicios, minutos, prioridades) {
-    const ej = ejercicios.map((e, i) => ({ i, id: e.id, m: e.m, tipo: (porId[e.id] || {}).tipo || 'a', series: e.series, antes: e.series, seg: e.seg, extra: 0 })), antes = minutosDe(ej), prio = e => (prioridades || []).includes(e.m) || e.i === 0;
-    const cambios = [];
+    const ej = ejercicios.map((e, i) => ({ i, id: e.id, m: e.m, tipo: (porId[e.id] || {}).tipo || 'a', series: e.series, reps: e.reps, seg: e.seg, extra: 0 })), antes = minutosDe(ej), prio = e => (prioridades || []).includes(e.m) || e.i === 0;
+    // Primero se acortan descansos de aislamientos y accesorios, que cuestan menos que perder series; el principal conserva el suyo
+    const corto = { i: 60, a: 75 };
+    for (const tipo of ['i', 'a']) for (let k = ej.length - 1; k > 0 && minutosDe(ej) > minutos; k--) if (ej[k].tipo === tipo && ej[k].seg > corto[tipo]) ej[k].seg = corto[tipo];
     while (minutosDe(ej) > minutos) {
       let k = -1; const busca = f => { for (let i = ej.length - 1; i >= 0 && k < 0; i--) if (f(ej[i])) k = i; };
       busca(e => !prio(e) && e.tipo === 'i' && e.series > 2); if (k < 0) busca(e => !prio(e) && e.series > 2);
@@ -488,23 +490,25 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       busca(e => e.series > 2); if (k >= 0) { ej[k].series--; continue; }
       break;
     }
-    const n = {}; ejercicios.forEach((e, i) => { const x = ej.find(y => y.i === i), q = x ? x.series : 0; if (q !== e.series) { n[i] = q; cambios.push({ i, id: e.id, antes: e.series, ahora: q }); } });
-    return { n, cambios, antes, minutos: minutosDe(ej), cabe: minutosDe(ej) <= minutos };
+    const n = {}, r = {}, cambios = [], descansos = [];
+    ejercicios.forEach((e, i) => { const x = ej.find(y => y.i === i), q = x ? x.series : 0; if (q !== e.series) { n[i] = q; cambios.push({ i, id: e.id, antes: e.series, ahora: q }); } if (x && x.seg !== e.seg) { r[i] = x.seg; descansos.push({ i, id: e.id, antes: e.seg, ahora: x.seg }); } });
+    return { n, r, cambios, descansos, antes, minutos: minutosDe(ej), cabe: minutosDe(ej) <= minutos };
   }
+
   /**
    * Sesiones que faltan y días que quedan en la semana. No junta dos sesiones en una ni pide recuperar lo perdido.
-   * pendientes: [{n, musculos, prioridad}] en orden del plan; entrenados: músculos ya hechos esta semana.
+   * pendientes: [{n, musculos, prioridad}] en orden del plan; entrenados: músculos ya hechos esta semana; ultima: los de la última sesión hecha.
    */
-  function reorganizar(pendientes, diasLibres, entrenados) {
+  function reorganizar(pendientes, diasLibres, entrenados, ultima) {
     if (!pendientes.length) return { orden: [], fuera: [], texto: 'No te queda ninguna sesión esta semana.' };
     if (diasLibres >= pendientes.length) return { orden: pendientes.map(d => d.n), fuera: [], texto: 'Te da tiempo a hacer las ' + pendientes.length + ' en su orden. No hace falta juntar sesiones.' };
-    const vistos = (entrenados || []).slice(), quedan = pendientes.slice(), orden = [];
+    const vistos = (entrenados || []).slice(), quedan = pendientes.slice(), orden = []; let previa = ultima || [];
     while (orden.length < Math.max(0, diasLibres) && quedan.length) {
       let k = 0, mejor = -1;
-      quedan.forEach((d, i) => { const n = d.musculos.filter(m => !vistos.includes(m)).length * 10 + (d.prioridad ? 5 : 0); if (n > mejor) { mejor = n; k = i; } });
-      const d = quedan.splice(k, 1)[0]; orden.push(d.n); d.musculos.forEach(m => { if (!vistos.includes(m)) vistos.push(m); });
+      quedan.forEach((d, i) => { const n = d.musculos.filter(m => !vistos.includes(m)).length * 10 + (d.prioridad ? 5 : 0) - d.musculos.filter(m => previa.includes(m)).length * 3; if (n > mejor) { mejor = n; k = i; } });
+      const d = quedan.splice(k, 1)[0]; orden.push(d.n); previa = d.musculos; d.musculos.forEach(m => { if (!vistos.includes(m)) vistos.push(m); });
     }
-    return { orden, fuera: quedan.map(d => d.n), texto: orden.length ? 'Quedan menos días que sesiones: estas cubren primero los músculos que aún no entrenaste. Las demás se dejan pasar; no hace falta recuperarlas.' : 'Esta semana ya no quedan días libres. Sigue la próxima donde toque; no hace falta recuperar nada.' };
+    return { orden, fuera: quedan.map(d => d.n), texto: orden.length ? 'Quedan menos días que sesiones: estas cubren primero los músculos que aún no entrenaste y evitan repetir los de la sesión anterior cuando se puede. Las demás se dejan pasar; no hace falta recuperarlas.' : 'Esta semana ya no quedan días libres. Sigue la próxima donde toque; no hace falta recuperar nada.' };
   }
 
   /** Días de la semana (1 = lunes) para n sesiones, lo más separadas posible. disp: días que la persona puede; vacío = cualquiera. */

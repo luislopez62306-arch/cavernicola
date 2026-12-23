@@ -407,3 +407,30 @@ fieldset.varios>legend{font-size:var(--t-s);font-weight:600;padding:0;margin-bot
 #progDetalle{scroll-margin-top:88px}
 fieldset.varios>.mas-chk{display:inline-flex;width:calc(50% - 6px)}
 @media(max-width:360px){#progDetalle details th,#progDetalle details td,#generador details th,#generador details td{padding-inline:5px;font-size:12px}}
+
+/* ---------- editor de programas y lugar de entrenamiento (fase 7A) ---------- */
+#editorBody{display:flex;flex-direction:column;gap:var(--e4)}
+.ed-cab{display:flex;flex-direction:column;gap:var(--e2);max-width:560px}
+.ed-dia{padding:0}
+.ed-dia>summary{cursor:pointer;min-height:56px;padding:var(--e3) var(--e4);display:flex;flex-wrap:wrap;align-items:center;gap:var(--e1) var(--e3)}
+.ed-dia>summary b{font-size:var(--t-m)}
+.ed-dia>*:not(summary){margin-left:var(--e4);margin-right:var(--e4)}
+.ed-dia>*:last-child{margin-bottom:var(--e4)}
+.ed-dcab{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--e3)}
+.ed-dcab .campo{flex:1 1 200px}
+.ed-lista{list-style:none;padding:0;margin-top:var(--e4);margin-bottom:var(--e4);display:flex;flex-direction:column}
+.ed-ej{border-top:1px solid var(--line);padding:var(--e4) 0;display:flex;flex-direction:column;gap:var(--e3)}
+.ed-nom small{display:block;color:var(--mut);font-size:var(--t-s)}
+.ed-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e3)}
+.ed-campos input,.ed-campos select{width:100%;min-width:0}
+.ed-ej [aria-invalid="true"]{border-color:var(--error)}
+.ed-ic{min-width:var(--toque);padding-inline:0}
+.ed-cambiar>summary{cursor:pointer;min-height:var(--toque);display:flex;align-items:center;color:var(--fg2);font-size:var(--t-s)}
+.ed-cambiar .acciones,.ocupado .acciones,.adaptar .acciones{margin-bottom:var(--e3)}
+.ed-cambiar .btn small,.ocupado .btn small{display:block;font-weight:400;font-size:var(--t-xs);color:var(--mut)}
+.ed-busca input{width:100%}
+.ed-res{padding:var(--e4);display:flex;flex-direction:column;gap:var(--e4)}
+.ed-res h3{margin:0}
+.lugar-hoy{margin:var(--e2) 0 var(--e3)}
+.fst>summary{cursor:pointer;min-height:var(--toque);display:flex;align-items:center;font-size:var(--t-s);color:var(--fg2)}
+@media(min-width:720px){.ed-campos{grid-template-columns:repeat(4,minmax(0,1fr))}.ed-res{padding:var(--e5)}}

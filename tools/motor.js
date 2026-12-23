@@ -3,8 +3,8 @@
 // y las pruebas lo cargan en Node con el mismo catálogo (tools/ejercicios.json).
 function crearMotor(CATALOGO) {
   'use strict';
-  const MUS_KEYS = [['pecho','pecho'],['deltoides','hombro'],['hombro','hombro'],['bíceps','biceps'],['braquial','biceps'],['tríceps','triceps'],['cuádriceps','cuadriceps'],['femoral','femoral'],['glúteo','gluteo'],['dorsal','dorsal'],['espalda','dorsal'],['trapecio','trapecio'],['romboides','trapecio'],['gastrocnemio','pantorrilla'],['sóleo','pantorrilla'],['pantorrilla','pantorrilla'],['abdomen','abs']];
-  const MUS_LABEL = { pecho:'Pecho', hombro:'Hombros', biceps:'Bíceps', triceps:'Tríceps', cuadriceps:'Cuádriceps', femoral:'Femoral', gluteo:'Glúteo', dorsal:'Dorsal', trapecio:'Trapecio', pantorrilla:'Pantorrillas', abs:'Abdomen' };
+  const MUS_KEYS = [['pecho','pecho'],['deltoides','hombro'],['hombro','hombro'],['bíceps','biceps'],['braquial','biceps'],['tríceps','triceps'],['cuádriceps','cuadriceps'],['femoral','femoral'],['glúteo','gluteo'],['dorsal','dorsal'],['espalda','dorsal'],['trapecio','trapecio'],['romboides','trapecio'],['gastrocnemio','pantorrilla'],['sóleo','pantorrilla'],['pantorrilla','pantorrilla'],['abdomen','abs'],['aductor','aductor'],['antebrazo','antebrazo']];
+  const MUS_LABEL = { pecho:'Pecho', hombro:'Hombros', biceps:'Bíceps', triceps:'Tríceps', cuadriceps:'Cuádriceps', femoral:'Femoral', gluteo:'Glúteo', dorsal:'Dorsal', trapecio:'Trapecio', pantorrilla:'Pantorrillas', abs:'Abdomen', aductor:'Aductores', antebrazo:'Antebrazos' };
   const EQUIPOS = { barra:'Barra', mancuernas:'Mancuernas', maquina:'Máquinas', polea:'Poleas', smith:'Multipower (Smith)', banda:'Bandas elásticas', banco:'Banco', dominadas:'Barra de dominadas', paralelas:'Paralelas' };
   const AVISO_E1RM = 'El 1RM estimado sale de la fórmula de Epley a partir de tus series. Es una aproximación: pierde precisión por encima de 10–12 repeticiones, cambia con la técnica y el ejercicio, y no hace falta probar tu máximo para usarlo.';
   const AVISO_RECUPERACION = 'Es una estimación a partir de lo que respondes y registras; no es una medición fisiológica ni un diagnóstico.';
@@ -128,6 +128,8 @@ function crearMotor(CATALOGO) {
       return fin('descarga', top ? kg : 0, 'Semana de descarga: usa un poco menos (' + (top ? coma(kg) + ' kg' : 'sin lastre') + ') y deja varias repeticiones de margen. No busques marcas.', lo);
     }
     const prev = ses.length > 1 ? ses[ses.length - 2] : null;
+    // Con porcentajes el peso sale de la fuerza estimada; las paradas y bajadas de arriba mandan igual
+    const porPct = q => { const r = fin(q.kg > top + 0.01 ? 'subir' : q.kg < top - 0.01 ? 'bajar' : 'mantener', q.kg, q.texto, lo); r.porcentaje = q.pct; r.detalle = detalle.concat('Fuerza estimada: ' + coma(q.e1rm) + ' kg, la mejor de tus últimas ' + q.sesiones + ' sesiones (fórmula de Epley). No hace falta probar tu máximo.', 'Nunca propone más de un 5 % por encima del último peso.'); return r; };
     const salto = prev && !asistida && carga(e, seriesDe(prev)) > 0 && top > carga(e, seriesDe(prev)) * 1.5 + p;
     // ¿Se cumplió lo pedido en una sesión con este peso?
     const cumple = x => {
@@ -152,10 +154,29 @@ function crearMotor(CATALOGO) {
       if (!top) return fin('mantener', 0, 'Llegaste al tope sin lastre: añade repeticiones, baja más lento o suma un lastre pequeño si la técnica sigue limpia.', hi + 1);
       if (e.carga === 'externa' && p / top > 0.1 + 1e-9 && minR < hi + 2) return fin('mantener', top, 'El siguiente peso es un salto grande respecto a ' + texto + ': antes de subir, llega a ' + (hi + 2) + ' repeticiones en todas las series.', Math.min(hi + 2, minR + 1));
       const kg = Math.round((asistida ? Math.max(0, top - p) : top + p) * 100) / 100;
+      const q = d.porcentaje && porcentaje(d); if (q) return porPct(q);
       return fin('subir', kg, 'Completaste tus series con ' + texto + ' llegando a ' + lista(trabajo) + ' repeticiones (rango ' + d.reps + '). ' + (asistida ? 'Quita un poco de ayuda: ' : 'Sube un paso: ') + coma(kg) + ' kg, y vuelve a ' + lo + ' repeticiones.', lo);
     }
+    const q = d.porcentaje && !d.cansado && !salto && porcentaje(d); if (q) return porPct(q);
     const meta = Math.min(hi, Math.max(lo, minR + 1));
     return fin('mantener', top, (top ? 'Repite ' + coma(top) + ' kg' : 'Repite') + ' e intenta llegar a ' + meta + ' repeticiones con el margen indicado antes de subir.', meta);
+  }
+
+  /**
+   * Peso por porcentaje de la fuerza ESTIMADA (opcional). Solo en básicos con carga, con varias sesiones recientes y desde nivel intermedio.
+   * No pide probar el máximo. Devuelve null si no hay base para calcularlo.
+   */
+  const PCT = { sesiones: 3, usar: 4, dias: 42, reps: 10, tope: 1.05 };
+  function porcentaje(d) {
+    const e = ejercicio(d.nombre), obj = rango(d.reps), rir = rango(d.rir);
+    if (!e.conocido || e.tipo !== 'c' || e.carga !== 'externa' || e.equipo === 'banda' || (d.nivel || 'intermedio') === 'principiante' || !obj || obj[0] > PCT.reps || d.dolor || d.descarga) return null;
+    const ses = validas(d.entradas, x => !x.dl && !x.c), ult = ses[ses.length - 1]; if (!ult) return null;
+    const cerca = x => !x.f || !ult.f || dias(ult.f) - dias(x.f) <= PCT.dias, m = x => Math.max(0, ...seriesDe(x).filter(s => s[1] <= PCT.reps).map(s => e1rm(s[0], s[1])));
+    const con = ses.filter(x => cerca(x) && m(x) > 0).slice(-PCT.usar); if (con.length < PCT.sesiones) return null;
+    const max = Math.max(...con.map(m)), top = carga(e, seriesDe(ult)), frac = 1 / (1 + (obj[0] + (rir ? rir[1] : 2)) / 30), p = paso(top, e.equipo);
+    const kg = Math.min(redondea(max * frac, p), Math.max(top, redondea(top * PCT.tope, p))); if (!(kg > 0)) return null;
+    const pct = Math.round(kg / max * 100);
+    return { kg, pct, e1rm: Math.round(max * 10) / 10, sesiones: con.length, texto: coma(kg) + ' kg es cerca del ' + pct + ' % de tu fuerza estimada, para ' + d.reps + ' repeticiones' + (d.rir ? ' con RIR ' + d.rir : '') + '. Si en la primera serie te queda menos margen del indicado, baja el peso.' };
   }
 
   // ---------- estancamiento y récords ----------
@@ -340,7 +361,7 @@ function crearMotor(CATALOGO) {
       recuperacion: d.conSalud ? recuperacion(d) : null, limitaciones: [AVISO_E1RM, AVISO_RECUPERACION, 'Los datos los escribe la persona y pueden tener errores.'] };
   }
 
-  return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, canon, falta, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, rango,
+  return { MUS_KEYS, MUS_LABEL, EQUIPOS, AVISO_E1RM, AVISO_RECUPERACION, AVISO_DOLOR, CATALOGO, norm, ejercicio, canon, falta, porId: id => porId[id] || null, gruposDe, musculos, volumen, serie, e1rm, porcentaje, rango,
     entradas, archivar, recomendar, estancamiento, records, recuperacion, descarga, disponible, sustituto, adherencia, informe,
     metaDias, semanasNaturales, racha, diasSeguidos, nuevoRecord, recordsNuevos, logros, calendarioIcs };
 }

@@ -10,7 +10,7 @@ require_once __DIR__ . '/mediciones.php';
 
 /** Claves de «over» que se combinan campo a campo entre dispositivos: notas, ajustes de un ejercicio, perfil y decisiones. */
 const SEMANAS_MAX = 12;   // los bloques duran 4, 6, 8 o 12 semanas
-const OVER_FUSIONABLE = '/^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|perfil|metodo|desc\|\d{1,2}|(ses|orden)\|[\d|]{1,5}|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/';
+const OVER_FUSIONABLE = '/^(nota\|.*|\d{1,2}\|\d{1,2}|motor|meta|aviso|perfil|metodo|lugares|inicio|desc\|\d{1,2}|(ses|orden)\|[\d|]{1,5}|metaf\|[a-z0-9-]+|dec\|[a-z0-9-]+)$/';
 
 const HISTORIAL_MAX = 15;
 

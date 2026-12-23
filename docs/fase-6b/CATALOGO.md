@@ -1,6 +1,6 @@
 # Catálogo de ejercicios
 
-Generado con `node tools/documentar.js` desde `tools/ejercicios.json`. 235 ejercicios; los 99 anteriores conservan identificador, nombre y músculo.
+Generado con `node tools/documentar.js` desde `tools/ejercicios.json`. 250 ejercicios; los 99 anteriores conservan identificador, nombre y músculo.
 Las instrucciones completas, los errores y las alternativas según tu equipo se ven en la ficha de cada ejercicio de la app.
 
 ## Empuje inclinado (8)
@@ -87,42 +87,42 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `dominadas-lastradas` | Dominadas lastradas | Dorsal ancho | Bíceps, Trapecio | corporal + dominadas | alta | Balancearse; medias repeticiones; añadir lastre sin dominar el peso corporal. |
-| `dominadas-neutras` | Dominadas agarre neutro | Dorsal ancho | Bíceps, Trapecio | corporal + dominadas | media | Impulsarse con las piernas; no llegar abajo. |
-| `dominadas-asistidas` | Dominadas neutras asistidas | Dorsal ancho | Bíceps | maquina | baja | Demasiada ayuda; dejarse caer en la bajada. |
-| `jalon-pesado` | Jalón al pecho pesado | Dorsal ancho | Bíceps | polea | baja | Echarse muy atrás; tirar con la inercia. |
-| `jalon-neutro` | Jalón al pecho, agarre neutro | Dorsal ancho | Bíceps | polea | baja | Encoger los hombros; soltar la carga arriba. |
-| `jalon-unilateral` | Jalón unilateral en polea | Dorsal ancho | Bíceps | polea | baja | Girar el tronco para ayudar; recorrido corto. |
-| `dominadas` | Dominadas | Dorsal ancho | Bíceps, Trapecio | corporal + dominadas | media | Balancearse; encoger los hombros; medio recorrido. |
-| `dominadas-supinas` | Dominadas supinas | Dorsal ancho | Bíceps, Trapecio | corporal + dominadas | media | Dejarse caer; tirar solo con los brazos. |
-| `dominadas-negativas` | Dominadas negativas | Dorsal ancho | Bíceps | corporal + dominadas | baja | Dejarse caer; saltar sin control. |
-| `dominadas-banda` | Dominadas asistidas con banda | Dorsal ancho | Bíceps | corporal + dominadas | baja | Rebotar en la banda; banda en mal estado. |
-| `jalon-ancho` | Jalón al pecho, agarre ancho | Dorsal ancho | Bíceps, Trapecio | polea | baja | Tirar tras la nuca; echarse muy atrás. |
-| `jalon-supino` | Jalón al pecho, agarre supino | Dorsal ancho | Bíceps | polea | baja | Usar la inercia; muñecas dobladas. |
-| `jalon-maquina` | Jalón en máquina de palancas | Dorsal ancho | Bíceps | maquina | baja | Soltar la vuelta; encoger los hombros. |
+| `dominadas-lastradas` | Dominadas lastradas | Dorsal ancho | Bíceps, Trapecio, Antebrazos | corporal + dominadas | alta | Balancearse; medias repeticiones; añadir lastre sin dominar el peso corporal. |
+| `dominadas-neutras` | Dominadas agarre neutro | Dorsal ancho | Bíceps, Trapecio, Antebrazos | corporal + dominadas | media | Impulsarse con las piernas; no llegar abajo. |
+| `dominadas-asistidas` | Dominadas neutras asistidas | Dorsal ancho | Bíceps, Antebrazos | maquina | baja | Demasiada ayuda; dejarse caer en la bajada. |
+| `jalon-pesado` | Jalón al pecho pesado | Dorsal ancho | Bíceps, Antebrazos | polea | baja | Echarse muy atrás; tirar con la inercia. |
+| `jalon-neutro` | Jalón al pecho, agarre neutro | Dorsal ancho | Bíceps, Antebrazos | polea | baja | Encoger los hombros; soltar la carga arriba. |
+| `jalon-unilateral` | Jalón unilateral en polea | Dorsal ancho | Bíceps, Antebrazos | polea | baja | Girar el tronco para ayudar; recorrido corto. |
+| `dominadas` | Dominadas | Dorsal ancho | Bíceps, Trapecio, Antebrazos | corporal + dominadas | media | Balancearse; encoger los hombros; medio recorrido. |
+| `dominadas-supinas` | Dominadas supinas | Dorsal ancho | Bíceps, Trapecio, Antebrazos | corporal + dominadas | media | Dejarse caer; tirar solo con los brazos. |
+| `dominadas-negativas` | Dominadas negativas | Dorsal ancho | Bíceps, Antebrazos | corporal + dominadas | baja | Dejarse caer; saltar sin control. |
+| `dominadas-banda` | Dominadas asistidas con banda | Dorsal ancho | Bíceps, Antebrazos | corporal + dominadas | baja | Rebotar en la banda; banda en mal estado. |
+| `jalon-ancho` | Jalón al pecho, agarre ancho | Dorsal ancho | Bíceps, Trapecio, Antebrazos | polea | baja | Tirar tras la nuca; echarse muy atrás. |
+| `jalon-supino` | Jalón al pecho, agarre supino | Dorsal ancho | Bíceps, Antebrazos | polea | baja | Usar la inercia; muñecas dobladas. |
+| `jalon-maquina` | Jalón en máquina de palancas | Dorsal ancho | Bíceps, Antebrazos | maquina | baja | Soltar la vuelta; encoger los hombros. |
 | `jalon-banda` | Jalón con banda | Dorsal ancho | Bíceps | banda | baja | Anclaje inseguro; tirar con la espalda. |
 
 ## Tracción horizontal (17)
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `remo-barra` | Remo con barra | Espalda media · dorsal | Bíceps, Hombros | barra | media | Redondear la espalda; levantar el tronco en cada repetición. |
-| `remo-pendlay` | Remo Pendlay | Espalda media · dorsal | Bíceps, Hombros | barra | alta | Tirar con la espalda redondeada; usar impulso de la cadera. |
-| `remo-apoyo-pecho` | Remo con apoyo en el pecho | Dorsal · romboides | Bíceps, Hombros | maquina | baja | Despegar el pecho; encoger los hombros. |
-| `remo-maquina-apoyo` | Remo en máquina con apoyo en el pecho | Dorsal · romboides | Bíceps, Hombros | maquina | baja | Tirar con el cuello; soltar la vuelta. |
-| `remo-polea` | Remo sentado en polea | Dorsal · romboides | Bíceps, Hombros | polea | baja | Balancear el tronco; hombros encogidos. |
-| `remo-mancuerna` | Remo con mancuerna a una mano | Dorsal · espalda baja | Bíceps, Hombros | mancuernas | baja | Girar el tronco; tirar con el bíceps. |
-| `remo-unilateral-maquina` | Remo unilateral en máquina | Dorsal · espalda baja | Bíceps, Hombros | maquina | baja | Rotar el tronco; no estirar delante. |
-| `remo-t` | Remo en T | Espalda media · trapecio | Bíceps, Hombros | barra | media | Redondear la espalda; dar tirones. |
-| `remo-t-apoyo` | Remo en T con apoyo | Espalda media | Bíceps, Hombros | maquina | baja | Despegar el pecho para mover más peso. |
-| `remo-invertido` | Remo invertido | Dorsal · romboides | Bíceps, Hombros | corporal + paralelas | baja | Hundir la cadera; adelantar la cabeza. |
-| `remo-mancuernas-inclinado` | Remo inclinado con dos mancuernas | Espalda media · dorsal | Bíceps, Hombros | mancuernas | media | Redondear la espalda; dar tirones. |
-| `remo-banco-inclinado` | Remo con mancuernas y pecho apoyado en banco | Dorsal · romboides | Bíceps, Hombros | mancuernas + banco | baja | Despegar el pecho; encoger los hombros. |
-| `remo-smith` | Remo en Smith | Espalda media · dorsal | Bíceps, Hombros | smith | baja | Redondear la espalda; pies mal colocados. |
+| `remo-barra` | Remo con barra | Espalda media · dorsal | Bíceps, Hombros, Antebrazos | barra | media | Redondear la espalda; levantar el tronco en cada repetición. |
+| `remo-pendlay` | Remo Pendlay | Espalda media · dorsal | Bíceps, Hombros, Antebrazos | barra | alta | Tirar con la espalda redondeada; usar impulso de la cadera. |
+| `remo-apoyo-pecho` | Remo con apoyo en el pecho | Dorsal · romboides | Bíceps, Hombros, Antebrazos | maquina | baja | Despegar el pecho; encoger los hombros. |
+| `remo-maquina-apoyo` | Remo en máquina con apoyo en el pecho | Dorsal · romboides | Bíceps, Hombros, Antebrazos | maquina | baja | Tirar con el cuello; soltar la vuelta. |
+| `remo-polea` | Remo sentado en polea | Dorsal · romboides | Bíceps, Hombros, Antebrazos | polea | baja | Balancear el tronco; hombros encogidos. |
+| `remo-mancuerna` | Remo con mancuerna a una mano | Dorsal · espalda baja | Bíceps, Hombros, Antebrazos | mancuernas | baja | Girar el tronco; tirar con el bíceps. |
+| `remo-unilateral-maquina` | Remo unilateral en máquina | Dorsal · espalda baja | Bíceps, Hombros, Antebrazos | maquina | baja | Rotar el tronco; no estirar delante. |
+| `remo-t` | Remo en T | Espalda media · trapecio | Bíceps, Hombros, Antebrazos | barra | media | Redondear la espalda; dar tirones. |
+| `remo-t-apoyo` | Remo en T con apoyo | Espalda media | Bíceps, Hombros, Antebrazos | maquina | baja | Despegar el pecho para mover más peso. |
+| `remo-invertido` | Remo invertido | Dorsal · romboides | Bíceps, Hombros, Antebrazos | corporal + paralelas | baja | Hundir la cadera; adelantar la cabeza. |
+| `remo-mancuernas-inclinado` | Remo inclinado con dos mancuernas | Espalda media · dorsal | Bíceps, Hombros, Antebrazos | mancuernas | media | Redondear la espalda; dar tirones. |
+| `remo-banco-inclinado` | Remo con mancuernas y pecho apoyado en banco | Dorsal · romboides | Bíceps, Hombros, Antebrazos | mancuernas + banco | baja | Despegar el pecho; encoger los hombros. |
+| `remo-smith` | Remo en Smith | Espalda media · dorsal | Bíceps, Hombros, Antebrazos | smith | baja | Redondear la espalda; pies mal colocados. |
 | `remo-banda` | Remo con banda | Dorsal · romboides | Bíceps, Hombros | banda | baja | Banda mal sujeta; redondear la espalda. |
-| `remo-polea-unilateral` | Remo en polea a una mano | Dorsal ancho | Bíceps, Hombros | polea | baja | Girar el tronco; tirar con el bíceps. |
-| `remo-polea-ancho` | Remo en polea con agarre ancho | Espalda media · trapecio | Bíceps, Hombros | polea | baja | Balancear el tronco; encoger los hombros. |
-| `remo-seal` | Remo tumbado con barra | Espalda media · dorsal | Bíceps, Hombros | barra + banco | media | Banco inestable; medio recorrido. |
+| `remo-polea-unilateral` | Remo en polea a una mano | Dorsal ancho | Bíceps, Hombros, Antebrazos | polea | baja | Girar el tronco; tirar con el bíceps. |
+| `remo-polea-ancho` | Remo en polea con agarre ancho | Espalda media · trapecio | Bíceps, Hombros, Antebrazos | polea | baja | Balancear el tronco; encoger los hombros. |
+| `remo-seal` | Remo tumbado con barra | Espalda media · dorsal | Bíceps, Hombros, Antebrazos | barra + banco | media | Banco inestable; medio recorrido. |
 
 ## Extensión de hombro (4)
 
@@ -137,10 +137,10 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `encogimientos-mancuernas` | Encogimientos con mancuernas | Trapecio | — | mancuernas | baja | Girar los hombros; doblar los codos. |
-| `encogimientos-barra` | Encogimientos con barra | Trapecio | — | barra | baja | Impulso con las piernas; cabeza adelantada. |
-| `encogimientos-maquina` | Encogimientos en máquina | Trapecio | — | maquina | baja | Recorrido mínimo con mucho peso. |
-| `encogimientos-polea` | Encogimientos en polea | Trapecio | — | polea | baja | Doblar los codos; balancearse. |
+| `encogimientos-mancuernas` | Encogimientos con mancuernas | Trapecio | Antebrazos | mancuernas | baja | Girar los hombros; doblar los codos. |
+| `encogimientos-barra` | Encogimientos con barra | Trapecio | Antebrazos | barra | baja | Impulso con las piernas; cabeza adelantada. |
+| `encogimientos-maquina` | Encogimientos en máquina | Trapecio | Antebrazos | maquina | baja | Recorrido mínimo con mucho peso. |
+| `encogimientos-polea` | Encogimientos en polea | Trapecio | Antebrazos | polea | baja | Doblar los codos; balancearse. |
 
 ## Elevación lateral (7)
 
@@ -179,21 +179,21 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `sentadilla-libre-profunda` | Sentadilla libre profunda | Cuádriceps · glúteo | Femoral, Abdomen | barra | media | Redondear la zona lumbar; levantar los talones; rodillas que se hunden hacia dentro. |
-| `sentadilla-hack` | Sentadilla hack | Cuádriceps · glúteo | — | maquina | baja | Despegar la cadera del respaldo; rebotar abajo. |
-| `sentadilla-hack-pendulo` | Sentadilla hack o péndulo | Cuádriceps (vasto lateral) | Glúteo | maquina | media | Talones en el aire; rebotar abajo. |
-| `sentadilla-perfecta-inversa` | Sentadilla perfecta inversa | Cuádriceps (vasto lateral) | Glúteo | maquina | media | Redondear la espalda; rebotar. |
-| `sentadilla-smith-talones` | Sentadilla en Smith con talones elevados | Cuádriceps (vasto medial) | Glúteo | smith | media | Barra mal alineada; perder el apoyo del pie. |
-| `sentadilla-barra-alta` | Sentadilla con barra | Cuádriceps · glúteo | Femoral, Abdomen | barra | media | Redondear la zona lumbar; levantar los talones; rodillas hacia dentro. |
-| `sentadilla-frontal` | Sentadilla frontal | Cuádriceps · glúteo | Abdomen | barra | alta | Dejar caer los codos; redondear la espalda. |
-| `sentadilla-caja` | Sentadilla a caja | Cuádriceps · glúteo | Femoral | barra | media | Dejarse caer sobre el cajón; perder la tensión del tronco. |
-| `sentadilla-goblet` | Sentadilla goblet | Cuádriceps · glúteo | Abdomen | mancuernas | baja | Redondear la espalda; talones en el aire. |
-| `sentadilla-mancuernas` | Sentadilla con mancuernas | Cuádriceps · glúteo | — | mancuernas | baja | Inclinarse demasiado; medio recorrido. |
-| `sentadilla-ciclista` | Sentadilla ciclista con mancuernas | Cuádriceps | Glúteo | mancuernas | media | Perder el equilibrio; rebotar abajo. |
-| `sentadilla-corporal` | Sentadilla con peso corporal | Cuádriceps · glúteo | — | corporal | baja | Talones en el aire; rodillas hacia dentro. |
-| `sentadilla-smith` | Sentadilla en Smith | Cuádriceps · glúteo | Femoral | smith | baja | Pies mal colocados; despegar los talones. |
-| `sentadilla-cinturon` | Sentadilla con cinturón | Cuádriceps · glúteo | — | maquina | media | Echarse adelante; recorrido corto. |
-| `sentadilla-banda` | Sentadilla con banda | Cuádriceps · glúteo | — | banda | baja | Banda mal pisada; redondear la espalda. |
+| `sentadilla-libre-profunda` | Sentadilla libre profunda | Cuádriceps · glúteo | Femoral, Abdomen, Aductores | barra | media | Redondear la zona lumbar; levantar los talones; rodillas que se hunden hacia dentro. |
+| `sentadilla-hack` | Sentadilla hack | Cuádriceps · glúteo | Aductores | maquina | baja | Despegar la cadera del respaldo; rebotar abajo. |
+| `sentadilla-hack-pendulo` | Sentadilla hack o péndulo | Cuádriceps (vasto lateral) | Glúteo, Aductores | maquina | media | Talones en el aire; rebotar abajo. |
+| `sentadilla-perfecta-inversa` | Sentadilla perfecta inversa | Cuádriceps (vasto lateral) | Glúteo, Aductores | maquina | media | Redondear la espalda; rebotar. |
+| `sentadilla-smith-talones` | Sentadilla en Smith con talones elevados | Cuádriceps (vasto medial) | Glúteo, Aductores | smith | media | Barra mal alineada; perder el apoyo del pie. |
+| `sentadilla-barra-alta` | Sentadilla con barra | Cuádriceps · glúteo | Femoral, Abdomen, Aductores | barra | media | Redondear la zona lumbar; levantar los talones; rodillas hacia dentro. |
+| `sentadilla-frontal` | Sentadilla frontal | Cuádriceps · glúteo | Abdomen, Aductores | barra | alta | Dejar caer los codos; redondear la espalda. |
+| `sentadilla-caja` | Sentadilla a caja | Cuádriceps · glúteo | Femoral, Aductores | barra | media | Dejarse caer sobre el cajón; perder la tensión del tronco. |
+| `sentadilla-goblet` | Sentadilla goblet | Cuádriceps · glúteo | Abdomen, Aductores | mancuernas | baja | Redondear la espalda; talones en el aire. |
+| `sentadilla-mancuernas` | Sentadilla con mancuernas | Cuádriceps · glúteo | Aductores | mancuernas | baja | Inclinarse demasiado; medio recorrido. |
+| `sentadilla-ciclista` | Sentadilla ciclista con mancuernas | Cuádriceps | Glúteo, Aductores | mancuernas | media | Perder el equilibrio; rebotar abajo. |
+| `sentadilla-corporal` | Sentadilla con peso corporal | Cuádriceps · glúteo | Aductores | corporal | baja | Talones en el aire; rodillas hacia dentro. |
+| `sentadilla-smith` | Sentadilla en Smith | Cuádriceps · glúteo | Femoral, Aductores | smith | baja | Pies mal colocados; despegar los talones. |
+| `sentadilla-cinturon` | Sentadilla con cinturón | Cuádriceps · glúteo | Aductores | maquina | media | Echarse adelante; recorrido corto. |
+| `sentadilla-banda` | Sentadilla con banda | Cuádriceps · glúteo | Aductores | banda | baja | Banda mal pisada; redondear la espalda. |
 
 ## Prensa (6)
 
@@ -210,17 +210,17 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `bulgara` | Sentadilla búlgara | Cuádriceps · glúteo | Femoral | mancuernas + banco | media | Paso demasiado corto o largo; impulsarse con la pierna de atrás. |
-| `bulgara-inclinada` | Sentadilla búlgara con torso inclinado | Glúteo · femoral | Cuádriceps | mancuernas + banco | media | Redondear la espalda; perder el equilibrio por ir con prisa. |
-| `zancadas-caminando` | Zancadas caminando | Cuádriceps · glúteo | Femoral | mancuernas | media | Pasos inestables; tronco que se cae adelante. |
-| `zancada-atras-smith` | Zancada atrás en Smith | Glúteo · femoral | Cuádriceps | smith | media | Barra mal alineada; empujar con el pie trasero. |
-| `sentadilla-pistola-asistida` | Sentadilla a una pierna asistida | Cuádriceps · glúteo | — | corporal | alta | Dejarse caer; rodilla hacia dentro. |
-| `subida-cajon` | Subida al cajón con mancuernas | Cuádriceps · glúteo | Femoral | mancuernas + banco | baja | Impulsarse con la pierna de abajo; cajón demasiado alto. |
-| `subida-cajon-corporal` | Subida al cajón con peso corporal | Cuádriceps · glúteo | Femoral | corporal | baja | Impulsarse con el pie de abajo; escalón inestable. |
-| `zancada-atras` | Zancada atrás con mancuernas | Cuádriceps · glúteo | Femoral | mancuernas | baja | Paso demasiado corto; perder el equilibrio. |
-| `zancada-atras-corporal` | Zancada atrás con peso corporal | Cuádriceps · glúteo | Femoral | corporal | baja | Tronco que se cae; rodilla hacia dentro. |
-| `bulgara-corporal` | Sentadilla búlgara con peso corporal | Cuádriceps · glúteo | Femoral | corporal + banco | media | Impulsarse con la pierna de atrás; paso muy corto. |
-| `zancada-barra` | Zancada atrás con barra | Cuádriceps · glúteo | Femoral | barra | alta | Cargar de más y perder el equilibrio. |
+| `bulgara` | Sentadilla búlgara | Cuádriceps · glúteo | Femoral, Aductores | mancuernas + banco | media | Paso demasiado corto o largo; impulsarse con la pierna de atrás. |
+| `bulgara-inclinada` | Sentadilla búlgara con torso inclinado | Glúteo · femoral | Cuádriceps, Aductores | mancuernas + banco | media | Redondear la espalda; perder el equilibrio por ir con prisa. |
+| `zancadas-caminando` | Zancadas caminando | Cuádriceps · glúteo | Femoral, Aductores | mancuernas | media | Pasos inestables; tronco que se cae adelante. |
+| `zancada-atras-smith` | Zancada atrás en Smith | Glúteo · femoral | Cuádriceps, Aductores | smith | media | Barra mal alineada; empujar con el pie trasero. |
+| `sentadilla-pistola-asistida` | Sentadilla a una pierna asistida | Cuádriceps · glúteo | Aductores | corporal | alta | Dejarse caer; rodilla hacia dentro. |
+| `subida-cajon` | Subida al cajón con mancuernas | Cuádriceps · glúteo | Femoral, Aductores | mancuernas + banco | baja | Impulsarse con la pierna de abajo; cajón demasiado alto. |
+| `subida-cajon-corporal` | Subida al cajón con peso corporal | Cuádriceps · glúteo | Femoral, Aductores | corporal | baja | Impulsarse con el pie de abajo; escalón inestable. |
+| `zancada-atras` | Zancada atrás con mancuernas | Cuádriceps · glúteo | Femoral, Aductores | mancuernas | baja | Paso demasiado corto; perder el equilibrio. |
+| `zancada-atras-corporal` | Zancada atrás con peso corporal | Cuádriceps · glúteo | Femoral, Aductores | corporal | baja | Tronco que se cae; rodilla hacia dentro. |
+| `bulgara-corporal` | Sentadilla búlgara con peso corporal | Cuádriceps · glúteo | Femoral, Aductores | corporal + banco | media | Impulsarse con la pierna de atrás; paso muy corto. |
+| `zancada-barra` | Zancada atrás con barra | Cuádriceps · glúteo | Femoral, Aductores | barra | alta | Cargar de más y perder el equilibrio. |
 
 ## Extensión de rodilla (7)
 
@@ -238,13 +238,13 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `peso-muerto-rumano` | Peso muerto rumano | Femoral · glúteo | Dorsal, Trapecio | barra | media | Redondear la espalda; convertirlo en sentadilla; bajar más de lo que permite tu flexibilidad. |
-| `rumano-mancuernas` | Rumano con mancuernas | Femoral · glúteo | Dorsal, Trapecio | mancuernas | baja | Alejar las mancuernas; redondear la espalda. |
-| `peso-muerto` | Peso muerto convencional | Femoral · glúteo | Dorsal, Trapecio, Cuádriceps | barra | alta | Redondear la espalda; tirones; alejar la barra. |
-| `peso-muerto-sumo` | Peso muerto sumo | Glúteo · femoral | Cuádriceps, Dorsal, Trapecio | barra | alta | Rodillas hacia dentro; cadera que sube antes. |
-| `peso-muerto-hexagonal` | Peso muerto con barra hexagonal | Cuádriceps · glúteo | Femoral, Trapecio, Dorsal | barra | media | Redondear la espalda; dar tirones. |
-| `rumano-una-pierna` | Rumano a una pierna con mancuerna | Femoral · glúteo | Dorsal | mancuernas | media | Abrir la cadera; redondear la espalda. |
-| `rumano-smith` | Rumano en Smith | Femoral · glúteo | Dorsal, Trapecio | smith | baja | Redondear la espalda; pies demasiado adelantados. |
+| `peso-muerto-rumano` | Peso muerto rumano | Femoral · glúteo | Dorsal, Trapecio, Antebrazos | barra | media | Redondear la espalda; convertirlo en sentadilla; bajar más de lo que permite tu flexibilidad. |
+| `rumano-mancuernas` | Rumano con mancuernas | Femoral · glúteo | Dorsal, Trapecio, Antebrazos | mancuernas | baja | Alejar las mancuernas; redondear la espalda. |
+| `peso-muerto` | Peso muerto convencional | Femoral · glúteo | Dorsal, Trapecio, Cuádriceps, Antebrazos | barra | alta | Redondear la espalda; tirones; alejar la barra. |
+| `peso-muerto-sumo` | Peso muerto sumo | Glúteo · femoral | Cuádriceps, Dorsal, Trapecio, Aductores, Antebrazos | barra | alta | Rodillas hacia dentro; cadera que sube antes. |
+| `peso-muerto-hexagonal` | Peso muerto con barra hexagonal | Cuádriceps · glúteo | Femoral, Trapecio, Dorsal, Antebrazos | barra | media | Redondear la espalda; dar tirones. |
+| `rumano-una-pierna` | Rumano a una pierna con mancuerna | Femoral · glúteo | Dorsal, Antebrazos | mancuernas | media | Abrir la cadera; redondear la espalda. |
+| `rumano-smith` | Rumano en Smith | Femoral · glúteo | Dorsal, Trapecio, Antebrazos | smith | baja | Redondear la espalda; pies demasiado adelantados. |
 | `rumano-banda` | Rumano con banda | Femoral · glúteo | — | banda | baja | Doblar la espalda; banda floja. |
 | `bisagra-corporal` | Bisagra a una pierna con peso corporal | Femoral · glúteo | — | corporal | baja | Girar la pelvis; ir deprisa. |
 | `pull-through` | Extensión de cadera en polea | Glúteo · femoral | — | polea | baja | Tirar con los brazos; arquear la espalda arriba. |
@@ -295,6 +295,41 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 | `abduccion-banda` | Abducción de cadera con banda | Glúteo medio | — | banda | baja | Dejar que la banda cierre de golpe. |
 | `abduccion-suelo` | Abducción de cadera tumbado de lado | Glúteo medio | — | corporal | baja | Rodar la cadera atrás; subir con impulso. |
 
+## Aducción de cadera (5)
+
+| Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
+|---|---|---|---|---|---|---|
+| `aductores-maquina` | Aducción de cadera en máquina | Aductores | — | maquina | baja | Abrir más de lo que controlas; dejar que las placas golpeen; despegar la cadera. |
+| `aductores-polea` | Aducción de cadera en polea | Aductores | — | polea | media | Inclinar el tronco para ayudar; girar la cadera; ir demasiado pesado. |
+| `aductores-banda` | Aducción de cadera con banda | Aductores | — | banda | baja | Dejar que la banda tire de la pierna; perder el equilibrio por ir deprisa. |
+| `aductores-suelo` | Aducción de cadera tumbado de lado | Aductores | — | corporal | baja | Girar la cadera hacia atrás; usar impulso. |
+| `plancha-copenhague` | Plancha Copenhague | Aductores | Abdomen | corporal + banco | alta | Empezar con la pierna recta sin haberlo probado con la rodilla; dejar caer la cadera. |
+
+## Flexión de muñeca (4)
+
+| Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
+|---|---|---|---|---|---|---|
+| `curl-muneca-barra` | Curl de muñeca con barra | Antebrazo | — | barra | baja | Levantar los antebrazos; usar tanto peso que el recorrido se quede a medias. |
+| `curl-muneca-mancuerna` | Curl de muñeca con mancuernas | Antebrazo | — | mancuernas | baja | Mover el codo; ir deprisa en la bajada. |
+| `curl-muneca-polea` | Curl de muñeca en polea | Antebrazo | — | polea | baja | Tirar con los brazos; recortar el recorrido. |
+| `curl-muneca-banda` | Curl de muñeca con banda | Antebrazo | — | banda | baja | Tirar con los brazos; soltar la banda de golpe. |
+
+## Extensión de muñeca (4)
+
+| Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
+|---|---|---|---|---|---|---|
+| `extension-muneca-mancuerna` | Extensión de muñeca con mancuernas | Antebrazo | — | mancuernas | baja | Usar el mismo peso que en la flexión; levantar los antebrazos. |
+| `extension-muneca-barra` | Extensión de muñeca con barra | Antebrazo | — | barra | baja | Cargar de más; apretar los hombros. |
+| `extension-muneca-polea` | Extensión de muñeca en polea | Antebrazo | — | polea | baja | Ayudarse con los codos; ir deprisa. |
+| `extension-muneca-banda` | Extensión de muñeca con banda | Antebrazo | — | banda | baja | Doblar los codos; dejar que la banda tire. |
+
+## Agarre (2)
+
+| Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
+|---|---|---|---|---|---|---|
+| `paseo-granjero` | Paseo del granjero | Antebrazo · trapecio | Abdomen | mancuernas | baja | Inclinar el tronco; dar pasos largos; soltar el peso en vez de dejarlo en el suelo. |
+| `suspension-barra` | Suspensión en barra | Antebrazo | Dorsal | corporal + dominadas | baja | Encoger los hombros hacia las orejas; dejarse caer al terminar. |
+
 ## Talón, rodilla recta (6)
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
@@ -317,19 +352,19 @@ Las instrucciones completas, los errores y las alternativas según tu equipo se 
 
 | Identificador | Ejercicio | Principal | Secundarios | Equipo | Dificultad | Error frecuente |
 |---|---|---|---|---|---|---|
-| `curl-inclinado` | Curl inclinado con mancuernas | Bíceps (cabeza larga) | — | mancuernas + banco | baja | Adelantar los codos; balancear. |
-| `curl-bayesiano` | Curl bayesiano en polea | Bíceps (cabeza larga) | — | polea | baja | Adelantar el hombro; girar el tronco. |
-| `curl-barra` | Curl con barra | Bíceps | — | barra | baja | Balancear la espalda; codos que se van adelante. |
-| `curl-barra-z` | Curl con barra Z | Bíceps | — | barra | baja | Impulso con la cadera; bajar a medias. |
-| `curl-predicador-maquina` | Curl en máquina predicador | Bíceps | — | maquina | baja | Despegar los brazos; extender de golpe. |
+| `curl-inclinado` | Curl inclinado con mancuernas | Bíceps (cabeza larga) | Antebrazos | mancuernas + banco | baja | Adelantar los codos; balancear. |
+| `curl-bayesiano` | Curl bayesiano en polea | Bíceps (cabeza larga) | Antebrazos | polea | baja | Adelantar el hombro; girar el tronco. |
+| `curl-barra` | Curl con barra | Bíceps | Antebrazos | barra | baja | Balancear la espalda; codos que se van adelante. |
+| `curl-barra-z` | Curl con barra Z | Bíceps | Antebrazos | barra | baja | Impulso con la cadera; bajar a medias. |
+| `curl-predicador-maquina` | Curl en máquina predicador | Bíceps | Antebrazos | maquina | baja | Despegar los brazos; extender de golpe. |
 | `superserie-curl-extension` | Superserie: curl en polea + extensión de tríceps en polea | Bíceps · tríceps | — | polea | baja | Usar demasiado peso y perder el recorrido. |
 | `curl-extension-mancuernas` | Curl y extensión con mancuernas | Bíceps · tríceps | — | mancuernas | baja | Balancear por la fatiga. |
-| `curl-mancuernas` | Curl alterno con mancuernas | Bíceps | — | mancuernas | baja | Balancearse; adelantar los codos. |
-| `curl-concentrado` | Curl concentrado | Bíceps | — | mancuernas + banco | baja | Levantar el codo; girar el tronco. |
-| `curl-predicador-z` | Curl predicador con barra Z | Bíceps | — | barra + banco | media | Extender de golpe; despegar los brazos. |
-| `curl-polea` | Curl en polea baja | Bíceps | — | polea | baja | Echarse atrás; mover los codos. |
-| `curl-banda` | Curl con banda | Bíceps | — | banda | baja | Balancearse; banda mal pisada. |
-| `curl-arana` | Curl con pecho apoyado en banco | Bíceps | — | mancuernas + banco | baja | Mover los hombros; medio recorrido. |
+| `curl-mancuernas` | Curl alterno con mancuernas | Bíceps | Antebrazos | mancuernas | baja | Balancearse; adelantar los codos. |
+| `curl-concentrado` | Curl concentrado | Bíceps | Antebrazos | mancuernas + banco | baja | Levantar el codo; girar el tronco. |
+| `curl-predicador-z` | Curl predicador con barra Z | Bíceps | Antebrazos | barra + banco | media | Extender de golpe; despegar los brazos. |
+| `curl-polea` | Curl en polea baja | Bíceps | Antebrazos | polea | baja | Echarse atrás; mover los codos. |
+| `curl-banda` | Curl con banda | Bíceps | Antebrazos | banda | baja | Balancearse; banda mal pisada. |
+| `curl-arana` | Curl con pecho apoyado en banco | Bíceps | Antebrazos | mancuernas + banco | baja | Mover los hombros; medio recorrido. |
 
 ## Flexión de codo, agarre neutro (5)
 
