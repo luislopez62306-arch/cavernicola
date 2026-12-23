@@ -1,0 +1,166 @@
+Tortillas y maíz
+18363|Tortilla de maíz|l|m
+18364|Tortilla de harina de trigo|l|m
+28295|Tortilla de trigo integral|l|m
+18952|Tostada de maíz|l|m
+20019|Harina de maíz nixtamalizado (masa, en polvo)|c|m
+20030|Maíz pozolero en lata, blanco|l|m
+11167|Elote amarillo|c|m
+11168|Elote amarillo hervido|h|m
+19056|Totopos de maíz blanco, salados|l|m
+36411|Tamal|l|m
+Frijoles y legumbres
+16014|Frijol negro, seco|c|m
+16015|Frijol negro cocido|h|m
+16042|Frijol pinto, seco|c|m
+16043|Frijol pinto cocido|h|m
+16103|Frijoles refritos en lata|l|m
+16052|Haba seca|c|m
+16053|Haba seca cocida|h|m
+16069|Lenteja, seca|c|
+16070|Lenteja cocida|h|
+16056|Garbanzo, seco|c|
+16057|Garbanzo cocido|h|
+16108|Soya, seca|c|
+16109|Soya cocida|h|
+Verduras, nopales y chiles
+11963|Nopal|c|m
+11964|Nopal cocido|h|m
+11149|Chayote|c|m
+11150|Chayote hervido|h|m
+11603|Jícama|c|m
+11954|Tomate verde (tomatillo)|c|m
+11529|Jitomate rojo|c|m
+11282|Cebolla|c|
+11165|Cilantro|c|m
+11984|Epazote|c|m
+11427|Verdolagas|c|m
+11428|Verdolagas hervidas|h|m
+11416|Flor de calabaza|c|m
+11417|Flor de calabaza hervida|h|m
+11477|Calabacita (zucchini)|c|m
+11478|Calabacita hervida|h|m
+11979|Chile jalapeño|c|m
+11977|Chile serrano|c|m
+11978|Chile ancho seco|c|m
+11982|Chile pasilla seco|c|m
+11632|Chile jalapeño en lata|l|m
+11333|Pimiento verde|c|
+06164|Salsa mexicana lista para servir|l|m
+27047|Salsa verde lista para servir|l|m
+11251|Lechuga romana|c|
+11457|Espinaca|c|
+11458|Espinaca hervida|h|
+11090|Brócoli|c|
+11091|Brócoli hervido|h|
+11124|Zanahoria|c|
+11125|Zanahoria hervida|h|
+11205|Pepino con cáscara|c|
+Frutas
+09037|Aguacate|c|m
+09176|Mango|c|m
+09226|Papaya|c|m
+09139|Guayaba|c|m
+09314|Zapote mamey|c|m
+09322|Tamarindo|c|m
+09277|Plátano macho|c|m
+09278|Plátano macho cocido|h|m
+09040|Plátano|c|
+09003|Manzana con cáscara|c|
+09200|Naranja|c|
+09266|Piña|c|m
+09326|Sandía|c|
+09181|Melón cantaloupe|c|
+09316|Fresa|c|
+09132|Uva|c|
+09159|Limón verde|c|m
+09252|Pera|c|
+Cereales, papa y pan
+20444|Arroz blanco de grano largo, crudo|c|
+20445|Arroz blanco de grano largo, cocido|h|
+20036|Arroz integral, crudo|c|
+20037|Arroz integral, cocido|h|
+08120|Avena en hojuelas, seca|c|
+08121|Avena cocida con agua|h|
+20001|Amaranto en grano, crudo|c|m
+20002|Amaranto en grano, cocido|h|m
+20120|Pasta, seca|c|
+20121|Pasta cocida|h|
+20035|Quinoa, cruda|c|
+20137|Quinoa cocida|h|
+11352|Papa con piel|c|
+11367|Papa hervida sin piel|h|
+11507|Camote|c|m
+11510|Camote hervido, sin piel|h|m
+18069|Pan de caja blanco|l|
+18075|Pan de caja integral|l|
+18349|Pan tipo francés|l|
+Huevo, leche y quesos
+01123|Huevo entero|c|
+01129|Huevo duro|h|
+01132|Huevo revuelto|h|
+01124|Clara de huevo|c|
+01077|Leche entera|l|
+01079|Leche semidescremada (2 % de grasa)|l|
+01085|Leche descremada|l|
+01116|Yogur natural entero|l|
+01256|Yogur griego natural sin grasa|l|
+01228|Queso fresco|l|m
+01229|Queso blanco|l|m
+01165|Queso añejo|l|m
+01166|Queso asadero|l|m
+01167|Queso Chihuahua|l|m
+01267|Queso cotija|l|m
+01012|Queso cottage|l|
+01029|Queso mozzarella bajo en humedad, parcialmente descremado|l|
+01056|Crema ácida|l|
+Carnes, pollo y pescado
+05062|Pechuga de pollo sin piel|c|
+05064|Pechuga de pollo sin piel, asada al horno|h|
+05096|Muslo de pollo sin piel|c|
+05098|Muslo de pollo sin piel, asado al horno|h|
+23567|Carne molida de res (85 % magra)|c|
+23570|Carne molida de res (85 % magra), cocida en sartén|h|
+23562|Carne molida de res (90 % magra)|c|
+23565|Carne molida de res (90 % magra), cocida en sartén|h|
+13068|Falda de res (flank), solo magro|c|
+13070|Falda de res (flank), solo magro, a la parrilla|h|
+13341|Panza de res (callo)|c|m
+23640|Panza de res (callo), cocida|h|m
+10060|Lomo fino de cerdo, solo magro|c|
+10061|Lomo fino de cerdo, solo magro, asado al horno|h|
+10219|Carne molida de cerdo|c|
+10220|Carne molida de cerdo, cocida|h|
+07019|Chorizo de cerdo y res|l|m
+19041|Chicharrón de cerdo (botana)|l|m
+05219|Pechuga de pavo sin piel|c|
+05220|Pechuga de pavo sin piel, asada al horno|h|
+07028|Jamón en rebanadas (96 % sin grasa)|l|
+15121|Atún en agua, escurrido|l|
+15119|Atún en aceite, escurrido|l|
+15261|Tilapia|c|
+15262|Tilapia, cocida en calor seco|h|
+15076|Salmón del Atlántico, silvestre|c|
+15209|Salmón del Atlántico, silvestre, cocido en calor seco|h|
+15088|Sardina en aceite, escurrida|l|
+15270|Camarón|c|
+15271|Camarón cocido|h|
+Semillas, grasas y otros
+12006|Chía|l|m
+12014|Pepita de calabaza seca|l|m
+16087|Cacahuate|c|m
+16098|Crema de cacahuate, con sal|l|
+12061|Almendra|l|
+12142|Nuez pecana|l|m
+12155|Nuez de Castilla|l|
+04053|Aceite de oliva|l|
+04582|Aceite de canola|l|
+04581|Aceite de aguacate|l|
+04002|Manteca de cerdo|l|m
+01145|Mantequilla sin sal|l|
+04025|Mayonesa|l|
+19335|Azúcar|l|
+19296|Miel de abeja|l|
+19165|Cacao en polvo sin azúcar|l|
+14066|Proteína en polvo a base de suero|l|
+14209|Café de filtro, sin azúcar|l|
