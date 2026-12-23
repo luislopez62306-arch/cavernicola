@@ -25,7 +25,7 @@
     if (!a || !(a.d || []).includes(hoyIso()) || Object.values(histTodo()).some(e => e.f === hoy)) return null;
     return nodo('article', 'tarjeta aviso-hoy', el('p', null, 'Hoy te propusiste entrenar (' + a.h + '). Si tu cuerpo pide descanso, no pasa nada.'));
   }
-  BLOQUES_HOY.push(tarjetaAviso, tarjetaSemana);
+  BLOQUES_HOY.push(tarjetaAviso);   // la semana la coloca tools/inicio-ui.js
 
   // ----- aviso de récord: discreto, una vez por ejercicio y día -----
   const celebrados = new Set();

@@ -77,7 +77,7 @@
   const BLOQUES_HOY = [];   // otras piezas de la app (constancia, metas…) añaden aquí sus tarjetas
   function renderHoy(){
     const box = $('#hoyBody'); if (!box) return;
-    const w = S.week, hoy = hoyISO();
+    const w = S.week, hoy = hoyISO(), act = document.activeElement, foco = act && box.contains(act) ? act.dataset.ini : '';
     $('#hoyFecha').textContent = new Date(hoy + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }) + ' · Semana ' + w + ' de ' + SEM.length + ' · ' + SEM[w-1][1];
     box.replaceChildren();
     const d = nextDay(w), card = el('article', 'tarjeta hoy-card');
@@ -96,8 +96,8 @@
     const bienvenida = tarjetaInicio(); if (bienvenida) box.append(bienvenida);
     const re = tarjetaReorganizar(); if (re) box.append(re);
     BLOQUES_HOY.forEach(f => { const n = f(); if (n) box.append(n); });
-    const n = recomendaciones().filter(r => r.R.accion !== 'mantener').length;
-    box.append(nodo('nav', 'atajos', enlace(n ? plural(n, 'recomendación', 'recomendaciones') : 'Recomendaciones', '#recomendaciones'), enlace('Programas', '#programas'), enlace('Calendario', '#calendario'), enlace('Ejercicios', '#biblioteca')));
+    box.append(...bloquesInicio());
+    if (foco) { const n = box.querySelector('[data-ini="' + foco + '"]'); if (n) n.focus({ preventScroll: true }); }
   }
   const mostrarId = id => { irA(id); mostrar(id, true); };
 
@@ -331,7 +331,7 @@
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales'), item('Descanso', '#descanso', 'Sueño, fatiga, estrés y propuestas para hoy'), item('Evolución', '#evolucion', 'Resumen del mes, medidas y fotografías privadas'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), ...(moduloOculto('nutri') ? [] : [item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales')]), ...(moduloOculto('desc') ? [] : [item('Descanso', '#descanso', 'Sueño, fatiga, estrés y propuestas para hoy')]), ...(moduloOculto('evo') ? [] : [item('Evolución', '#evolucion', 'Resumen del mes, medidas y fotografías privadas')]), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -342,7 +342,7 @@
 
   function renderApp(){
     if (vista === 'plan' && !unaPagina()) ponPref('ui-plan', '1');
-    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || unaPagina()) pintarProgramas();
+    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); { const m = $('#masBody'); if (m && !m.contains(document.activeElement)) renderMas(); } renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || unaPagina()) pintarProgramas();
     pintarEnfoque();
   }
   function iniciarApp(){

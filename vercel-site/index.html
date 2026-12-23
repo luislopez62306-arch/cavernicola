@@ -1505,6 +1505,17 @@ button.nu-item{cursor:pointer}
 .evo .alerta{margin:0;padding:var(--e3);border:1px solid var(--error);border-radius:var(--r-md)}
 .coach-rapidas{display:flex;flex-wrap:wrap;gap:var(--e2);margin:var(--e3) 0}
 .coach-rapidas .btn{min-height:var(--toque);font-size:var(--t-s)}
+.ini-hoy,.ini-orden{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ini-hoy li{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);padding:var(--e3) 0;border-top:1px solid var(--line)}
+.ini-hoy li:first-child{border-top:0}
+.ini-hoy li>div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.ini-hoy span{font-size:var(--t-s);color:var(--mut)}
+.ini-hoy .btn{flex:none;min-height:var(--toque)}
+.ini-conf summary{cursor:pointer;font-weight:600;min-height:var(--toque);display:flex;align-items:center}
+.ini-conf h4{margin:var(--e4) 0 var(--e2);font-size:var(--t-m)}
+.ini-orden li{display:flex;align-items:center;gap:var(--e2)}
+.ini-orden .mas-chk{flex:1;min-width:0}
+.ini-at{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:0 var(--e3)}
 </style>
 
 <a class="skip" href="#plan">Saltar al plan</a>
@@ -4047,7 +4058,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   const BLOQUES_HOY = [];   // otras piezas de la app (constancia, metas…) añaden aquí sus tarjetas
   function renderHoy(){
     const box = $('#hoyBody'); if (!box) return;
-    const w = S.week, hoy = hoyISO();
+    const w = S.week, hoy = hoyISO(), act = document.activeElement, foco = act && box.contains(act) ? act.dataset.ini : '';
     $('#hoyFecha').textContent = new Date(hoy + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }) + ' · Semana ' + w + ' de ' + SEM.length + ' · ' + SEM[w-1][1];
     box.replaceChildren();
     const d = nextDay(w), card = el('article', 'tarjeta hoy-card');
@@ -4066,8 +4077,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const bienvenida = tarjetaInicio(); if (bienvenida) box.append(bienvenida);
     const re = tarjetaReorganizar(); if (re) box.append(re);
     BLOQUES_HOY.forEach(f => { const n = f(); if (n) box.append(n); });
-    const n = recomendaciones().filter(r => r.R.accion !== 'mantener').length;
-    box.append(nodo('nav', 'atajos', enlace(n ? plural(n, 'recomendación', 'recomendaciones') : 'Recomendaciones', '#recomendaciones'), enlace('Programas', '#programas'), enlace('Calendario', '#calendario'), enlace('Ejercicios', '#biblioteca')));
+    box.append(...bloquesInicio());
+    if (foco) { const n = box.querySelector('[data-ini="' + foco + '"]'); if (n) n.focus({ preventScroll: true }); }
   }
   const mostrarId = id => { irA(id); mostrar(id, true); };
 
@@ -4301,7 +4312,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const box = $('#masBody'); if (!box) return; box.replaceChildren();
     const item = (t, href, d) => { const a = enlace('', href, 'mas-item'); a.setAttribute('aria-label', t); a.append(el('b', null, t), el('span', null, d)); return nodo('li', null, a); };
     const ul = el('ul', 'mas-lista');
-    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales'), item('Descanso', '#descanso', 'Sueño, fatiga, estrés y propuestas para hoy'), item('Evolución', '#evolucion', 'Resumen del mes, medidas y fotografías privadas'), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
+    ul.append(item('Programas', '#programas', GEN.PROGRAMAS.length + ' programas por objetivo y nivel'), item('Editar mi plan', '#editor', 'Ejercicio por ejercicio'), ...(moduloOculto('nutri') ? [] : [item('Alimentación', '#nutricion', 'Diario, recetas y objetivos opcionales')]), ...(moduloOculto('desc') ? [] : [item('Descanso', '#descanso', 'Sueño, fatiga, estrés y propuestas para hoy')]), ...(moduloOculto('evo') ? [] : [item('Evolución', '#evolucion', 'Resumen del mes, medidas y fotografías privadas')]), item('Cuestionario', '#perfil', 'Tu nivel, tu estrategia y tu rutina'), item('Ejercicios', '#biblioteca', 'Biblioteca con claves e historial'), item('Calendario', '#calendario', 'Los días que entrenaste'), item('Metas y logros', '#metas', 'Tu meta semanal, marcas y recordatorios'),
       item('Recomendaciones', '#recomendaciones', 'Qué cargar la próxima vez'), item('Herramientas', '#herramientas', 'Peso, calorías, 1RM y discos'), item('Técnicas y método', '#tecnicas', 'RIR, técnicas y consejos'));
     if (window.FORJA_CSRF) ul.append(item('Cuenta y suscripción', 'cuenta.php', 'Tus datos, plan y permisos'), item('Cerrar sesión', 'salir.php?c=' + encodeURIComponent(window.FORJA_CSRF), 'Borra los datos de este dispositivo'));
     const chk = el('input'); chk.type = 'checkbox'; chk.checked = unaPagina();
@@ -4312,7 +4323,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
 
   function renderApp(){
     if (vista === 'plan' && !unaPagina()) ponPref('ui-plan', '1');
-    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || unaPagina()) pintarProgramas();
+    renderCalendario(); renderRecomendaciones(); renderMetas(); renderHoy(); { const m = $('#masBody'); if (m && !m.contains(document.activeElement)) renderMas(); } renderFuerza(); if (vista === 'biblioteca') pintarBiblioteca(); if (vista === 'programas' || unaPagina()) pintarProgramas();
     pintarEnfoque();
   }
   function iniciarApp(){
@@ -4350,7 +4361,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     if (!a || !(a.d || []).includes(hoyIso()) || Object.values(histTodo()).some(e => e.f === hoy)) return null;
     return nodo('article', 'tarjeta aviso-hoy', el('p', null, 'Hoy te propusiste entrenar (' + a.h + '). Si tu cuerpo pide descanso, no pasa nada.'));
   }
-  BLOQUES_HOY.push(tarjetaAviso, tarjetaSemana);
+  BLOQUES_HOY.push(tarjetaAviso);   // la semana la coloca tools/inicio-ui.js
 
   // ----- aviso de récord: discreto, una vez por ejercicio y día -----
   const celebrados = new Set();
@@ -4817,6 +4828,50 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     card.append(el('p', 'tnote', l.length + ' de ' + FOTOS.max + ' fotos · ' + nEs(Math.round(FOTOS.bytes / 104857.6) / 10) + ' de ' + Math.round(FOTOS.max_bytes / 1048576) + ' MB. Se guardan sin ubicación ni otros metadatos. Nadie las analiza y no se envían al coach IA.'), nodo('div', 'acciones', enlace('Descargar, borrar todas o retirar el permiso', 'cuenta.php#fotos', 'btn'))); return card;
   }
   Object.keys(MOD).forEach(m => MOD[m].oye.push(() => { if ((vista === 'evolucion' || unaPagina())) { const b = $('#evoBody'); if (b && b.firstElementChild) b.firstElementChild.replaceWith(evoMes()); } }));
+  // ---------- inicio modular (tools/inicio-ui.js): resumen de hoy y de la semana, accesos rápidos y qué se ve. Se guarda en el plan y se sincroniza ----------
+  const INI_BLOQUES = { hoy: 'Resumen de hoy', semana: 'Tu semana', atajos: 'Accesos rápidos' }, INI_MODULOS = { nutri: 'Alimentación', desc: 'Descanso', evo: 'Evolución' };
+  const INI_ATAJOS = { recomendaciones: 'Recomendaciones', programas: 'Programas', calendario: 'Calendario', biblioteca: 'Ejercicios', nutricion: 'Alimentación', descanso: 'Descanso', evolucion: 'Evolución', metas: 'Metas y logros', coach: 'Coach', herramientas: 'Herramientas', editor: 'Editar mi plan' };
+  const listaDe = (v, de) => Array.isArray(v) ? v.filter((x, i) => typeof x === 'string' && x in de && v.indexOf(x) === i) : null;
+  /** Lo que eligió la persona, siempre con valores conocidos: un dato raro no puede dejar el inicio vacío ni roto. */
+  function inicioPref(){
+    const c = S.over['inicio'] || {}, o = listaDe(c.o, INI_BLOQUES) || []; Object.keys(INI_BLOQUES).forEach(k => { if (!o.includes(k)) o.push(k); });
+    const a = listaDe(c.a, INI_ATAJOS); return { o, x: listaDe(c.x, INI_BLOQUES) || [], a: a && a.length ? a.slice(0, 6) : ['recomendaciones', 'programas', 'calendario', 'biblioteca'], m: listaDe(c.m, INI_MODULOS) || [] };
+  }
+  const moduloOculto = k => inicioPref().m.includes(k);
+  const ponInicio = c => { guardarAjuste('inicio', Object.assign(inicioPref(), c)); renderHoy(); renderMas(); };
+
+  /** Lo de hoy en un vistazo. Solo salen los módulos que la persona usa; un dato vacío nunca se marca como fallo. */
+  function resumenHoy(){
+    const hoy = hoyISO(), fila = (t, v, ...acc) => nodo('li', null, nodo('div', null, el('b', null, t), el('span', null, v)), ...acc), ul = el('ul', 'ini-hoy');
+    if (MOD.desc.si && !moduloOculto('desc')) { const x = MOD.desc.R[hoy]; ul.append(fila('Descanso', x ? [x.h != null && nEs(x.h) + ' h de sueño', x.cal && 'calidad ' + x.cal + ' de 5', x.fat && 'fatiga ' + x.fat + ' de 5'].filter(Boolean).join(' · ') || 'Anotado' : 'Sin anotar', enlace(x ? 'Ver' : 'Anotar', '#descanso', 'btn'))); }
+    if (MOD.nutri.si && !moduloOculto('nutri')) {
+      const o = nuO(), l = Object.keys(NR()).filter(k => k.startsWith('d|' + hoy + '|')).map(k => NR()[k]), s = NUT.sumar(l);
+      ul.append(fila('Alimentación', l.length ? [conCal() && fmt(s.t[0]) + (o.k ? ' de ' + fmt(o.k) : '') + ' kcal', nEs(s.t[1]) + (o.p ? ' de ' + nEs(o.p) : '') + ' g de proteína'].filter(Boolean).join(' · ') : 'Sin anotar', enlace(l.length ? 'Ver' : 'Anotar', '#nutricion', 'btn')));
+      if (o.agua) { const k = 'h|' + hoy, ml = (NR()[k] || {}).ml || 0, b = boton('+ 250 ml', 'btn', () => modPoner('nutri', { [k]: { ml: Math.min(10000, ml + 250) } })); b.setAttribute('aria-label', 'Añadir un vaso de 250 mililitros'); b.dataset.ini = 'agua'; ul.append(fila('Agua y otras bebidas', fmt(ml) + (o.a ? ' de ' + fmt(o.a) : '') + ' ml', b)); }
+    }
+    return ul.children.length ? nodo('article', 'tarjeta', el('h3', null, 'Resumen de hoy'), ul) : null;
+  }
+  /** La semana de siempre, con las medias de los módulos que se usan. */
+  function semanaCompleta(){
+    const c = tarjetaSemana(), hoy = hoyISO(), pie = c.lastElementChild, pon = t => c.insertBefore(el('p', 'tnote', t), pie);
+    if (MOD.desc.si && !moduloOculto('desc')) { const d = MOTOR.mediaDescanso(MOD.desc.R, hoy, 7); if (d.h !== null) pon('Sueño: ' + nEs(d.h) + ' h de media (' + plural(d.n_h, 'noche anotada', 'noches anotadas') + ')'); }
+    if (MOD.nutri.si && !moduloOculto('nutri')) { const r = NUT.resumen(NR(), hoy, 7); if (r.dias) pon('Proteína: ' + nEs(r.media[1]) + ' g de media (' + plural(r.dias, 'día anotado', 'días anotados') + ')'); }
+    return c;
+  }
+  function atajosInicio(){ const n = recomendaciones().filter(r => r.R.accion !== 'mantener').length; return nodo('nav', 'atajos', ...inicioPref().a.map(k => enlace(k === 'recomendaciones' && n ? plural(n, 'recomendación', 'recomendaciones') : INI_ATAJOS[k], '#' + k))); }
+  function personalizar(){
+    const p = inicioPref(), d = el('details', 'tarjeta ini-conf'); d.open = iniAbierto; d.addEventListener('toggle', () => { iniAbierto = d.open; });
+    const chk = (t, si, fn, k) => { const i = el('input'); i.type = 'checkbox'; i.checked = si; i.dataset.ini = k; i.addEventListener('change', () => fn(i.checked)); return nodo('label', 'mas-chk', i, el('span', null, t)); };
+    const mover = (k, n) => { const o = p.o.slice(), i = o.indexOf(k); o.splice(i, 1); o.splice(i + n, 0, k); ponInicio({ o }); }, ul = el('ul', 'ini-orden');
+    p.o.forEach((k, i) => { const b = (t, l, n, no) => { const x = boton(t, 'btn ed-ic', () => mover(k, n)); x.setAttribute('aria-label', l + ' ' + INI_BLOQUES[k]); x.dataset.ini = k + n; x.disabled = no; return x; }; ul.append(nodo('li', null, chk(INI_BLOQUES[k], !p.x.includes(k), v => ponInicio({ x: v ? p.x.filter(y => y !== k) : p.x.concat(k) }), 'v' + k), b('↑', 'Subir', -1, i === 0), b('↓', 'Bajar', 1, i === p.o.length - 1))); });
+    const at = nodo('div', 'ini-at', ...Object.keys(INI_ATAJOS).map(k => { const n = chk(INI_ATAJOS[k], p.a.includes(k), v => ponInicio({ a: v ? p.a.concat(k) : p.a.filter(y => y !== k) }), 'a' + k); const i = n.firstElementChild; i.disabled = i.checked ? p.a.length === 1 : p.a.length >= 6; return n; }));
+    const mo = nodo('div', 'ini-at', ...Object.keys(INI_MODULOS).map(k => chk(INI_MODULOS[k], !p.m.includes(k), v => ponInicio({ m: v ? p.m.filter(y => y !== k) : p.m.concat(k) }), 'm' + k)));
+    d.append(el('summary', null, 'Personalizar inicio'), el('h4', null, 'Qué se ve y en qué orden'), ul, el('h4', null, 'Accesos rápidos (de 1 a 6)'), at, el('h4', null, 'Módulos'), mo, el('p', 'tnote', 'Ocultar un módulo lo quita de aquí y de «Más». No borra datos ni cambia tus permisos.'), nodo('div', 'acciones', boton('Volver al inicio original', 'btn', () => { guardarAjuste('inicio', null); renderHoy(); renderMas(); }))); return d;
+  }
+  let iniAbierto = false;
+  /** Sustituye a la lista fija de tarjetas: primero lo que pide atención, luego los bloques elegidos. */
+  function bloquesInicio(){ const p = inicioPref(), f = { hoy: resumenHoy, semana: semanaCompleta, atajos: atajosInicio }; return p.o.filter(k => !p.x.includes(k)).map(k => f[k]()).filter(Boolean).concat(personalizar()); }
+  Object.keys(MOD).forEach(m => MOD[m].oye.push(() => { if (vista === 'hoy' || unaPagina()) renderHoy(); }));
 
   // ---------- render: progress ----------
   function renderProgress(){
