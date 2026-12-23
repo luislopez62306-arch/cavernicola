@@ -116,6 +116,9 @@ test('E13 en modo enfocado las series se ven sin desplazarse, también en un mó
       return c.measureText(i.value || i.placeholder).width > i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 0.5;
     }).map(i => i.placeholder));
     assert(!cortados.length, w + ' px: texto cortado en ' + cortados.join(', '));
+    // el texto de cada botón de registro rápido cabe con aire a los lados
+    const justos = await x.p.evaluate(() => [...document.querySelectorAll('#enfRapido .btn')].filter(b => { const r = document.createRange(); r.selectNodeContents(b); return b.clientWidth - r.getBoundingClientRect().width < 10; }).map(b => b.textContent));
+    assert(!justos.length, w + ' px: botones sin margen: ' + justos.join(', '));
     sinErrores(x); await x.ctx.close();
   }
 });

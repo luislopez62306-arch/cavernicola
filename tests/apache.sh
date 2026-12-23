@@ -48,6 +48,7 @@ chk() { # código esperado, ruta
 for r in .git/config .gitignore .claude/skills/entrenador-hipertrofia/SKILL.md tools/build.py tools/plan-data.json tests/run-php.sh docs/fase-1/AUDITORIA-INICIAL.md DEPLOY.md README.md package.json vercel-site/index.html \
   forja-app/config.php forja-app/config.example.php forja-app/schema.sql forja-app/migracion-fase1.sql forja-app/composer.json forja-app/src/bootstrap.php forja-app/data/plan.json forja-app/bin/backup.php forja-app/var/log/app.log forja-app/.gitignore \
   forja-app/migracion-fase1b.sql forja-app/bin/clave.php forja-app/bin/reconciliar.php forja-app/bin/vigilar.php forja-app/bin/alertas.php forja-app/bin/probar-servicios.php forja-app/bin/pro.php \
+  forja-app/migracion-fase4.sql forja-app/bin/admin.php forja-app/bin/mediciones.php forja-app/src/admin.php forja-app/src/planes.php \
   forja-app/var/claves/app_secret claves-rir/backup.key backups-rir/forja-2026-01-01.json.gz.enc suelta.key; do chk "403" "$r"; done
 chk "200" forja-app/salud.php
 chk "302" forja-app/verificar.php
@@ -57,6 +58,10 @@ chk "200" forja-app/assets/app.js
 chk "200" forja-app/sw.js
 chk "302" forja-app/app.php
 chk "404 403" forja-app/no-existe.php
+chk "200" forja-app/planes.php
+chk "404" forja-app/admin.php          # sin permiso, como si no existiera
+chk "200" forja-app/assets/diseno.css
+chk "200" forja-app/assets/fonts/archivo-latin.woff2
 c=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/forja-app/entrar.php"); [ "$c" = 301 ] && echo "ok   301 sin HTTPS redirige" || { echo "FAIL $c sin HTTPS"; fails=1; }
 h=$(curl -s -D - -o /dev/null -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PORT/forja-app/entrar.php")
 for x in Content-Security-Policy Strict-Transport-Security X-Frame-Options 'secure; HttpOnly; SameSite=Lax'; do grep -qi "$x" <<<"$h" && echo "ok   cabecera $x" || { echo "FAIL falta $x"; fails=1; }; done

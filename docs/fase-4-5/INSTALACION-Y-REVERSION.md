@@ -21,7 +21,7 @@ Caché `forja-v19`, archivos `?v=22`: los móviles descargan la versión nueva s
 ## Reversión a la fase 3
 1. `php bin/mediciones.php a-plan` (con el código nuevo): devuelve al plan las 150 medidas más recientes de cada
    cuenta. La fase 3 no lee la tabla `mediciones`.
-2. Código: `git checkout respaldo-antes-fase-4 -- forja-app vercel-site tools tests package.json .github`, borra los
+2. Código: `git checkout b94ef19 -- forja-app vercel-site tools tests package.json .github`, borra los
    archivos nuevos que queden (ver `ARCHIVOS-MODIFICADOS.md`) o sube tu copia previa, sin pisar `config.php`.
    Sube `V` en `public/sw.js` (p. ej. `forja-v20`) para que los móviles cambien.
 3. Base: no hace falta tocarla; la fase 3 ignora las tablas y columnas nuevas (`evidencias/reversion.txt`).

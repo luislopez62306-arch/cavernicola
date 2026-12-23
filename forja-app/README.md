@@ -61,5 +61,10 @@ El historial por ejercicio y las recomendaciones se explican en `docs/fase-2a/MO
 
 Comandos: `php bin/migrar.php`, `php bin/backup.php [carpeta]`, `php bin/restore.php archivo --reemplazar`, `php bin/recuperar.php correo`.
 
+## Administración y planes
+`php bin/admin.php conceder correo` abre el panel (`admin.php`) a esa cuenta. Precio y moneda: `plan_pro_precio`
+y `moneda` en `config.php`. Manual: `docs/fase-4-5/MANUAL-ADMINISTRACION.md`; para actualizar desde una versión
+anterior, `docs/fase-4-5/INSTALACION-Y-REVERSION.md` (hay que migrar la base antes de subir el código).
+
 ## App instalable (PWA)
 `public/manifest.webmanifest`, `public/sw.js` y `public/assets/icons/` hacen la web instalable (Android: "Instalar app"; iPhone: Compartir → "Añadir a pantalla de inicio"). Requiere HTTPS (Hostinger lo da con SSL gratuito). El service worker nunca guarda `/api/`. Al cambiar estáticos, sube `V` (`forja-vN`) en `sw.js`.

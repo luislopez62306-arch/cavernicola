@@ -5,7 +5,7 @@ require('../fase3/ia_falsa').iniciar(Number(process.env.IA_PORT));
 const DEST = process.env.DESTINO || 'docs/fase-4-5/capturas';
 const hace = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const guardar = (u, f, s, extra) => sql('INSERT INTO entrenos (usuario_id, clave, datos, actualizado) VALUES (?, ?, ?, ?)', [u.id, clave(f), JSON.stringify(entrada(f, Object.assign({ s }, extra))), '2026-01-01 00:00:00']);
-const VISTAS = ['hoy', 'plan', 'progreso', 'metas', 'biblioteca', 'calendario', 'recomendaciones', 'coach', 'mas'];
+const VISTAS = ['hoy', 'plan', 'progreso', 'metas', 'biblioteca', 'calendario', 'recomendaciones', 'coach', 'perfil', 'mas'];
 const ANCHOS = (process.env.ANCHOS || '320,375,390,430,1280').split(',').map(Number);
 const TEMAS = (process.env.TEMAS || 'dark,light').split(',');
 test('capturas', async () => {
@@ -32,7 +32,7 @@ test('capturas de planes, cuenta y administración', async () => {
   sql("INSERT INTO alertas (codigo, clave, detalle, veces, primera, ultima) VALUES ('copia_antigua', 'demo', 'La última copia tiene más de dos días (ejemplo ficticio)', 1, '2026-12-01 09:00:00', '2026-12-01 09:00:00')");
   sql('UPDATE usuarios SET stripe_customer = ?, stripe_sub = ?, stripe_estado = ?, plan = ?, pro_hasta = ? WHERE id = ?', ['cus_demo', 'sub_demo', 'active', 'pro', '2030-01-01 00:00:00', a.id]);
   const x = await abrir(a); await x.p.emulateMedia({ reducedMotion: 'reduce' });
-  const paginas = [['planes', 'planes.php'], ['cuenta', 'cuenta.php'], ...['resumen', 'usuarios', 'pagos', 'ia', 'sistema', 'incidencias'].map(s => ['admin-' + s, 'admin.php?s=' + s])];
+  const paginas = [['planes', 'planes.php'], ['cuenta', 'cuenta.php'], ['generador', 'generador.php'], ...['resumen', 'usuarios', 'pagos', 'ia', 'sistema', 'incidencias', 'auditoria'].map(s => ['admin-' + s, 'admin.php?s=' + s])];
   for (const ancho of ANCHOS) for (const tema of TEMAS) for (const [n, ruta] of paginas) {
     await x.p.setViewportSize({ width: ancho, height: ancho > 900 ? 860 : 780 });
     await x.p.goto(B + ruta); await x.p.evaluate(t => { localStorage.setItem('rir-theme', t); document.documentElement.dataset.theme = t; }, tema); await espera(350);
