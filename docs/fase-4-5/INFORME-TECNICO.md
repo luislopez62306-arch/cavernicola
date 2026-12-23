@@ -70,6 +70,7 @@ Para las pruebas reales: `php bin/probar-servicios.php stripe` con claves de pru
 | `evidencias/migracion.txt` | `migracion-fase4.sql` y `migrar.php` sobre una base de la fase 3 |
 | `evidencias/reversion.txt` | Pruebas del código de la fase 3 sobre la base nueva |
 | `evidencias/copias-entre-versiones.txt` | Restaurar copias entre la fase 3 y esta versión |
+| `evidencias/anchos.txt` | Ninguna pantalla capturada se desplaza en horizontal en los cinco anchos |
 | `capturas/` (solo en el ZIP) | Pantallas a 320, 375, 390, 430 y 1280 px, en oscuro y claro, con datos ficticios |
 
 Después de `f82250e` hubo un arreglo de estilos a 320 px (botón «Como la anterior») y de versiones de caché;
