@@ -21,8 +21,8 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <script nonce="<?= csp_nonce() ?>">try{var th=localStorage.getItem("rir-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=24">
-<link rel="stylesheet" href="assets/diseno.css?v=24">
+<link rel="stylesheet" href="assets/style.css?v=25">
+<link rel="stylesheet" href="assets/diseno.css?v=25">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>

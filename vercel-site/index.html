@@ -1142,6 +1142,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus,#enfTitu
 .barra-inf svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .barra-inf a[aria-current="page"]{color:var(--accent-ink);background:var(--accent)}
 #sinRed{position:sticky;top:64px;z-index:55;margin:0;padding:10px 16px;background:var(--surface-2);border-bottom:2px solid var(--aviso);color:var(--fg);font-size:var(--t-s);text-align:center}
+[hidden]{display:none!important}
 #sinRed[hidden]{display:none}
 @media (max-width:860px){
   .barra-inf{display:grid}
@@ -1516,6 +1517,11 @@ button.nu-item{cursor:pointer}
 .ini-orden li{display:flex;align-items:center;gap:var(--e2)}
 .ini-orden .mas-chk{flex:1;min-width:0}
 .ini-at{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:0 var(--e3)}
+
+/* inicio rápido de una cuenta nueva y vista previa vacía del generador */
+.onb .rapido{display:grid;gap:var(--e3);margin:var(--e3) 0 var(--e4)}
+.onb .rapido .btn{justify-self:start}
+.onb h4{margin:var(--e4) 0 0;font-size:var(--t-m)}
 </style>
 
 <a class="skip" href="#plan">Saltar al plan</a>
@@ -4120,7 +4126,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     if (pref('ui-onb') === 'no' || pasos.every(p => p[1])) return null;
     const ol = el('ol');
     pasos.forEach(([t, hecho, href, d]) => { const li = el('li', hecho ? 'hecho' : ''); li.append(enlace(t, href), el('span', null, hecho ? 'Hecho' : d)); ol.append(li); });
-    return nodo('article', 'tarjeta onb', el('h3', null, 'Primeros pasos'), ol, boton('Ocultar', 'link', () => { ponPref('ui-onb', 'no'); renderHoy(); }));
+    const nueva = !CUSTOM && !hayMarcas() && pref('ui-quiz') !== '1';
+    return nodo('article', 'tarjeta onb', nueva && el('h3', null, 'Arma tu rutina'), nueva && el('p', null, 'Tres datos y listo. Si tienes alguna molestia o músculos prioritarios, mejor responde el cuestionario completo.'), nueva && inicioRapido(), el(nueva ? 'h4' : 'h3', null, 'Primeros pasos'), ol, boton('Ocultar', 'link', () => { ponPref('ui-onb', 'no'); renderHoy(); }));
   }
   const BLOQUES_HOY = [];   // otras piezas de la app (constancia, metas…) añaden aquí sus tarjetas
   function renderHoy(){
@@ -4140,8 +4147,9 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       card.append(el('p', 'eyebrow', 'Semana ' + w), el('h3', null, 'Semana completada'), el('p', null, 'Ya hiciste todas las sesiones. Hoy toca descansar: el músculo crece entre entrenamientos.'));
       if (w < SEM.length) card.append(nodo('div', 'acciones', boton('Ir a la semana ' + (w + 1), 'btn gold', () => { S.week = w + 1; S.day = 1; persistState(); renderAll(); })));
     }
-    box.append(card);
-    const bienvenida = tarjetaInicio(); if (bienvenida) box.append(bienvenida);
+    // Cuenta nueva: primero elegir rutina; la original es de 6 días y nivel intermedio o avanzado, y así se dice
+    const bienvenida = tarjetaInicio(), nueva = !CUSTOM && !hayMarcas(); if (nueva && d) card.querySelector('.eyebrow').textContent = 'O usa la rutina original: ' + PLAN.length + ' días, nivel intermedio o avanzado';
+    box.append(...(nueva && bienvenida ? [bienvenida, card] : [card, bienvenida]).filter(Boolean));
     const re = tarjetaReorganizar(); if (re) box.append(re);
     BLOQUES_HOY.forEach(f => { const n = f(); if (n) box.append(n); });
     box.append(...bloquesInicio());
@@ -4830,7 +4838,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     if (!hay) tt.append(el('p', 'tnote', 'Cuando anotes algunos días verás aquí las medias de cada semana.')); else {
       const th = nodo('tr', null, ...['Semana'].concat(Object.values(deNom)).map(t => { const c = el('th', null, t); c.scope = 'col'; return c; })), tb = el('tbody'); T.semanas.slice().reverse().forEach(s => tb.append(nodo('tr', null, el('td', null, 'Hasta el ' + fechaCorta(s.hasta) + ' (' + plural(s.dias, 'día', 'días') + ')'), ...Object.keys(deNom).map(k => el('td', 'num', s[k] === null ? '–' : nEs(s[k]))))));
       const sel = campoN('Ver', de.ver, { lista: Object.entries(deNom) }); sel.i.dataset.nu = 'ver'; sel.i.addEventListener('change', () => { de.ver = sel.i.value; pintarDescanso(true); }); const pts = Object.keys(MOD.desc.R).sort().filter(f => f > NUT.masDias(hoy, -28) && MOD.desc.R[f][de.ver] != null).map(f => ({ f, v: MOD.desc.R[f][de.ver] }));
-      if (T.cambios.length) tt.append(nodo('ul', 'de-cambios', ...T.cambios.map(t => el('li', null, t)))); tt.append(sel.n, pts.length > 1 ? grafica(pts, deNom[de.ver], de.ver === 'h' ? 'h' : 'de 5', ['día', 'días']) : el('p', 'tnote', 'La gráfica aparece con dos días anotados.'), nodo('div', 'tbl', nodo('table', null, nodo('thead', null, th), tb)), el('p', 'tnote', 'Son medias de lo que tú anotas; los días vacíos no cuentan. ' + MOTOR.AVISO_RECUPERACION));
+      if (T.cambios.length) tt.append(nodo('ul', 'de-cambios', ...T.cambios.map(t => el('li', null, t)))); tt.append(sel.n, pts.length > 1 ? grafica(pts, deNom[de.ver], de.ver === 'h' ? 'h' : 'de 5', ['día', 'días']) : el('p', 'tnote', 'La gráfica aparece con dos días anotados.'), (() => { const w = nodo('div', 'tbl', nodo('table', null, nodo('thead', null, th), tb)); w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Medias por semana'); return w; })(), el('p', 'tnote', 'Son medias de lo que tú anotas; los días vacíos no cuentan. ' + MOTOR.AVISO_RECUPERACION));
     }
     partes.push(tt, nodo('article', 'tarjeta de-form', el('h3', null, 'Cuándo pedir ayuda'), el('p', null, 'Si llevas semanas durmiendo mal, muy cansado o con mucho estrés, o si algo te preocupa, habla con un profesional de la salud. Esta app no diagnostica.'), modPrivacidad('desc'))); box.replaceChildren(...partes);
     if (clave) { const n = box.querySelector('[data-nu="' + clave + '"]'); if (n) n.focus({ preventScroll: true }); }
@@ -4873,7 +4881,10 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   async function cargarFotos(){ try { const d = await pideFotos(); Object.assign(FOTOS, { listo: true, si: d.permitido, ok: d.disponible, l: d.fotos, max: d.max, bytes: d.bytes, max_bytes: d.max_bytes, error: '' }); } catch (e) { FOTOS.error = 'No se pudieron cargar tus fotografías. Revisa tu conexión.'; } if ($('#evoBody') && $('#evoBody').children.length) $('#evoBody').lastElementChild.replaceWith(evoFotos()); }
   const jsonFoto = b => ({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': window.FORJA_CSRF }, body: JSON.stringify(b) }), srcFoto = f => 'api/fotos.php?id=' + f.id;
   /** Reduce la foto en el teléfono antes de enviarla: pesa menos y ya sale sin metadatos. El servidor la vuelve a limpiar. */
-  async function reducirFoto(file){ try { const im = await createImageBitmap(file, { imageOrientation: 'from-image' }), f = Math.min(1, 1600 / Math.max(im.width, im.height)), c = el('canvas'); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)) || file; } catch (e) { return file; } }
+  /** iPhone guarda en HEIC. Safari sabe abrirlo; otros navegadores no: se explica qué hacer en vez de subir algo que el servidor no puede limpiar. */
+  const esHeic = async f => { const t = new TextDecoder('latin1').decode(await f.slice(4, 12).arrayBuffer()); return /^ftyp(hei|hev|mif1|msf1|avif)/.test(t); };
+  const abrirImagen = f => createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => new Promise((si, no) => { const i = new Image(), u = URL.createObjectURL(f), fin = () => URL.revokeObjectURL(u); i.onload = () => { fin(); si(i); }; i.onerror = () => { fin(); no(new Error('no se abre')); }; i.src = u; }));
+  async function reducirFoto(file){ try { const im = await abrirImagen(file), f = Math.min(1, 1600 / Math.max(im.width, im.height)), c = el('canvas'); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)) || file; } catch (e) { if (await esHeic(file).catch(() => false)) throw new Error('Este navegador no puede abrir fotos HEIC. En el iPhone súbela desde Safari, o cambia Ajustes › Cámara › Formatos a «Más compatible». También sirve una captura de pantalla de la foto.'); return file; } }
   function evoFotos(){
     const card = el('article', 'tarjeta de-form'); card.append(el('h3', null, 'Fotografías de progreso'));
     if (!window.FORJA_CSRF) { card.append(el('p', null, 'Las fotografías privadas solo están en la versión con cuenta: aquí no hay un servidor donde guardarlas de forma segura.')); return card; }
@@ -5081,9 +5092,9 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   }
   /** Varias opciones con tope. */
   function varios(titulo, ops, lista, tope, fn, nota){
-    const f = el('fieldset', 'field varios'), g = el('div', 'chips'); f.append(el('legend', null, titulo)); if (nota) f.append(el('p', 'tnote', nota));
-    ops.forEach(([v, l]) => { const b = boton(l, 'chip', () => { const i = lista.indexOf(v); if (i >= 0) lista.splice(i, 1); else if (!tope || lista.length < tope) lista.push(v); else return; b.setAttribute('aria-pressed', String(lista.includes(v))); if (fn) fn(); }); b.dataset.v = v; b.setAttribute('aria-pressed', String(lista.includes(v))); g.append(b); });
-    f.append(g); return f;
+    const f = el('fieldset', 'field varios'), g = el('div', 'chips'), lleno = el('p', 'tnote'); lleno.setAttribute('role', 'status'); f.append(el('legend', null, titulo)); if (nota) f.append(el('p', 'tnote', nota));
+    ops.forEach(([v, l]) => { const b = boton(l, 'chip', () => { const i = lista.indexOf(v); lleno.textContent = ''; if (i >= 0) lista.splice(i, 1); else if (!tope || lista.length < tope) lista.push(v); else { lleno.textContent = 'Ya elegiste ' + tope + '. Quita uno para cambiarlo.'; return; } b.setAttribute('aria-pressed', String(lista.includes(v))); if (fn) fn(); }); b.dataset.v = v; b.setAttribute('aria-pressed', String(lista.includes(v))); g.append(b); });
+    f.append(g, lleno); return f;
   }
   /** Buscador de ejercicios para favoritos y excluidos. */
   function listaEjercicios(titulo, id, lista, tope, otra){
@@ -5250,8 +5261,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   // ----- cuestionario -----
   const CONSEJO_MUS = { pecho: 'Press inclinado y aperturas con pausa en el estiramiento.', dorsal: 'Un tirón vertical y uno horizontal, llevando los codos hacia la cadera.', hombro: 'Laterales dos veces por semana, sin balanceo.', cuadriceps: 'Recorrido completo y bajada controlada.', femoral: 'Una bisagra de cadera y una flexión de rodilla.', gluteo: 'Empuje de cadera con pausa arriba y abducción.', biceps: 'Un curl con palma arriba y otro con agarre neutro.', triceps: 'Un ejercicio por encima de la cabeza y otro con el codo abajo.', pantorrilla: 'Pausa de 1–2 s en el estiramiento.', abs: 'Enrollar el tronco y ejercicios de estabilidad.', trapecio: 'Encogimientos con pausa arriba.', aductor: 'Aducción en máquina o polea con recorrido completo, y sentadillas profundas.', antebrazo: 'Flexión y extensión de muñeca; los tirones pesados sin correas también cuentan.' };
   const NOTAS_OBJ = {
-    masa: ['Un superávit pequeño (250–400 kcal) y proteína suficiente ayudan más que comer sin límite.'],
-    bajar: ['Un déficit moderado (300–500 kcal) conserva mejor el músculo. Mantén las cargas mientras puedas.', 'Camina a diario y deja el cardio lejos de los días de pierna.'],
+    masa: ['Comer suficiente, con proteína en cada comida, ayuda más que comer sin límite.'],
+    bajar: ['Bajar despacio conserva mejor el músculo. Cuánto comer conviene verlo con un nutricionista. Mantén las cargas mientras puedas.', 'Camina a diario y deja el cardio lejos de los días de pierna.'],
     fuerza: ['El básico del día va primero y con descansos largos. No hace falta probar tu máximo.'], powerbuilding: ['El básico pesado marca el día; el resto es trabajo de músculo con buena técnica.'], salud: ['Dos o tres sesiones que cumples valen más que cinco que no.'],
     classic: ['Proporción: hombros, dorsal y piernas completas hasta la pantorrilla.', 'Practica poses 5 min al terminar.'], mens: ['Hombro lateral y dorsal dan la forma de V; la pierna queda a mantenimiento, no fuera.']
   };
@@ -5312,6 +5323,16 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     box.append(nodo('div', 'psteps', el('b', null, 'Cómo empezar'), pasos));
     const go = boton('Generar mi rutina y llevarla a mi plan', 'btn gold', () => aplicarCuestionario(p, true)); go.id = 'qGo';
     box.append(nodo('div', 'qnav', boton('Repetir cuestionario', 'btn', () => { Z.step = 0; Z.ans = {}; renderQuiz(); }), boton('Verla antes de decidir', 'btn', () => aplicarCuestionario(p, false)), go));
+  }
+  /** Tres datos y una rutina prudente. El resto (molestias, prioridades, técnicas) se afina después en el cuestionario. */
+  function inicioRapido(){
+    const e = inicioRapido.e = inicioRapido.e || { nivel: 'principiante', dias: 3, eq: 'gym' }, box = nodo('div', 'rapido');
+    const crear = boton('Crear mi rutina', 'btn gold', b => {
+      P = Object.assign(perfilAct(), { nivel: e.nivel, dias: +e.dias, minutos: 60, objetivo: 'masa', equipo: conDetalle(EQ_PRESET.find(x => x[0] === e.eq)[3]), reparto: 'auto' }); Psal = { les: 'ninguna', recup: 'sin' };
+      const r = GEN.generar(pedido()); guardarPerfil(); ponPref('ui-quiz', '1'); renderRoutine(r); adoptRoutine(r, b); pintarGenerador(); });
+    box.append(segmentos('Tu experiencia con pesas', [['principiante', 'Menos de 1 año'], ['intermedio', '1 a 3 años'], ['avanzado', 'Más de 3']], e.nivel, v => { e.nivel = v; }),
+      segmentos('Días por semana', [2, 3, 4, 5, 6].map(n => [n, String(n)]), e.dias, v => { e.dias = v; }), selector('Dónde entrenas', 'rapEq', EQ_PRESET.map(x => [x[0], x[1]]), e.eq, v => { e.eq = v; }), crear);
+    return box;
   }
   function aplicarCuestionario(p, adoptar){
     const les = Z.ans.les || 'ninguna';
@@ -5502,7 +5523,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
 
   // ---------- cuestionario ----------
   pintarGenerador(); renderQuiz();
-  renderRoutine(Object.assign(GEN.generar({ dias: 4, nivel: 'intermedio' }), { nombre: 'Ejemplo · 4 días', resumen: 'Rutina de ejemplo. Cambia las opciones y pulsa «Generar rutina».' }));
+  $('#genOut').replaceChildren(vacio_('Todavía no hay ninguna rutina', 'Elige tus opciones y pulsa «Generar rutina». La verás aquí completa antes de decidir si la usas.'));
 
   // ---------- siguiente sesión ----------
   function renderNext(){
@@ -5589,7 +5610,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     if (ago) { const days = (Date.parse(last.d) - Date.parse(ago.d))/86400000, rate = (last.kg - ago.kg)/days*7; k.append(kbox((rate>0?'+':rate<0?'−':'')+fmtKg(Math.abs(rate))+' kg','Ritmo por semana ('+Math.round(days)+' días)')); }
     const wc = S.body.filter(x => x.c != null); if (wc.length > 1) { const dc = r1(wc[wc.length-1].c - wc[0].c); k.append(kbox((dc>0?'+':dc<0?'−':'')+fmtKg(Math.abs(dc))+' cm','Cintura desde el inicio')); }
     k.append(kbox(String(S.body.length),'Mediciones')); box.append(k);
-    if (ago) { const rate = (last.kg - ago.kg)/((Date.parse(last.d) - Date.parse(ago.d))/86400000)*7, pct = rate/last.kg*100; box.append(el('p','tnote', pct > 0.6 ? 'Subes más de 0,5 % por semana: probablemente parte es grasa. Si buscas masa limpia, quita 150 kcal.' : pct > 0.2 ? 'Ritmo de volumen limpio (0,25–0,5 % por semana). Sigue así.' : pct > -0.2 ? 'Peso estable. Si quieres ganar masa, añade 150 kcal; si quieres definir, quita 200–300.' : pct > -1 ? 'Ritmo de definición sostenible. Vigila que tus cargas no bajen.' : 'Bajas más de 1 % por semana: arriesgas perder músculo. Sube 150–200 kcal.')); }
+    if (ago) { const rate = (last.kg - ago.kg)/((Date.parse(last.d) - Date.parse(ago.d))/86400000)*7, pct = rate/last.kg*100; box.append(el('p','tnote', pct > 0.6 ? 'Subes más de 0,6 % por semana. En pocos días puede ser agua: fíjate en la tendencia de varias semanas.' : pct > 0.2 ? 'Subes despacio, entre 0,2 y 0,6 % por semana.' : pct > -0.2 ? 'Peso estable.' : pct > -1 ? 'Bajas menos de 1 % por semana.' : 'Bajas más de 1 % por semana, que es rápido. Si no lo buscabas, o te notas débil, consúltalo con un profesional sanitario.')); }
     if (S.body.length > 1) box.append(bodyChart(S.body));
     const w = el('div','twrap'), tb = el('table','mtbl'), hr = el('tr'); ['Fecha','Peso','Cintura','Pecho','Brazo','Muslo'].forEach(h => hr.append(el('th',null,h))); tb.append(hr);
     const paginas = Math.ceil(S.body.length / MED_PAG); medPag = Math.min(medPag, paginas - 1);

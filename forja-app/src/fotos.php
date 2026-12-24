@@ -51,10 +51,13 @@ function memoria_limite(): int {
     return $n <= 0 ? 0 : $n * (['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr($v, -1))] ?? 1);
 }
 
+/** HEIC, HEIF o AVIF por su firma. GD no los abre, así que no se podrían limpiar los metadatos: se rechazan explicando qué hacer. */
+function foto_es_heic(string $archivo): bool { return preg_match('/^....ftyp(hei|hev|mif1|msf1|avif)/s', (string)@file_get_contents($archivo, false, null, 0, 16)) === 1; }
+
 /** Vuelve a crear la imagen, derecha, reducida y sin metadatos. Devuelve [jpeg, ancho, alto] o el texto del error. */
 function foto_limpiar(string $archivo): array|string {
     $i = @getimagesize($archivo);
-    if (!$i || !isset(FOTO_TIPOS[$i[2]]) || !function_exists(FOTO_TIPOS[$i[2]])) return 'Ese archivo no es una foto JPG, PNG o WebP.';
+    if (!$i || !isset(FOTO_TIPOS[$i[2]]) || !function_exists(FOTO_TIPOS[$i[2]])) return foto_es_heic($archivo) ? 'Las fotos HEIC no se pueden guardar en este servidor. Conviértela a JPG: en el iPhone, Ajustes › Cámara › Formatos › «Más compatible».' : 'Ese archivo no es una foto JPG, PNG o WebP.';
     [$w, $h] = $i;
     if ($w < 100 || $h < 100) return 'La foto es demasiado pequeña.';
     if ($w * $h > FOTO_PIXELES) return 'La foto tiene demasiada resolución. Reduce su tamaño e inténtalo de nuevo.';

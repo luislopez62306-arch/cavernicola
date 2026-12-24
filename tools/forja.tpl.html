@@ -2230,7 +2230,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 
   // ---------- cuestionario ----------
   pintarGenerador(); renderQuiz();
-  renderRoutine(Object.assign(GEN.generar({ dias: 4, nivel: 'intermedio' }), { nombre: 'Ejemplo · 4 días', resumen: 'Rutina de ejemplo. Cambia las opciones y pulsa «Generar rutina».' }));
+  $('#genOut').replaceChildren(vacio_('Todavía no hay ninguna rutina', 'Elige tus opciones y pulsa «Generar rutina». La verás aquí completa antes de decidir si la usas.'));
 
   // ---------- siguiente sesión ----------
   function renderNext(){
@@ -2317,7 +2317,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     if (ago) { const days = (Date.parse(last.d) - Date.parse(ago.d))/86400000, rate = (last.kg - ago.kg)/days*7; k.append(kbox((rate>0?'+':rate<0?'−':'')+fmtKg(Math.abs(rate))+' kg','Ritmo por semana ('+Math.round(days)+' días)')); }
     const wc = S.body.filter(x => x.c != null); if (wc.length > 1) { const dc = r1(wc[wc.length-1].c - wc[0].c); k.append(kbox((dc>0?'+':dc<0?'−':'')+fmtKg(Math.abs(dc))+' cm','Cintura desde el inicio')); }
     k.append(kbox(String(S.body.length),'Mediciones')); box.append(k);
-    if (ago) { const rate = (last.kg - ago.kg)/((Date.parse(last.d) - Date.parse(ago.d))/86400000)*7, pct = rate/last.kg*100; box.append(el('p','tnote', pct > 0.6 ? 'Subes más de 0,5 % por semana: probablemente parte es grasa. Si buscas masa limpia, quita 150 kcal.' : pct > 0.2 ? 'Ritmo de volumen limpio (0,25–0,5 % por semana). Sigue así.' : pct > -0.2 ? 'Peso estable. Si quieres ganar masa, añade 150 kcal; si quieres definir, quita 200–300.' : pct > -1 ? 'Ritmo de definición sostenible. Vigila que tus cargas no bajen.' : 'Bajas más de 1 % por semana: arriesgas perder músculo. Sube 150–200 kcal.')); }
+    if (ago) { const rate = (last.kg - ago.kg)/((Date.parse(last.d) - Date.parse(ago.d))/86400000)*7, pct = rate/last.kg*100; box.append(el('p','tnote', pct > 0.6 ? 'Subes más de 0,6 % por semana. En pocos días puede ser agua: fíjate en la tendencia de varias semanas.' : pct > 0.2 ? 'Subes despacio, entre 0,2 y 0,6 % por semana.' : pct > -0.2 ? 'Peso estable.' : pct > -1 ? 'Bajas menos de 1 % por semana.' : 'Bajas más de 1 % por semana, que es rápido. Si no lo buscabas, o te notas débil, consúltalo con un profesional sanitario.')); }
     if (S.body.length > 1) box.append(bodyChart(S.body));
     const w = el('div','twrap'), tb = el('table','mtbl'), hr = el('tr'); ['Fecha','Peso','Cintura','Pecho','Brazo','Muslo'].forEach(h => hr.append(el('th',null,h))); tb.append(hr);
     const paginas = Math.ceil(S.body.length / MED_PAG); medPag = Math.min(medPag, paginas - 1);

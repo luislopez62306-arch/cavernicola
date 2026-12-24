@@ -22,7 +22,8 @@ test('E1 barra inferior: cinco destinos y solo se ve la vista elegida', async ()
   sinErrores(x); await x.ctx.close();
 });
 test('E2 «Hoy» muestra el entrenamiento del día y lleva al modo enfocado, un ejercicio cada vez', async () => {
-  const x = await movil(); const h = x.p.locator('#hoy');
+  const u = L.nuevoUsuario(); guardar(u, hace(7), [[60, 8, 2]]);   // con registros; a una cuenta nueva se le ofrece antes armar su rutina (fase 8, UX1)
+  const x = await movil(u); const h = x.p.locator('#hoy');
   assert(await h.locator('#hoyBody > *').first().evaluate(e => e.classList.contains('hoy-card')), 'lo primero de «Hoy» debe ser el entrenamiento');
   assert(/Día 1/.test(await h.textContent()) && await h.locator('.hoy-ej li').count() >= 4, await h.textContent());
   await h.getByRole('button', { name: 'Empezar entrenamiento' }).click(); await espera(300);

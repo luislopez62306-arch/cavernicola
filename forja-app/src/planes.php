@@ -15,7 +15,7 @@ function precio_pro_texto(): string {
 /** Filas de la comparación: [ventaja, en el plan gratis, en el plan Pro]. */
 function planes_comparacion(): array {
     $lim = (int)cfg('free_monthly_routines', 3);
-    $coach = cfg('anthropic_api_key') ? 'Sí, con límites de uso' : 'Próximamente';
+    $coach = cfg('anthropic_api_key') ? 'Sí, con límites de uso' : 'No disponible por ahora';
     return [
         ['Programas de 4 a 12 semanas con registro de cada serie', 'Sí', 'Sí'],
         ['Historial, récords y progresión de cargas', 'Sí', 'Sí'],

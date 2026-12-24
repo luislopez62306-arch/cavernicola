@@ -41,9 +41,9 @@
   }
   /** Varias opciones con tope. */
   function varios(titulo, ops, lista, tope, fn, nota){
-    const f = el('fieldset', 'field varios'), g = el('div', 'chips'); f.append(el('legend', null, titulo)); if (nota) f.append(el('p', 'tnote', nota));
-    ops.forEach(([v, l]) => { const b = boton(l, 'chip', () => { const i = lista.indexOf(v); if (i >= 0) lista.splice(i, 1); else if (!tope || lista.length < tope) lista.push(v); else return; b.setAttribute('aria-pressed', String(lista.includes(v))); if (fn) fn(); }); b.dataset.v = v; b.setAttribute('aria-pressed', String(lista.includes(v))); g.append(b); });
-    f.append(g); return f;
+    const f = el('fieldset', 'field varios'), g = el('div', 'chips'), lleno = el('p', 'tnote'); lleno.setAttribute('role', 'status'); f.append(el('legend', null, titulo)); if (nota) f.append(el('p', 'tnote', nota));
+    ops.forEach(([v, l]) => { const b = boton(l, 'chip', () => { const i = lista.indexOf(v); lleno.textContent = ''; if (i >= 0) lista.splice(i, 1); else if (!tope || lista.length < tope) lista.push(v); else { lleno.textContent = 'Ya elegiste ' + tope + '. Quita uno para cambiarlo.'; return; } b.setAttribute('aria-pressed', String(lista.includes(v))); if (fn) fn(); }); b.dataset.v = v; b.setAttribute('aria-pressed', String(lista.includes(v))); g.append(b); });
+    f.append(g, lleno); return f;
   }
   /** Buscador de ejercicios para favoritos y excluidos. */
   function listaEjercicios(titulo, id, lista, tope, otra){
@@ -210,8 +210,8 @@
   // ----- cuestionario -----
   const CONSEJO_MUS = { pecho: 'Press inclinado y aperturas con pausa en el estiramiento.', dorsal: 'Un tirón vertical y uno horizontal, llevando los codos hacia la cadera.', hombro: 'Laterales dos veces por semana, sin balanceo.', cuadriceps: 'Recorrido completo y bajada controlada.', femoral: 'Una bisagra de cadera y una flexión de rodilla.', gluteo: 'Empuje de cadera con pausa arriba y abducción.', biceps: 'Un curl con palma arriba y otro con agarre neutro.', triceps: 'Un ejercicio por encima de la cabeza y otro con el codo abajo.', pantorrilla: 'Pausa de 1–2 s en el estiramiento.', abs: 'Enrollar el tronco y ejercicios de estabilidad.', trapecio: 'Encogimientos con pausa arriba.', aductor: 'Aducción en máquina o polea con recorrido completo, y sentadillas profundas.', antebrazo: 'Flexión y extensión de muñeca; los tirones pesados sin correas también cuentan.' };
   const NOTAS_OBJ = {
-    masa: ['Un superávit pequeño (250–400 kcal) y proteína suficiente ayudan más que comer sin límite.'],
-    bajar: ['Un déficit moderado (300–500 kcal) conserva mejor el músculo. Mantén las cargas mientras puedas.', 'Camina a diario y deja el cardio lejos de los días de pierna.'],
+    masa: ['Comer suficiente, con proteína en cada comida, ayuda más que comer sin límite.'],
+    bajar: ['Bajar despacio conserva mejor el músculo. Cuánto comer conviene verlo con un nutricionista. Mantén las cargas mientras puedas.', 'Camina a diario y deja el cardio lejos de los días de pierna.'],
     fuerza: ['El básico del día va primero y con descansos largos. No hace falta probar tu máximo.'], powerbuilding: ['El básico pesado marca el día; el resto es trabajo de músculo con buena técnica.'], salud: ['Dos o tres sesiones que cumples valen más que cinco que no.'],
     classic: ['Proporción: hombros, dorsal y piernas completas hasta la pantorrilla.', 'Practica poses 5 min al terminar.'], mens: ['Hombro lateral y dorsal dan la forma de V; la pierna queda a mantenimiento, no fuera.']
   };
@@ -272,6 +272,16 @@
     box.append(nodo('div', 'psteps', el('b', null, 'Cómo empezar'), pasos));
     const go = boton('Generar mi rutina y llevarla a mi plan', 'btn gold', () => aplicarCuestionario(p, true)); go.id = 'qGo';
     box.append(nodo('div', 'qnav', boton('Repetir cuestionario', 'btn', () => { Z.step = 0; Z.ans = {}; renderQuiz(); }), boton('Verla antes de decidir', 'btn', () => aplicarCuestionario(p, false)), go));
+  }
+  /** Tres datos y una rutina prudente. El resto (molestias, prioridades, técnicas) se afina después en el cuestionario. */
+  function inicioRapido(){
+    const e = inicioRapido.e = inicioRapido.e || { nivel: 'principiante', dias: 3, eq: 'gym' }, box = nodo('div', 'rapido');
+    const crear = boton('Crear mi rutina', 'btn gold', b => {
+      P = Object.assign(perfilAct(), { nivel: e.nivel, dias: +e.dias, minutos: 60, objetivo: 'masa', equipo: conDetalle(EQ_PRESET.find(x => x[0] === e.eq)[3]), reparto: 'auto' }); Psal = { les: 'ninguna', recup: 'sin' };
+      const r = GEN.generar(pedido()); guardarPerfil(); ponPref('ui-quiz', '1'); renderRoutine(r); adoptRoutine(r, b); pintarGenerador(); });
+    box.append(segmentos('Tu experiencia con pesas', [['principiante', 'Menos de 1 año'], ['intermedio', '1 a 3 años'], ['avanzado', 'Más de 3']], e.nivel, v => { e.nivel = v; }),
+      segmentos('Días por semana', [2, 3, 4, 5, 6].map(n => [n, String(n)]), e.dias, v => { e.dias = v; }), selector('Dónde entrenas', 'rapEq', EQ_PRESET.map(x => [x[0], x[1]]), e.eq, v => { e.eq = v; }), crear);
+    return box;
   }
   function aplicarCuestionario(p, adoptar){
     const les = Z.ans.les || 'ninguna';

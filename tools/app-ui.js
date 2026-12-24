@@ -72,7 +72,8 @@
     if (pref('ui-onb') === 'no' || pasos.every(p => p[1])) return null;
     const ol = el('ol');
     pasos.forEach(([t, hecho, href, d]) => { const li = el('li', hecho ? 'hecho' : ''); li.append(enlace(t, href), el('span', null, hecho ? 'Hecho' : d)); ol.append(li); });
-    return nodo('article', 'tarjeta onb', el('h3', null, 'Primeros pasos'), ol, boton('Ocultar', 'link', () => { ponPref('ui-onb', 'no'); renderHoy(); }));
+    const nueva = !CUSTOM && !hayMarcas() && pref('ui-quiz') !== '1';
+    return nodo('article', 'tarjeta onb', nueva && el('h3', null, 'Arma tu rutina'), nueva && el('p', null, 'Tres datos y listo. Si tienes alguna molestia o músculos prioritarios, mejor responde el cuestionario completo.'), nueva && inicioRapido(), el(nueva ? 'h4' : 'h3', null, 'Primeros pasos'), ol, boton('Ocultar', 'link', () => { ponPref('ui-onb', 'no'); renderHoy(); }));
   }
   const BLOQUES_HOY = [];   // otras piezas de la app (constancia, metas…) añaden aquí sus tarjetas
   function renderHoy(){
@@ -92,8 +93,9 @@
       card.append(el('p', 'eyebrow', 'Semana ' + w), el('h3', null, 'Semana completada'), el('p', null, 'Ya hiciste todas las sesiones. Hoy toca descansar: el músculo crece entre entrenamientos.'));
       if (w < SEM.length) card.append(nodo('div', 'acciones', boton('Ir a la semana ' + (w + 1), 'btn gold', () => { S.week = w + 1; S.day = 1; persistState(); renderAll(); })));
     }
-    box.append(card);
-    const bienvenida = tarjetaInicio(); if (bienvenida) box.append(bienvenida);
+    // Cuenta nueva: primero elegir rutina; la original es de 6 días y nivel intermedio o avanzado, y así se dice
+    const bienvenida = tarjetaInicio(), nueva = !CUSTOM && !hayMarcas(); if (nueva && d) card.querySelector('.eyebrow').textContent = 'O usa la rutina original: ' + PLAN.length + ' días, nivel intermedio o avanzado';
+    box.append(...(nueva && bienvenida ? [bienvenida, card] : [card, bienvenida]).filter(Boolean));
     const re = tarjetaReorganizar(); if (re) box.append(re);
     BLOQUES_HOY.forEach(f => { const n = f(); if (n) box.append(n); });
     box.append(...bloquesInicio());

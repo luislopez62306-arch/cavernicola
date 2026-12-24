@@ -26,7 +26,7 @@
   });
   const botones = el('div', 'coach-botones'); botones.append(enviar, semana, limpiar);
   form.append(lab, botones);
-  form.addEventListener('submit', e => { e.preventDefault(); const t = area.value.trim(); if (t) turno({ accion: 'mensaje', texto: t }); });
+  form.addEventListener('submit', e => { e.preventDefault(); const t = area.value.trim(); if (t) turno({ accion: 'mensaje', texto: t }); else { aviso.textContent = 'Escribe tu pregunta antes de enviarla.'; area.focus(); } });
   area.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) form.requestSubmit(); });
 
   // Preguntas frecuentes: las contestan las cuentas de la app aunque no haya IA
@@ -42,7 +42,7 @@
   const pestanas = el('nav', 'pestanas'); pestanas.setAttribute('aria-label', 'Secciones del coach');
   [['app.php#coach', 'Conversar', true], ['generador.php', 'Crear rutina', false]].forEach(([h, t, act]) => { const a = el('a', null, t); a.href = h; if (act) a.setAttribute('aria-current', 'page'); pestanas.append(a); });
   wrap.append(pestanas, cab, permiso, estado, log, aviso, rapidas, form, mem);
-  const antes = document.getElementById('herramientas');
+  const antes = document.getElementById('generador') || document.getElementById('herramientas');
   if (antes) antes.before(sec); else document.getElementById('main').append(sec);
 
   /** Devuelve {ok, datos, error}. */

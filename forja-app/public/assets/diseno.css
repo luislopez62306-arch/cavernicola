@@ -131,6 +131,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus,#enfTitu
 .barra-inf svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .barra-inf a[aria-current="page"]{color:var(--accent-ink);background:var(--accent)}
 #sinRed{position:sticky;top:64px;z-index:55;margin:0;padding:10px 16px;background:var(--surface-2);border-bottom:2px solid var(--aviso);color:var(--fg);font-size:var(--t-s);text-align:center}
+[hidden]{display:none!important}
 #sinRed[hidden]{display:none}
 @media (max-width:860px){
   .barra-inf{display:grid}
@@ -505,3 +506,8 @@ button.nu-item{cursor:pointer}
 .ini-orden li{display:flex;align-items:center;gap:var(--e2)}
 .ini-orden .mas-chk{flex:1;min-width:0}
 .ini-at{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:0 var(--e3)}
+
+/* inicio rápido de una cuenta nueva y vista previa vacía del generador */
+.onb .rapido{display:grid;gap:var(--e3);margin:var(--e3) 0 var(--e4)}
+.onb .rapido .btn{justify-self:start}
+.onb h4{margin:var(--e4) 0 0;font-size:var(--t-m)}
