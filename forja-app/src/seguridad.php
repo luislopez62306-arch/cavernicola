@@ -16,6 +16,7 @@ function cabeceras_seguridad(): void {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: same-origin');
+    header('Cross-Origin-Opener-Policy: same-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
     if (es_https()) header('Strict-Transport-Security: max-age=31536000');
     header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . csp_nonce() . "'; "

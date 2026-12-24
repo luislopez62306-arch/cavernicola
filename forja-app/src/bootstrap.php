@@ -90,7 +90,7 @@ function login_user(int $id): void {
     session_regenerate_id(true);
     $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?');
     $st->execute([$id]);
-    $_SESSION = ['uid' => $id, 'pv' => marca_password((string)$st->fetchColumn())];
+    $_SESSION = ['uid' => $id, 'pv' => marca_password((string)$st->fetchColumn()), 'auth' => time()];   // auth: cuándo escribió su contraseña
     if ($csrf) $_SESSION['csrf'] = $csrf;
     dispositivo_marcar($id);
 }
@@ -99,6 +99,15 @@ function cerrar_sesion(): void {
     $p = session_get_cookie_params();
     setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => 'Lax']);
     session_destroy();
+}
+
+/** Ejecuta algo lento después de responder (en LiteSpeed y PHP-FPM), para que el tiempo de respuesta no delate qué se hizo. */
+function al_terminar(callable $fn): void {
+    register_shutdown_function(function () use ($fn): void {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        if (function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+        try { $fn(); } catch (Throwable $e) { log_evento('error', ['tipo' => get_class($e), 'msg' => mb_substr($e->getMessage(), 0, 300), 'en' => basename($e->getFile()) . ':' . $e->getLine()]); }
+    });
 }
 
 function json_out($data, int $code = 200): never {

@@ -20,6 +20,13 @@ function require_admin(): array {
     }
     return $u;
 }
+/** El panel vuelve a pedir la contraseña si pasa un rato sin usarse: una sesión olvidada en un móvil no lo abre. */
+function admin_confirmado(): bool {
+    $max = max(5, (int)cfg('admin_sesion_min', 60)) * 60;
+    if (max((int)($_SESSION['auth'] ?? 0), (int)($_SESSION['admin_visto'] ?? 0)) < time() - $max) return false;
+    $_SESSION['admin_visto'] = time();
+    return true;
+}
 function auditar(?int $admin, string $accion, string $objetivo = '', string $detalle = ''): void {
     db()->prepare('INSERT INTO admin_auditoria (admin_id, accion, objetivo, detalle, creado) VALUES (?, ?, ?, ?, ?)')
         ->execute([$admin, mb_substr($accion, 0, 40), mb_substr($objetivo, 0, 80), mb_substr($detalle, 0, 200), now()]);

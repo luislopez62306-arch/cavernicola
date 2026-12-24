@@ -1,5 +1,6 @@
 <?php
-// Restaura una copia:  php bin/restore.php archivo.json.gz[.enc] [--reemplazar] [--solo-comprobar] [--clave /ruta/backup.key]
+// Restaura una copia:  php bin/restore.php archivo.json.gz[.enc] [--reemplazar] [--solo-comprobar] [--solo-fotos] [--fotos carpeta] [--clave /ruta/backup.key]
+//  · --solo-fotos no toca la base: repone los archivos de las fotografías que falten o no se puedan abrir.
 //  · La base debe tener ya las tablas (schema.sql o bin/migrar.php).
 //  · Si la base tiene datos, exige --reemplazar. Todo ocurre en una transacción: o entra entero o no cambia nada.
 declare(strict_types=1);
@@ -15,7 +16,16 @@ catch (RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); exit(1); 
 $n = implode(', ', array_map(fn($t) => "$t: " . count($tablas[$t] ?? []), COPIA_TABLAS));
 if (in_array('--solo-comprobar', $argv, true)) { echo "Copia correcta ($n). No se ha tocado la base.\n"; exit; }
 
+// Las fotografías van aparte, en la carpeta «fotos» junto a la copia (o la que indique --fotos)
+$reponer = function (array $filas) use ($argv, $file, $i): string {
+    $i2 = array_search('--fotos', $argv, true);
+    if ($filas && ($p = fotos_problema())) { fwrite(STDERR, "AVISO: no se repusieron las fotografías: $p. Cuando esté resuelto: php bin/restore.php COPIA --solo-fotos\n"); return '0'; }
+    [$si, $no] = copia_fotos_reponer($filas, rtrim($i2 !== false ? (string)($argv[$i2 + 1] ?? '') : dirname($file) . '/fotos', '/'), copia_claves($i !== false ? (string)($argv[$i + 1] ?? '') : copia_archivo_claves()));
+    if ($no) fwrite(STDERR, "AVISO: $no fotografías no se pudieron recuperar (sin copia, dañadas o cifradas con otra clave). Sus fichas siguen en la base.\n");
+    return (string)$si;
+};
 $pdo = copia_conexion();
+if (in_array('--solo-fotos', $argv, true)) { echo 'Fotografías repuestas: ' . $reponer($pdo->query('SELECT * FROM fotos')->fetchAll()) . ". No se ha tocado la base.\n"; exit; }
 if ((int)$pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn() > 0 && !$reemplazar) {
     fwrite(STDERR, "La base ya tiene datos. Añade --reemplazar para sustituirlos por los de la copia.\n"); exit(1);
 }
@@ -39,8 +49,5 @@ try {
     $pdo->rollBack();
     fwrite(STDERR, 'No se restauró nada: ' . $e->getMessage() . "\n"); exit(1);
 }
-// Las fotografías van aparte, en la carpeta «fotos» junto a la copia (o la que indique --fotos)
-$i2 = array_search('--fotos', $argv, true);
-[$si, $no] = copia_fotos_reponer($tablas['fotos'] ?? [], rtrim($i2 !== false ? (string)($argv[$i2 + 1] ?? '') : dirname($file) . '/fotos', '/'), copia_claves($i !== false ? (string)($argv[$i + 1] ?? '') : copia_archivo_claves()));
-if ($no) fwrite(STDERR, "AVISO: $no fotografías no se pudieron recuperar (sin copia, dañadas o cifradas con otra clave). Sus fichas siguen en la base.\n");
+$si = $reponer($tablas['fotos'] ?? []);
 echo "Restaurado ($n; fotografías repuestas: $si).\n";

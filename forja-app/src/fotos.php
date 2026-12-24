@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 // Fotografías privadas de progreso. El archivo vive fuera de la web y solo sale por api/fotos.php, a su dueño y con su autorización.
+// En el disco va cifrada (src/claves.php): quien lea la carpeta sin la clave no ve nada, y un archivo cambiado de cuenta no se abre.
 // Cada imagen se vuelve a crear con GD: así no conserva ubicación, modelo de teléfono ni ningún otro metadato. Nadie las analiza.
 require_once __DIR__ . '/consentimiento.php';
-require_once __DIR__ . '/carpetas.php';
+require_once __DIR__ . '/claves.php';
 
 const FOTO_VISTAS = ['frente', 'perfil', 'espalda', 'otra'];
 const FOTO_LADO = 1600;            // lado mayor de lo que se guarda
@@ -26,11 +27,14 @@ function fotos_dir(): string { return rtrim((string)(cfg('fotos_dir', '') ?: cop
 /** Motivo por el que no se pueden guardar fotografías en este servidor, o ''. */
 function fotos_problema(): string {
     if (!function_exists('imagecreatefromjpeg') || !function_exists('imagejpeg')) return 'falta la extensión GD de PHP';
+    if (!function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) return 'falta la extensión sodium de PHP';
     $d = fotos_dir();
     if (!is_dir($d) && !@mkdir($d, 0700, true) && !is_dir($d)) return 'no se pudo crear la carpeta de fotografías';
     if (copia_es_publica($d)) return 'la carpeta de fotografías es accesible desde la web';
     if (!is_file("$d/.htaccess")) @file_put_contents("$d/.htaccess", "Require all denied\n");
-    return is_writable($d) ? '' : 'la carpeta de fotografías no permite escribir';
+    if (!is_writable($d)) return 'la carpeta de fotografías no permite escribir';
+    try { foto_clave_activa(); } catch (Throwable $e) { return $e instanceof ClaveFalta ? $e->getMessage() : 'no se pudo preparar la clave de las fotos'; }
+    return '';
 }
 function foto_id_valido($id): bool { return is_string($id) && preg_match('/^[0-9a-f]{32}\z/', $id) === 1; }
 function foto_ruta(int $uid, string $id): string {
@@ -79,8 +83,7 @@ function foto_guardar(int $uid, string $archivo, string $fecha, string $vista): 
     if (is_string($r)) return [422, ['error' => $r]];
     [$jpg, $w, $h] = $r; $huella = hash('sha256', $jpg); $id = bin2hex(random_bytes(16)); $ruta = foto_ruta($uid, $id);
     if (!is_dir(dirname($ruta)) && !@mkdir(dirname($ruta), 0700, true) && !is_dir(dirname($ruta))) return [503, ['error' => 'No se pudo guardar la foto.']];
-    $previo = umask(0077); $ok = file_put_contents("$ruta.tmp", $jpg) === strlen($jpg) && rename("$ruta.tmp", $ruta); umask($previo);
-    if (!$ok) { @unlink("$ruta.tmp"); return [503, ['error' => 'No se pudo guardar la foto.']]; }
+    if (!foto_escribir($ruta, foto_sellar($uid, $id, $jpg))) return [503, ['error' => 'No se pudo guardar la foto.']];
     try {
         $res = db_tx(function (PDO $pdo) use ($uid, $id, $fecha, $vista, $jpg, $w, $h, $huella): array {
             $pdo->prepare('SELECT id FROM usuarios WHERE id = ?' . for_update())->execute([$uid]);   // de una en una por cuenta: los límites no se saltan
@@ -97,13 +100,26 @@ function foto_guardar(int $uid, string $archivo, string $fecha, string $vista): 
     return $res;
 }
 
-/** Ruta del archivo si la foto es de esta persona y la autorización sigue en pie; si no, null (no se distingue el motivo). */
+/** Escribe entero o no escribe: primero en un archivo aparte. */
+function foto_escribir(string $ruta, string $bytes): bool {
+    $previo = umask(0077); $ok = @file_put_contents("$ruta.tmp", $bytes) === strlen($bytes) && @rename("$ruta.tmp", $ruta); umask($previo);
+    if (!$ok) @unlink("$ruta.tmp");
+    return $ok;
+}
+/** Bytes del JPEG de una foto, ya descifrados. null si falta el archivo, está dañado o falta su clave (queda anotado). */
+function foto_leer(int $uid, string $id): ?string {
+    $r = foto_ruta($uid, $id); $b = is_file($r) ? @file_get_contents($r) : false;
+    if ($b === false) return null;
+    try { $jpg = foto_abrir($uid, $id, $b); } catch (ClaveFalta $e) { alerta('clave_fotos_falta', 'Hay fotografías que no se pueden abrir: ' . $e->getMessage() . '. Recupera fotos.key o restáuralas de una copia (docs/fase-8/RECUPERACION.md).'); return null; }
+    if ($jpg === null) alerta('foto_danada', 'Una fotografía guardada está dañada o fue modificada. Restáurala de una copia.');
+    return $jpg;
+}
+/** Bytes de la foto si es de esta persona y la autorización sigue en pie; si no, null (no se distingue el motivo). */
 function foto_de(int $uid, $id): ?string {
     if (!foto_id_valido($id) || !fotos_permitido($uid)) return null;
     $s = db()->prepare('SELECT id FROM fotos WHERE id = ? AND usuario_id = ?'); $s->execute([$id, $uid]);
     if ($s->fetchColumn() !== $id) return null;
-    $r = foto_ruta($uid, $id);
-    return is_file($r) ? $r : null;
+    return foto_leer($uid, $id);
 }
 function foto_borrar(int $uid, $id): bool {
     if (!foto_id_valido($id)) return false;
@@ -131,8 +147,8 @@ function borrar_fotos(int $uid): void {
 function fotos_zip(int $uid): void {
     $dir = ''; $pos = 0; $n = 0;
     foreach (array_reverse(fotos_lista($uid)) as $f) {
-        $r = foto_ruta($uid, $f['id']); $b = is_file($r) ? file_get_contents($r) : false;
-        if ($b === false) continue;
+        $b = foto_leer($uid, $f['id']);
+        if ($b === null) continue;
         $nombre = $f['fecha'] . '-' . $f['vista'] . '-' . substr($f['id'], 0, 6) . '.jpg'; $crc = crc32($b); $t = strlen($b);
         [$a, $m, $d] = array_map('intval', explode('-', $f['fecha'])); $fechaDos = ((max(1980, $a) - 1980) << 9) | ($m << 5) | $d;
         $datos = pack('vvvvv', 20, 0, 0, 0, $fechaDos) . pack('VVV', $crc, $t, $t) . pack('vv', strlen($nombre), 0);
@@ -150,4 +166,33 @@ function fotos_huerfanas(PDO $pdo, bool $borrar): int {
         $n++; if ($borrar && $ids) @unlink($f);
     }
     return $n;
+}
+
+// ---------- mantenimiento del cifrado (bin/fotos.php y las tareas programadas) ----------
+/** Recorre las fotos con ficha: [uid, id, ruta]. */
+function fotos_todas(PDO $pdo): iterable { foreach ($pdo->query('SELECT id, usuario_id FROM fotos ORDER BY usuario_id, id')->fetchAll(PDO::FETCH_ASSOC) as $f) yield [(int)$f['usuario_id'], (string)$f['id'], foto_ruta((int)$f['usuario_id'], (string)$f['id'])]; }
+/** Cuántas hay cifradas con cada clave, sin cifrar o sin archivo. Solo lee la cabecera. */
+function fotos_estado(PDO $pdo): array {
+    $e = ['total' => 0, 'sin_cifrar' => 0, 'sin_archivo' => 0, 'claves' => []];
+    foreach (fotos_todas($pdo) as [, , $r]) {
+        $e['total']++; $b = is_file($r) ? (string)@file_get_contents($r, false, null, 0, strlen(FOTO_MAGIA) + 8) : null;
+        if ($b === null) $e['sin_archivo']++; elseif (!foto_cifrada($b)) $e['sin_cifrar']++; else { $k = substr($b, strlen(FOTO_MAGIA)); $e['claves'][$k] = ($e['claves'][$k] ?? 0) + 1; }
+    }
+    return $e;
+}
+/** Deja todas cifradas con la clave activa. Comprueba cada una antes de sustituirla y se puede repetir. Devuelve [cambiadas, con problemas]. */
+function fotos_cifrar_pendientes(PDO $pdo, int $max = PHP_INT_MAX): array {
+    $si = 0; $mal = 0; [$k] = foto_clave_activa(); $al = FOTO_MAGIA . $k;
+    foreach (fotos_todas($pdo) as [$uid, $id, $r]) {
+        if ($si >= $max) break;
+        if (!is_file($r) || (string)@file_get_contents($r, false, null, 0, strlen($al)) === $al) continue;
+        try { $jpg = foto_abrir($uid, $id, (string)file_get_contents($r)); } catch (ClaveFalta $e) { $jpg = null; }
+        if ($jpg === null) { $mal++; continue; }
+        $nuevo = foto_sellar($uid, $id, $jpg);
+        if (foto_abrir($uid, $id, $nuevo) !== $jpg || !foto_escribir($r, $nuevo)) { $mal++; continue; }
+        $si++;
+        $s = $pdo->prepare('SELECT 1 FROM fotos WHERE id = ?'); $s->execute([$id]);   // si su dueño la borró mientras tanto, no puede reaparecer
+        if (!$s->fetchColumn()) @unlink($r);
+    }
+    return [$si, $mal];
 }

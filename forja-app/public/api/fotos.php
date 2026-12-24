@@ -13,10 +13,10 @@ header('Cache-Control: private, no-store');
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     session_write_close();
     if (isset($_GET['id'])) {
-        if (!($r = foto_de($uid, $_GET['id']))) json_out(['error' => 'No encontrada'], 404);   // ajena, borrada o sin permiso: la misma respuesta
-        header('Content-Type: image/jpeg'); header('Content-Length: ' . filesize($r)); header('Content-Disposition: inline; filename="foto.jpg"');
+        if (($r = foto_de($uid, $_GET['id'])) === null) json_out(['error' => 'No encontrada'], 404);   // ajena, borrada o sin permiso: la misma respuesta
+        header('Content-Type: image/jpeg'); header('Content-Length: ' . strlen($r)); header('Content-Disposition: inline; filename="foto.jpg"');
         header('X-Content-Type-Options: nosniff'); header('Cross-Origin-Resource-Policy: same-origin'); header("Content-Security-Policy: default-src 'none'; sandbox");
-        readfile($r); exit;
+        echo $r; exit;
     }
     $si = fotos_permitido($uid); $l = fotos_lista($uid);
     json_out(['permitido' => $si, 'disponible' => fotos_problema() === '', 'fotos' => $si ? $l : [], 'total' => count($l), 'max' => fotos_max(), 'bytes' => array_sum(array_column($l, 'bytes')), 'max_bytes' => fotos_bytes_max()]);

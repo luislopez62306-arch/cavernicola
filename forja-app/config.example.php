@@ -11,6 +11,11 @@ return [
     'app_name' => 'RIR Hipertrofia',
     'app_url'  => 'https://tudominio.com',
 
+    // Quién puede crear una cuenta: 'abierto', 'invitacion' (hace falta uno de los códigos) o 'cerrado'
+    'registro' => 'invitacion',
+    'codigos_invitacion' => [],              // ej.: ['un-texto-largo-al-azar']. Con la lista vacía nadie puede registrarse
+    'solo_adultos' => true,                  // pide confirmar 18 años o más al registrarse
+
     // Correo desde el que salen los enlaces de recuperación de contraseña
     'mail_from' => 'no-responder@tudominio.com',
 
@@ -23,11 +28,11 @@ return [
     // Cobros con Stripe (opcional). Producto de suscripción mensual → copia el id del precio (price_...).
     'stripe_secret'         => '',   // sk_live_... (usa sk_test_... para probar)
     'stripe_price'          => '',   // price_...
-    'stripe_webhook_secret' => '',
+    'stripe_webhook_secret' => '',   // whsec_... (Stripe → Developers → Webhooks)
     'pro_precio'            => '',   // texto libre del precio; o usa plan_pro_precio y moneda
     'plan_pro_precio'       => null,       // p. ej. 9.5 (null = «Precio por confirmar»). Debe coincidir con el precio de Stripe
     'plan_pro_periodo'      => 'mes',      // 'mes' o 'año'
-    'moneda'                => 'USD',      // código de 3 letras que se muestra en los planes   // texto que se muestra en Precios (debe coincidir con tu precio en Stripe)   // whsec_... (Stripe → Developers → Webhooks)
+    'moneda'                => 'USD',      // código de 3 letras que se muestra en los planes
 
     'stripe_gracia_dias' => 7,               // días de acceso mientras Stripe reintenta un cobro fallido
     'stripe_reembolso_quita_pro' => true,    // un reembolso total suspende Pro
@@ -36,6 +41,7 @@ return [
     // Administración
     'alerta_correo' => '',     // a dónde avisar de errores, disputas, copias atrasadas... Vacío = solo quedan registrados
     'salud_token'   => '',     // 24+ caracteres al azar para ver el detalle en salud.php (cabecera X-Salud-Token)
+    'admin_sesion_min' => 60,  // minutos sin usar el panel tras los que vuelve a pedir la contraseña
     'app_secret'    => '',     // 32+ caracteres al azar. Vacío = se genera uno en var/
     'backup_key_file' => '',   // vacío = ../claves-rir/backup.key, fuera de la web. Guarda una copia fuera del servidor
 
@@ -80,6 +86,7 @@ return [
     'nutricion_max' => 60000,
     // Fotografías de progreso: se guardan fuera de la web. Vacío = ../fotos-rir junto a public_html. Requiere la extensión GD de PHP.
     'fotos_dir' => '',
+    'fotos_key_file' => '',    // vacío = ../claves-rir/fotos.key. Las fotos se guardan cifradas con esta clave
     'fotos_max' => 120,        // por cuenta
     'fotos_mb' => 60,          // espacio total por cuenta
     'foto_mb' => 12,           // tamaño máximo de cada archivo que se sube

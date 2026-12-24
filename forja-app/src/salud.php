@@ -38,6 +38,10 @@ function salud_comprobar(bool $soloCriticas = false): array {
         return [$n === 0, $n . ' cobros repetidos por revisar'];
     });
     $anotar('fotografias', false, function () { $p = fotos_problema(); return [$p === '', $p === '' ? 'carpeta privada lista' : $p . ': nadie puede subir fotos']; });
+    $anotar('fotos_cifradas', false, function () {
+        $e = fotos_estado(db()); $falta = array_sum(array_diff_key($e['claves'], claves_leer(clave_archivo_fotos())));
+        return [!$e['sin_cifrar'] && !$falta, $falta ? "$falta sin su clave: no se pueden abrir" : ($e['sin_cifrar'] ? "{$e['sin_cifrar']} sin cifrar: php bin/fotos.php cifrar" : $e['total'] . ' cifradas')];
+    }, 'clave_fotos_falta');
     $anotar('direccion', false, fn() => [(bool)preg_match('#^https://|^http://(127\.0\.0\.1|localhost)#', (string)cfg('app_url', '')), 'app_url con https']);
     $anotar('aviso_por_correo', false, fn() => [(string)cfg('alerta_correo', '') !== '', 'alerta_correo en config.php']);
     return $r;

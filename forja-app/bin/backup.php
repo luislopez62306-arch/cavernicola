@@ -30,7 +30,7 @@ try {
     foreach (COPIA_TABLAS as $t) $tablas[$t] = $pdo->query("SELECT * FROM $t")->fetchAll();
     $pdo->commit();
 
-    $gz = gzencode(json_encode(['fecha' => date('c'), 'huella' => copia_huella($tablas)] + $tablas, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    $gz = gzencode(json_encode(['fecha' => date('c'), 'version' => APP_VERSION, 'esquema' => ESQUEMA_VERSION, 'huella' => copia_huella($tablas)] + $tablas, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     $guardar = function (string $file, string $bytes) use ($cifrar, $id, $clave): void {
         $tmp = $file . '.tmp';
         if (file_put_contents($tmp, $cifrar ? copia_cifrar($bytes, $id, $clave) : $bytes) === false) throw new RuntimeException("No se pudo escribir $file");
@@ -42,6 +42,7 @@ try {
     $guardar($file, $gz);
     [$fotosNuevas, $fotosFaltan] = copia_fotos($tablas['fotos'], $dir, $id, $clave);
     fotos_huerfanas($pdo, true);
+    if ($tablas['fotos'] && fotos_problema() === '') fotos_cifrar_pendientes($pdo, 2000);   // las anteriores a la fase 8
 
     if ($cifrar && in_array('--cifrar-antiguas', $opciones, true)) {
         foreach (glob($dir . '/forja-*.json.gz') ?: [] as $vieja) {
@@ -60,7 +61,7 @@ try {
 }
 
 sistema_guardar('ultima_copia', $cifrar ? 'cifrada' : 'sin cifrar');
-if ($fotosFaltan) alerta('fotos_sin_archivo', "$fotosFaltan fotografías tienen ficha pero falta su archivo en " . fotos_dir()); else alerta_resolver('fotos_sin_archivo');
+if ($fotosFaltan) alerta('fotos_sin_archivo', "$fotosFaltan fotografías tienen ficha pero su archivo falta, está dañado o no se puede abrir (php bin/fotos.php estado)"); else alerta_resolver('fotos_sin_archivo');
 alerta_resolver('copia_fallida'); alerta_resolver('copia_antigua');
 if ($cifrar) {
     sistema_guardar('clave_copias', $id);

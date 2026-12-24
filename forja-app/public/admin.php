@@ -6,6 +6,21 @@ require __DIR__ . '/../src/salud.php';
 require __DIR__ . '/../src/ia_consumo.php';
 $u = require_admin();   // antes que nada: quien no administra no llega a ver ni el formulario
 $yo = (int)$u['id'];
+if (!admin_confirmado()) {
+    $fallo = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && post_str('accion') === 'confirmar') {
+        csrf_check($_POST['csrf'] ?? null);
+        $st = db()->prepare('SELECT password_hash FROM usuarios WHERE id = ?'); $st->execute([$yo]);
+        if (limite_sumar('admin-clave', (string)$yo, 900) > 10) { http_response_code(429); $fallo = 'Demasiados intentos. Espera 15 minutos.'; }
+        elseif (password_verify(post_str('password'), (string)$st->fetchColumn())) { limite_borrar('admin-clave', (string)$yo); $_SESSION['auth'] = time(); auditar($yo, 'panel_abierto'); redirect('admin.php'); }
+        else { $fallo = 'La contraseña no es correcta.'; log_evento('admin_clave_fallida', ['admin' => $yo]); }
+    }
+    page_start('Administración', $u); ?>
+<main><section class="first" style="padding-block:56px"><div class="wrap" style="max-width:480px"><h1>Administración</h1><p class="mut">Confirma tu contraseña para abrir el panel.</p>
+  <form method="post" style="display:flex;flex-direction:column;gap:14px;margin-top:20px"><?php if ($fallo): ?><div class="alert" role="alert"><?= e($fallo) ?></div><?php endif; ?><?= csrf_field() ?><input type="hidden" name="accion" value="confirmar">
+    <div class="field"><label for="password">Contraseña</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" required></div><button class="btn gold" type="submit">Abrir el panel</button></form></div></section></main>
+<?php page_end(); exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check($_POST['csrf'] ?? null);
@@ -160,7 +175,7 @@ page_start('Administración', $u);
   <p class="mut small">Total del mes que cuenta contra los límites: <?= (int)$g['n'] ?> consultas, <?= e(ia_dinero($g['coste'])) ?>. El coste sale de tus tarifas de config.php; compáralo con la factura del proveedor.</p>
 
 <?php elseif ($s === 'sistema'):
-    $nombres = ['base_de_datos' => 'Base de datos', 'esquema' => 'Tablas al día', 'registro' => 'Registro de errores', 'copia' => 'Copia reciente', 'clave_copias' => 'Clave de las copias', 'reconciliacion' => 'Reconciliación con Stripe', 'duplicadas' => 'Cobros repetidos', 'fotografias' => 'Fotografías privadas', 'direccion' => 'Dirección pública', 'aviso_por_correo' => 'Avisos por correo'];
+    $nombres = ['base_de_datos' => 'Base de datos', 'esquema' => 'Tablas al día', 'registro' => 'Registro de errores', 'copia' => 'Copia reciente', 'clave_copias' => 'Clave de las copias', 'reconciliacion' => 'Reconciliación con Stripe', 'duplicadas' => 'Cobros repetidos', 'fotografias' => 'Fotografías privadas', 'fotos_cifradas' => 'Cifrado de fotografías', 'direccion' => 'Dirección pública', 'aviso_por_correo' => 'Avisos por correo'];
     tabla('Estado de los servicios', ['Comprobación', 'Estado', 'Detalle'], array_map(fn($k, $v) => [e($nombres[$k] ?? $k), $v['ok'] ? 'Bien' : ($v['critico'] ? 'Fallo' : 'Revisar'), e($v['detalle'])], array_keys($c = salud_comprobar()), $c));
     $copia = sistema_leer('ultima_copia'); ?>
   <h3>Copias de seguridad</h3>

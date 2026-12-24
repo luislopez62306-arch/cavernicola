@@ -63,7 +63,16 @@ function coach_propuestas(int $uid, ?int $mensaje = null): array {
     $s->execute($mensaje ? [$uid, $mensaje] : [$uid]);
     return array_map(function ($f) { $d = json_decode($f['datos'], true); return ['id' => (int)$f['id'], 'mensaje' => (int)$f['mensaje_id'], 'd' => $d['d'], 'i' => $d['i'], 'ej' => $d['ej'], 'texto' => $d['texto'], 'motivo' => $d['motivo'], 'estado' => $f['estado']]; }, $s->fetchAll());
 }
+/** ¿El mensaje cuenta datos cuya autorización ya no está? Se guarda, pero no se enseña ni se reenvía. */
+function coach_oculto(int $uid, array $f): bool {
+    static $p = []; $p[$uid] ??= ['salud' => consentimiento_salud($uid), 'recup' => consentimiento_recup($uid)] + coach_permisos($uid); $a = $p[$uid];
+    $t = str_replace([REGLA_DOLOR, COACH_URGENCIA, COACH_SIN_FARMACOS], '', (string)$f['texto']);
+    if (str_starts_with($t, '(mensaje sobre') || str_contains($t, 'No he guardado ni enviado')) return false;
+    return (!$a['salud'] && preg_match(PATRON_SALUD, $t)) || (!$a['recup'] && !$a['desc']['ver'] && preg_match(PATRON_RECUP, $t))
+        || ($f['rol'] === 'coach' && !$a['nutri']['ver'] && preg_match('/\d\s*(kcal|ml\b|g de (prote|carbo|gras|fibr))/iu', $t));
+}
 function coach_mensaje_publico(int $uid, array $f): array {
+    if (coach_oculto($uid, $f)) return ['id' => (int)$f['id'], 'rol' => $f['rol'], 'texto' => '(mensaje sobre datos cuya autorización retiraste: no se muestra)', 'fuente' => $f['fuente'], 'datos' => null, 'recordar' => [], 'propuestas' => []];
     $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
     return ['id' => (int)$f['id'], 'rol' => $f['rol'], 'texto' => $f['texto'], 'fuente' => $f['fuente'], 'datos' => $d['cifras'] ?? null,
         'recordar' => $d['recordar'] ?? [], 'propuestas' => $f['rol'] === 'coach' ? coach_propuestas($uid, (int)$f['id']) : []];

@@ -23,8 +23,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$u['id'], hash('sha256', $token), date('Y-m-d H:i:s', time() + 3600)]);
             $link = $base . '/restablecer.php?t=' . $token;
             $cuerpo = "Hola {$u['nombre']},\n\nPara crear una contraseña nueva abre este enlace (vale 1 hora):\n$link\n\nSi no lo pediste, ignora este correo.";
-            $ok = enviar_correo($email, 'Recupera tu contraseña', $cuerpo);
-            log_evento($ok ? 'reset_enviado' : 'reset_no_enviado', ['usuario' => (int)$u['id']]);
+            $quien = (int)$u['id'];
+            al_terminar(function () use ($email, $cuerpo, $quien): void {   // enviar tarda: hacerlo antes delataría que la cuenta existe
+                $ok = enviar_correo($email, 'Recupera tu contraseña', $cuerpo);
+                log_evento($ok ? 'reset_enviado' : 'reset_no_enviado', ['usuario' => $quien]);
+                if (!$ok) alerta('correo_fallido', 'No se pudo enviar un correo de recuperación');
+            });
         }
     }
     $enviado = true; // misma respuesta exista o no la cuenta

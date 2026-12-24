@@ -28,9 +28,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(429);
         $error = 'Demasiados intentos. Espera 15 minutos o usa “¿Olvidaste tu contraseña?”.';
     } else {
-        // Si el correo no existe se compara igual, para no delatarlo por el tiempo de respuesta
-        $hash = $row ? $row['password_hash'] : '$2y$10$usesomesillystringforsalttqY8j0gq0O9gO1mYt6Qk7k1mQpXqz6';
-        if (password_verify($pass, $hash) && $row) {
+        // Si el correo no existe se calcula igual un hash, con el mismo coste, para no delatarlo por el tiempo de respuesta
+        if (!$row) password_hash($pass, PASSWORD_DEFAULT);
+        if ($row && password_verify($pass, $row['password_hash'])) {
             if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
                 db()->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $row['id']]);
             }
