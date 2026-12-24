@@ -21,6 +21,7 @@ se probaron con servidores falsos locales; los datos son ficticios y las «fotos
 |---|---|
 | Fotos guardadas | Ahora cifradas y autenticadas (XChaCha20-Poly1305). Un byte cambiado, o la foto de otra cuenta puesta en su sitio, no se abre y deja una alerta. Las antiguas se cifran con `bin/fotos.php cifrar` o con la copia diaria |
 | Claves | Archivo propio fuera de la web, rotación sin perder fotos, y si falta no se crea otra en silencio. **Límite:** la clave vive en el mismo servidor; protege si se filtra la carpeta de fotos o el disco, no frente a quien controla el servidor |
+| Primera clave | **Fallo propio de esta fase, corregido:** con varias primeras fotos a la vez, alguna podía rechazarse, y dos primeras copias simultáneas creaban varias claves. No se perdía nada. Lo destapó la batería final en MariaDB; ahora lo provocan a propósito FA11 y FA12 |
 | Aislamiento entre cuentas | Pruebas de las fases 1B, 7 y 8: ninguna lectura ni escritura cruzada |
 | Panel | 404 a quien no administra; ahora pide otra vez la contraseña tras 60 min sin uso. Sin segundo factor |
 | Sesión y CSRF | Los cuatro puntos de `api/` y los formularios rechazan sin sesión y sin token |
@@ -68,10 +69,11 @@ Detalle en `EVALUACION-COACH.md`: **102 casos** (dolor, fatiga, estancamiento, a
 * Es un filtro de frases y cifras. Con 10 frases malas que no había visto paró 2; tras ampliarlo, con otras 10 nuevas, 6. **Dejará pasar algunas.**
 
 ## 5 · Experiencia
-* Más de 580 pulsaciones automáticas en las 11 vistas, con cuenta nueva y con datos: 0 errores, 0 botones sin nombre, 0 bloques vacíos, 0 avisos de axe.
+* 927 pulsaciones automáticas en las 11 vistas (455 con cuenta nueva y 472 con datos): 0 errores, 0 sin efecto, 0 botones sin nombre, 0 bloques vacíos, 0 avisos de axe.
 * Cuenta nueva: la rutina sale con tres datos. El cuestionario de 10 preguntas sigue para quien quiera afinar.
 * **Fallo corregido:** «Pedir al coach IA» estaba a la vista aunque no hacía nada. También desaparecen la rutina de ejemplo y el «Próximamente».
 * En «Coach», la conversación va antes que el generador. Llegar al tope de músculos o enviar un mensaje vacío ahora se explica.
+* **Fallo de la fase 7, corregido:** al guardar una comida frecuente, el nombre a medio escribir se borraba si terminaba un guardado de fondo (UX7).
 * HEIC: se convierte donde el navegador sabe abrirla (Safari, sin probar); si no, no se envía y se explica qué hacer.
 * Carga: `app.js` pasa de 653 a 191 KB en la descarga gracias a la compresión.
 * **Sin conexión:** con la app abierta funciona todo menos las fotos. Abrirla desde cero sin conexión muestra una página que lo explica: no se

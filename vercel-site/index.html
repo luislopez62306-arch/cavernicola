@@ -4652,7 +4652,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const r = NR()['r|' + id]; if (!r) return null; const c = NUT.receta(r); return { id, n: r.n, v: c.v, e: 'h', u: [['porción', c.racion]], receta: 1 };
   }
   const resumenLinea = (v, g) => { const p = NUT.sumar([{ v, g }]); return (conCal() && v[0] !== null ? p.t[0] + ' kcal · ' : '') + 'P ' + (v[1] === null ? '–' : nEs(p.t[1])) + ' · C ' + (v[2] === null ? '–' : nEs(p.t[2])) + ' · G ' + (v[3] === null ? '–' : nEs(p.t[3])); };
-  const nuIr = (modo, extra) => { Object.assign(nu, extra || {}, { modo }); pintarNutri(true); };
+  const nuIr = (modo, extra) => { Object.assign(nu, { frec: null }, extra || {}, { modo }); pintarNutri(true); };
   const campoN = (txt, valor, o) => { const i = el(o && o.lista ? 'select' : 'input'), x = o || {}; if (x.lista) x.lista.forEach(([v, t]) => { const q = el('option', null, t); q.value = v; if (String(v) === String(valor)) q.selected = true; i.append(q); }); else { i.value = valor == null ? '' : String(valor).replace('.', x.txt ? '.' : ','); if (!x.txt) i.inputMode = 'decimal'; i.maxLength = x.max || 10; if (x.ph) i.placeholder = x.ph; i.autocomplete = 'off'; } if (x.id) i.id = x.id; return { n: nodo('label', 'campo', el('span', null, txt), i), i }; };
   const cabecera = (titulo, atras) => { const h = el('h3', null, titulo); h.tabIndex = -1; return nodo('div', 'nu-cab', boton('Volver', 'btn', () => nuIr(atras || 'dia')), h); };
 
@@ -4661,7 +4661,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     const puerta = modPuerta('nutri', ['Lleva tu diario de alimentación', 'Anota lo que comes con alimentos mexicanos, los tuyos o tus recetas. Los objetivos y las calorías son opcionales: puedes ocultarlos.']);
     if (puerta) { box.replaceChildren(puerta); return; }
     // Mientras se escribe en un formulario no se vuelve a dibujar por un guardado en segundo plano
-    if (!foco && nu.modo !== 'dia' && nu.pintado === nu.modo) { const a = $('#nutriAviso'); if (a) a.textContent = MOD.nutri.aviso; return; }
+    if (!foco && nu.pintado === nu.modo && (nu.modo !== 'dia' || nu.frec && clave === 'frec')) { const a = $('#nutriAviso'); if (a) a.textContent = MOD.nutri.aviso; return; }
     const aviso = el('p', 'tnote'); aviso.id = 'nutriAviso'; aviso.setAttribute('role', 'status'); aviso.textContent = MOD.nutri.aviso;
     box.replaceChildren(aviso, ...({ dia: nuDia, anadir: nuAnadir, porcion: nuPorcion, alimento: nuAlimento, receta: nuReceta, mios: nuMios, historial: nuHistorial, ajustes: nuAjustes }[nu.modo])()); nu.pintado = nu.modo;
     if (foco) { const h = box.querySelector('h3'); if (nu.modo !== 'dia' && h) { h.focus({ preventScroll: true }); $('#nutricion').scrollIntoView(); } } else if (clave) { const n = box.querySelector('[data-nu="' + clave + '"]'); if (n) n.focus({ preventScroll: true }); }
@@ -4675,6 +4675,11 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     card.append(dl); const f = NUTR.filter(([, i]) => s.falta[i]).map(([, i, t]) => t.toLowerCase() + ' (' + plural(s.falta[i], 'alimento', 'alimentos') + ')'); if (conCal() && s.falta[0]) f.unshift('calorías (' + plural(s.falta[0], 'alimento', 'alimentos') + ')');
     if (f.length) card.append(el('p', 'tnote', 'Total incompleto: faltan datos de ' + f.join(', ') + '.')); return card;
   }
+  /** Nombre de una comida frecuente. Lo escrito vive en nu.frec para que otro redibujado del día no lo borre. */
+  function lineaFrecuente(l){
+    const i = campoN('Nombre de la comida', nu.frec.t, { txt: 1, max: 80 }); i.i.dataset.nu = 'frec'; i.i.addEventListener('input', () => { if (nu.frec) nu.frec.t = i.i.value; });
+    return nodo('div', 'nu-linea', i.n, boton('Guardar', 'btn', () => { const n = i.i.value.trim(); if (!n) return i.i.focus(); nu.frec = null; nu.msg = 'Guardada en tus comidas frecuentes.'; modPoner('nutri', { ['c|' + modId()]: { n, i: l.map(({ k, c, ...r }) => r) } }); }));
+  }
   function nuDia(){
     const hoy = hoyISO(), o = nuO(), lista = NUT.deDia(NR(), nu.f), f = el('input'); f.type = 'date'; f.value = nu.f; f.max = hoy; f.setAttribute('aria-label', 'Día'); f.dataset.nu = 'fecha'; f.addEventListener('change', () => { if (/^\d{4}-\d\d-\d\d$/.test(f.value) && f.value <= hoy) nuFecha(f.value); });
     const ir = (t, l, n) => { const b = boton(t, 'btn ed-ic', () => nuFecha(NUT.masDias(nu.f, n))); b.setAttribute('aria-label', l); b.dataset.nu = 'ir' + n; b.disabled = n > 0 && nu.f >= hoy; return b; };
@@ -4686,7 +4691,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       const l = lista.filter(x => x.c === c), ul = el('ul'), s = NUT.sumar(l), art = nodo('article', 'tarjeta nu-comida', nodo('div', 'nu-ch', el('h4', null, t), l.length && conCal() ? el('span', 'nu-n', fmt(s.t[0]) + ' kcal') : null), ul);
       l.forEach(x => { const b = boton('', 'nu-item', () => nuIr('porcion', { ali: { id: x.a || '', n: x.n, v: x.v, e: x.e || '', u: (alimentoDe(x.a || '') || {}).u || [] }, edita: x.k, destino: 'dia', c, q0: x })); b.append(el('b', null, x.n), el('span', null, (x.u ? nEs(x.q) + ' ' + x.u + ' · ' : '') + nEs(x.g) + ' g'), el('small', null, resumenLinea(x.v, x.g))); ul.append(nodo('li', null, b)); });
       const mas = boton('Añadir', 'btn', () => nuIr('anadir', { c, q: '', destino: 'dia' })); mas.setAttribute('aria-label', 'Añadir a ' + t.toLowerCase()); mas.dataset.nu = 'mas' + c;
-      const pie = nodo('div', 'acciones', mas); if (l.length > 1) pie.append(boton('Guardar como comida frecuente', 'link', b => { const i = campoN('Nombre de la comida', t, { txt: 1, max: 80 }); b.replaceWith(nodo('div', 'nu-linea', i.n, boton('Guardar', 'btn', () => { const n = i.i.value.trim(); if (!n) return i.i.focus(); nu.msg = 'Guardada en tus comidas frecuentes.'; modPoner('nutri', { ['c|' + modId()]: { n, i: l.map(({ k, c, ...r }) => r) } }); }))); i.i.focus(); }));
+      const pie = nodo('div', 'acciones', mas); if (l.length > 1) pie.append(nu.frec && nu.frec.c === c ? lineaFrecuente(l) : boton('Guardar como comida frecuente', 'link', () => { nu.frec = { c, t }; pintarNutri(); const i = $('#nutriBody [data-nu="frec"]'); if (i) i.focus(); }));
       art.append(pie); grid.append(art);
     });
     partes.push(grid);
@@ -4694,7 +4699,7 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     partes.push(nodo('nav', 'atajos', boton('Historial', 'btn', () => nuIr('historial')), boton('Mis alimentos y recetas', 'btn', () => nuIr('mios')), boton('Objetivos y ajustes', 'btn', () => nuIr('ajustes'))));
     return partes;
   }
-  async function nuFecha(f){ nu.f = f; if (MOD.nutri.desde && f < MOD.nutri.desde) { pintarNutri(); if (!await modAtras('nutri', NUT.masDias(f, -31))) nu.msg = 'No se pudo leer ese día. Revisa tu conexión.'; } pintarNutri(); }
+  async function nuFecha(f){ nu.f = f; nu.frec = null; if (MOD.nutri.desde && f < MOD.nutri.desde) { pintarNutri(); if (!await modAtras('nutri', NUT.masDias(f, -31))) nu.msg = 'No se pudo leer ese día. Revisa tu conexión.'; } pintarNutri(); }
   function nuAgua(o){
     const k = 'h|' + nu.f, ml = (NR()[k] || {}).ml || 0, pon = n => modPoner('nutri', { [k]: n > 0 ? { ml: Math.min(10000, n) } : null });
     const b = (t, n, l) => { const x = boton(t, 'btn', () => pon(ml + n)); x.setAttribute('aria-label', l); x.dataset.nu = 'agua' + n; x.disabled = n < 0 && !ml; return x; };

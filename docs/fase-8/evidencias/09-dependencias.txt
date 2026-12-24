@@ -1,0 +1,6 @@
+2026-12-24
+== composer audit
+Composer plugins have been disabled for safety in this non-interactive session.
+No security vulnerability advisories found.
+== npm audit
+found 0 vulnerabilities
