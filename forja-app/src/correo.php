@@ -5,8 +5,8 @@ function enviar_correo(string $para, string $asunto, string $texto): bool {
     $from = (string)cfg('mail_from', 'no-responder@localhost');
     $key = (string)cfg('resend_api_key', '');
     if ($key !== '') {
-        $ch = curl_init('https://api.resend.com/emails');
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
+        $ch = curl_init(rtrim((string)cfg('resend_api_base', 'https://api.resend.com'), '/') . '/emails');
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $key, 'Content-Type: application/json'],
             CURLOPT_POSTFIELDS => json_encode(['from' => $from, 'to' => [$para], 'subject' => $asunto, 'text' => $texto])]);
         $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);

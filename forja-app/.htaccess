@@ -12,10 +12,12 @@ RewriteRule (^|/)\.(?!well-known/) - [F,L]
 RewriteRule ^(src|data|vendor|bin|var)(/|$) - [F,L]
 RewriteRule ^(config[^/]*|[^/]+\.sql|composer\.(json|lock)|README\.md)$ - [F,L]
 
+# La segunda condición cubre el dominio que apunta directamente a public/
 RewriteCond %{REQUEST_URI} !/public/
+RewriteCond %{REQUEST_FILENAME} !/public/
 RewriteRule ^(.*)$ public/$1 [L]
 
-# Los archivos de la app cambian de dirección (?v=) en cada versión: se pueden guardar un año. El resto se comprueba siempre.
+# Los archivos cambian de dirección (?v=) en cada versión: el navegador puede guardarlos una semana.
 <IfModule mod_deflate.c>
 AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml application/manifest+json
 </IfModule>
@@ -23,9 +25,6 @@ AddOutputFilterByType DEFLATE text/html text/css application/javascript text/jav
 <FilesMatch "\.(css|js|woff2|png|svg|webmanifest)$">
 Header set Cache-Control "public, max-age=604800"
 </FilesMatch>
-<If "%{REQUEST_URI} =~ m#/assets/[a-z]+\.(css|js)$# && %{QUERY_STRING} =~ /^v=\d+$/">
-Header set Cache-Control "public, max-age=31536000, immutable"
-</If>
 <FilesMatch "^(sw\.js|offline\.html)$">
 Header set Cache-Control "no-cache"
 </FilesMatch>

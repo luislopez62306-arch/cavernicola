@@ -37,10 +37,11 @@ function instalar_manejador_errores(): void {
         // La alerta no lleva el mensaje: podría contener datos de una persona
         if (function_exists('alerta')) alerta('error_no_controlado', get_class($e) . ' en ' . $en . '. Detalle en var/log.', $en);
         if (PHP_SAPI === 'cli') { fwrite(STDERR, "Error interno. Revisa var/log.\n"); exit(1); }
-        if (!headers_sent()) http_response_code(500);
+        $caida = $e instanceof BaseCaida;
+        if (!headers_sent()) { http_response_code($caida ? 503 : 500); if ($caida) header('Retry-After: 60'); }
         $ruta = (string)($_SERVER['SCRIPT_NAME'] ?? '');
-        if (str_contains($ruta, '/api/')) { if (!headers_sent()) header('Content-Type: application/json'); echo '{"error":"Error interno. Inténtalo de nuevo."}'; }
-        else echo '<!doctype html><meta charset="utf-8"><title>Error</title><p>Algo falló de nuestro lado. Inténtalo de nuevo en un momento.</p>';
+        if (str_contains($ruta, '/api/')) { if (!headers_sent()) header('Content-Type: application/json'); echo $caida ? '{"error":"El servicio no está disponible ahora mismo. Lo que anotes queda en este dispositivo y se enviará después."}' : '{"error":"Error interno. Inténtalo de nuevo."}'; }
+        else echo '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Error</title><p>' . ($caida ? 'El servicio no está disponible ahora mismo. Tus datos no se han borrado. Vuelve a intentarlo en unos minutos.' : 'Algo falló de nuestro lado. Inténtalo de nuevo en un momento.') . '</p></html>';
         exit;
     });
 }

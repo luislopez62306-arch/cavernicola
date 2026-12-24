@@ -32,11 +32,13 @@ try {
 
     $gz = gzencode(json_encode(['fecha' => date('c'), 'version' => APP_VERSION, 'esquema' => ESQUEMA_VERSION, 'huella' => copia_huella($tablas)] + $tablas, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     $guardar = function (string $file, string $bytes) use ($cifrar, $id, $clave): void {
-        $tmp = $file . '.tmp';
-        if (file_put_contents($tmp, $cifrar ? copia_cifrar($bytes, $id, $clave) : $bytes) === false) throw new RuntimeException("No se pudo escribir $file");
-        chmod($tmp, 0600);
-        copia_leer($tmp);       // si no se puede volver a abrir, no sustituye a nada
-        if (!rename($tmp, $file)) throw new RuntimeException("No se pudo guardar $file");
+        $tmp = $file . '.tmp'; $datos = $cifrar ? copia_cifrar($bytes, $id, $clave) : $bytes;
+        try {
+            if (@file_put_contents($tmp, $datos) !== strlen($datos)) throw new RuntimeException("No se pudo escribir $file. ¿Queda espacio en el disco?");
+            chmod($tmp, 0600);
+            copia_leer($tmp);       // si no se puede volver a abrir, no sustituye a nada
+            if (!rename($tmp, $file)) throw new RuntimeException("No se pudo guardar $file");
+        } catch (Throwable $e) { @unlink($tmp); throw $e; }
     };
     $file = $dir . '/forja-' . date('Y-m-d') . '.json.gz' . ($cifrar ? '.enc' : '');
     $guardar($file, $gz);

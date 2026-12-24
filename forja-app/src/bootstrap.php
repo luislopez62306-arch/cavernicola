@@ -20,14 +20,19 @@ instalar_manejador_errores();
 cabeceras_seguridad();
 if (!defined('SIN_SESION')) iniciar_sesion();
 
+/** La base no responde: se contesta 503 (es temporal) en vez de 500. */
+class BaseCaida extends PDOException {}
+
 function db(): PDO {
     static $pdo = null;
     if ($pdo === null) {
-        $pdo = new PDO(cfg('db_dsn'), cfg('db_user'), cfg('db_pass'), [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        try {
+            $pdo = new PDO(cfg('db_dsn'), cfg('db_user'), cfg('db_pass'), [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false,
+            ]);
+        } catch (PDOException $e) { throw new BaseCaida('Sin conexión con la base de datos: ' . $e->getMessage()); }
     }
     return $pdo;
 }

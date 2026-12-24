@@ -7,6 +7,9 @@ return [
     'db_user' => 'TU_USUARIO',
     'db_pass' => 'TU_CONTRASEÑA',
 
+    // 'produccion' o 'ensayo' (en ensayo solo se admiten claves de prueba de Stripe). Ver config.ensayo.example.php
+    'entorno' => 'produccion',
+
     // Nombre de la app y dirección pública (sin barra final). app_url es obligatorio para los correos y los pagos.
     'app_name' => 'RIR Hipertrofia',
     'app_url'  => 'https://tudominio.com',

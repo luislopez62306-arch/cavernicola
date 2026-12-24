@@ -15,6 +15,11 @@ $di(extension_loaded('exif'), 'extensión exif (orientación de las fotografías
 $di(is_file(__DIR__ . '/../vendor/autoload.php'), 'librerías de composer (coach IA)', 'ejecuta composer install --no-dev; sin ellas responde el coach por reglas', false);
 if (!is_file(__DIR__ . '/../config.php')) { $di(false, 'config.php', 'copia config.example.php y rellénalo'); echo "\n$mal por resolver.\n"; exit(1); }
 $c = require __DIR__ . '/../config.php';
+$ensayo = ($c['entorno'] ?? '') === 'ensayo';
+$di(!($ensayo && str_starts_with((string)($c['stripe_secret'] ?? ''), 'sk_live_')), $ensayo ? 'ensayo sin cobros reales' : 'entorno: producción', 'este ensayo tiene una clave de Stripe REAL: usa una sk_test_ o déjala vacía');
+$di(preg_match('#^https://#', (string)($c['app_url'] ?? '')) === 1, 'app_url empieza por https://', 'pon la dirección pública con https; los correos y los pagos la usan', false);
+$di(!str_contains(($c['db_dsn'] ?? '') . ($c['db_user'] ?? '') . ($c['app_url'] ?? ''), 'TU_') && !str_contains((string)($c['app_url'] ?? ''), 'tudominio'), 'config.php rellenado', 'quedan datos de ejemplo (TU_… o tudominio) por cambiar');
+if (($c['registro'] ?? '') === 'invitacion') $di(array_filter((array)($c['codigos_invitacion'] ?? [])) !== [], 'código de invitación', 'la lista codigos_invitacion está vacía: nadie podrá crear una cuenta', false);
 $motor = explode(':', (string)($c['db_dsn'] ?? ''))[0];
 $di(in_array($motor, PDO::getAvailableDrivers(), true), "controlador de base de datos pdo_$motor", 'actívalo en la configuración de PHP');
 try {

@@ -6,9 +6,12 @@ declare(strict_types=1);
 const STRIPE_COBRANDO = ['active', 'trialing', 'past_due'];
 const STRIPE_MUERTA = ['canceled', 'incomplete_expired'];
 const STRIPE_DISPUTA_CERRADA_BIEN = ['won', 'warning_closed'];
-function stripe_ready(): bool { return cfg('stripe_secret', '') !== '' && cfg('stripe_price', '') !== ''; }
+/** En un ensayo ('entorno' => 'ensayo') una clave real deja los cobros apagados: nadie puede pagar por error. */
+function stripe_real_en_ensayo(): bool { return cfg('entorno', '') === 'ensayo' && !str_starts_with((string)cfg('stripe_secret', ''), 'sk_test_'); }
+function stripe_ready(): bool { return cfg('stripe_secret', '') !== '' && cfg('stripe_price', '') !== '' && !stripe_real_en_ensayo(); }
 
 function stripe_api(string $method, string $path, array $params = [], array $headers = []): array {
+    if (stripe_real_en_ensayo()) throw new RuntimeException('Stripe: el ensayo solo admite claves de prueba (sk_test_)');
     // stripe_api_base solo existe para las pruebas (servidor falso local); en producción no se define.
     $ch = curl_init(rtrim((string)cfg('stripe_api_base', 'https://api.stripe.com/v1/'), '/') . '/' . ltrim($path, '/'));
     $op = [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,

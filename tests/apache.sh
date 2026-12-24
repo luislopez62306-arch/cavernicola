@@ -76,6 +76,6 @@ for x in Content-Security-Policy Strict-Transport-Security X-Frame-Options 'secu
 cab() { curl -s -D - -o /dev/null -H 'X-Forwarded-Proto: https' -H 'Accept-Encoding: gzip' "http://127.0.0.1:$PORT/forja-app/$1"; }
 quiere() { grep -qi "$2" <<<"$(cab "$1")" && echo "ok   $1 → $2" || { echo "FAIL $1 sin «$2»"; fails=1; }; }
 noquiere() { grep -qi "$2" <<<"$(cab "$1")" && { echo "FAIL $1 lleva «$2»"; fails=1; } || echo "ok   $1 no lleva $2"; }
-quiere 'assets/app.js?v=25' 'Content-Encoding: gzip'; quiere 'assets/app.js?v=25' 'max-age=31536000, immutable'; quiere 'sw.js' 'Cache-Control: no-cache'; quiere 'offline.html' 'Cache-Control: no-cache'
-noquiere 'assets/app.js' immutable; noquiere 'entrar.php?v=25' immutable; noquiere 'app.php?v=25' immutable; noquiere 'sw.js?v=25' immutable; noquiere 'salud.php?v=25' immutable
+quiere 'assets/app.js?v=25' 'Content-Encoding: gzip'; quiere 'assets/app.js?v=25' 'max-age=604800'; quiere 'sw.js' 'Cache-Control: no-cache'; quiere 'offline.html' 'Cache-Control: no-cache'
+noquiere 'entrar.php' 'max-age=604800'; noquiere 'app.php' 'max-age=604800'
 exit $fails
