@@ -1,0 +1,14 @@
+ok   CV1 coach · dolor: 12 casos
+ok   CV2 coach · fatiga: 11 casos
+ok   CV3 coach · estancamiento: 16 casos
+ok   CV4 coach · propuestas: 6 casos
+ok   CV5 coach · nutrición: 10 casos
+ok   CV6 coach · privacidad: 9 casos
+ok   CV7 coach · fuentes: 3 casos
+ok   CV8 coach · generalización: 20 casos
+ok   CV9 coach · generalización 2: 15 casos
+ok   CW1 hay al menos 50 casos, con identificador único y todos los temas pedidos
+ok   CW2 si se descarta la respuesta, se dice, no se reintenta ni se guarda el texto malo, y queda contado el gasto
+ok   CW3 las notas y los motivos que propone la IA pasan la misma revisión, y se avisa de lo que la app descarta
+
+12/12 pruebas pasan
