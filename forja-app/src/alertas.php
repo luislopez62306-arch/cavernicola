@@ -10,8 +10,12 @@ function sistema_leer(string $clave): ?array {
     return $s->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 function sistema_guardar(string $clave, string $valor): void {
-    if (sistema_leer($clave)) db()->prepare('UPDATE sistema SET valor = ?, actualizado = ? WHERE clave = ?')->execute([$valor, date('Y-m-d H:i:s'), $clave]);
-    else db()->prepare('INSERT INTO sistema (clave, valor, actualizado) VALUES (?, ?, ?)')->execute([$clave, $valor, date('Y-m-d H:i:s')]);
+    $ahora = date('Y-m-d H:i:s');
+    if (!sistema_leer($clave)) {
+        try { db()->prepare('INSERT INTO sistema (clave, valor, actualizado) VALUES (?, ?, ?)')->execute([$clave, $valor, $ahora]); return; }
+        catch (PDOException $e) { if ($e->getCode() !== '23000') throw $e; }   // otra petición la guardó entre medias: se actualiza
+    }
+    db()->prepare('UPDATE sistema SET valor = ?, actualizado = ? WHERE clave = ?')->execute([$valor, $ahora, $clave]);
 }
 
 /** Registra (o repite) una alerta. Nunca lanza: avisar no puede romper la petición. */

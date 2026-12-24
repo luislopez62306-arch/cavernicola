@@ -54,6 +54,20 @@ test('FA10 PNG y WebP con textos, y JPEG con comentarios, pierden cualquier meta
   for (const [n, b] of [['png', p2], ['webp', w2], ['jpeg', j2]]) { assert(b.includes(S)); const r = await sube(c, b); assert(r.status === 201, n + r.text); const o = (await bytes(c, r.j.id)).b; assert(o[0] === 0xff && !o.includes('SECRETO') && !o.includes('adobe') && !o.includes('Exif'), 'quedó algo en ' + n); }
 });
 
+// Seis procesos a la vez, doce rondas desde cero: nadie debe creer que la clave falta porque otro la esté creando.
+const carrera = async (tipo, archivo, marca) => {
+  const guardada = fs.existsSync(archivo) ? fs.readFileSync(archivo) : null, previa = sql('SELECT valor FROM sistema WHERE clave = ?', [marca]), malas = [];
+  for (let i = 0; i < 12; i++) {
+    fs.rmSync(archivo, { force: true }); sql('DELETE FROM sistema WHERE clave = ?', [marca]); const hora = Date.now() / 1000 + 0.35;
+    const r = (await Promise.all([1, 2, 3, 4, 5, 6].map(() => cli([__dirname + '/carrera-clave.php', APP, tipo, String(hora)])))).map(x => x.out.trim());
+    if (new Set(r).size !== 1 || !r[0].startsWith('ok ') || fs.readFileSync(archivo, 'utf8').trim().split('\n').length !== 1) malas.push(r.join(' / '));
+  }
+  sql('DELETE FROM sistema WHERE clave = ?', [marca]); if (guardada) { fs.writeFileSync(archivo, guardada, { mode: 0o600 }); if (previa[0]) sql('INSERT INTO sistema (clave, valor, actualizado) VALUES (?, ?, ?)', [marca, previa[0].valor, fecha()]); }
+  assert(!malas.length, `${malas.length} de 12 rondas: ${malas[0]}`);
+};
+test('FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla', () => carrera('fotos', KF, 'clave_fotos'));
+test('FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla', () => carrera('copias', U.KB, 'clave_copias'));
+
 test('FB1 una copia se convierte para la 6B sin las tablas nuevas, dice qué deja fuera y no toca el original', async () => {
   const { u } = await conFotos(); U.poner(u, 'nutri', { 'd|2026-01-02|aaaa': U.D() }); const f = await copia('fb1'), antes = fs.readFileSync(f), sal = `${TMP}/fb1/para.json.gz.enc`; const r = await bin('convertir-copia', f, '--para', '6b', '--salida', sal); assert(r.code === 0 && /registros \(\d+/.test(r.out) && /fotos \(\d+/.test(r.out), r.out); assert(fs.readFileSync(f).equals(antes));
   const s = U.php(['-r', `require '${APP}/src/bootstrap.php'; require '${APP}/src/copias.php'; $d = json_decode(gzdecode(copia_descifrar(file_get_contents('${sal}'), copia_claves(copia_archivo_claves()))), true); echo implode(',', array_keys($d)); $v = array_diff(COPIA_TABLAS, ['registros','fotos']); echo hash_equals($d['huella'], copia_huella(array_intersect_key($d, array_flip($v)))) ? ' HUELLA6B' : ' MAL';`]); assert(!/registros|fotos/.test(s) && /usuarios/.test(s) && /HUELLA6B/.test(s), s); assert((await bin('convertir-copia', f, '--para', '6b', '--salida', sal)).code === 1, 'pisó el archivo'); assert((await bin('convertir-copia', f, '--para', '9')).code === 1);

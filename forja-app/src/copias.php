@@ -32,10 +32,13 @@ function copia_clave_activa(): array {
     $archivo = copia_archivo_claves();
     $claves = copia_claves($archivo);
     if (!$claves) {
-        if (is_file($archivo)) throw new RuntimeException("El archivo de clave $archivo no tiene una clave válida.");
-        if ($previa = sistema_leer('clave_copias')) throw new RuntimeException("Falta la clave de las copias (id {$previa['valor']}) en $archivo. "
+        [$claves, $hay, $previa] = claves_releer($archivo, 'clave_copias');
+        if (!$claves && $hay) throw new RuntimeException("El archivo de clave $archivo no tiene una clave válida.");
+        if (!$claves && $previa) throw new RuntimeException("Falta la clave de las copias (id {$previa['valor']}) en $archivo. "
             . "Recupérala de tu copia externa. No se crea otra: las copias anteriores quedarían ilegibles. (Si la diste por perdida: php bin/clave.php rotar)");
-        copia_clave_nueva($archivo);
+    }
+    if (!$claves) {
+        clave_nueva($archivo, 'backup_key_file', true);
         $claves = copia_claves($archivo);
         echo "Se creó la clave de cifrado en $archivo. Guarda una copia FUERA de este servidor y ejecuta: php bin/clave.php confirmar\n";
     }

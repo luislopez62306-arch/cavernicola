@@ -16,6 +16,12 @@ function claves_leer(string $archivo): array {
         if (preg_match('/^([0-9a-f]{8}):([A-Za-z0-9+\/]{43}=)$/', trim($l), $m)) $out[$m[1]] = base64_decode($m[2]);
     return $out;
 }
+/** Segunda lectura cuando parece que no hay clave: [claves, existe el archivo, marca]. Las claves se leen al final, porque otra petición
+ *  puede estar creándola: si el archivo o la marca ya existían, la clave también tiene que verse, y si no se ve es que falta de verdad. */
+function claves_releer(string $archivo, string $marca): array {
+    $m = sistema_leer($marca); clearstatcache(true, $archivo); $hay = is_file($archivo);
+    return [claves_leer($archivo), $hay, $m];
+}
 function clave_archivo_fotos(): string { return (string)(cfg('fotos_key_file', '') ?: copia_fuera_de_la_web('claves-rir') . '/fotos.key'); }
 
 /** Añade una clave nueva como activa (las anteriores se conservan). Devuelve su id. $soloSiFalta: si otra petición ya la creó, usa esa. */
@@ -64,9 +70,10 @@ function abrir_sello(string $magia, string $bruto, array $claves, string $contex
 function foto_clave_activa(): array {
     $a = clave_archivo_fotos(); $k = claves_leer($a);
     if (!$k) {
-        if (is_file($a)) throw new ClaveFalta('el archivo de la clave de las fotos no es válido');
-        if (sistema_leer('clave_fotos')) throw new ClaveFalta('falta la clave de las fotos');
-        clave_nueva($a, 'fotos_key_file', true); $k = claves_leer($a);
+        [$k, $hay, $marca] = claves_releer($a, 'clave_fotos');
+        if (!$k && $hay) throw new ClaveFalta('el archivo de la clave de las fotos no es válido');
+        if (!$k && $marca) throw new ClaveFalta('falta la clave de las fotos');
+        if (!$k) { clave_nueva($a, 'fotos_key_file', true); $k = claves_leer($a); }
         if (!$k) throw new ClaveFalta('no se pudo leer la clave de las fotos');
         sistema_guardar('clave_fotos', (string)array_key_first($k));
         log_evento('clave_fotos_creada', ['id' => (string)array_key_first($k)]);
