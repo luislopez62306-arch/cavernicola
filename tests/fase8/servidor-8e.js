@@ -49,3 +49,7 @@ test('RE2 las dos plantillas de configuración son válidas, sin secretos, y req
   const lee = f => JSON.parse(U.php(['-r', `echo json_encode(require '${APP}/${f}');`])), a = lee('config.example.php'), b = lee('config.ensayo.example.php'); for (const x of [a, b]) for (const k of ['stripe_secret', 'stripe_webhook_secret', 'anthropic_api_key', 'resend_api_key', 'app_secret', 'salud_token']) assert(x[k] === '', k);
   assert(b.entorno === 'ensayo' && b.registro === 'invitacion' && b.solo_adultos === true && b.ia_limite_dia < a.ia_limite_dia && Object.keys(a).every(k => k in b)); await conAjustes({ app_url: 'https://tudominio.com' }, async () => assert(/FALTA +config.php rellenado/.test((await bin('requisitos')).out)));
 });
+test('RE3 el correo de soporte sale al pie solo si se configura y no lleva datos de la persona', async () => {
+  const { u, c } = await logueado(); assert(!/Avisar de un problema/.test((await c.req('cuenta.php')).text)); await conAjustes({ soporte_correo: 'soporte@ejemplo.test' }, async () => { for (const p of ['cuenta.php', 'app.php', 'planes.php']) { const t = (await c.req(p)).text, m = t.match(/mailto:[^"]+/); assert(m && m[0].startsWith('mailto:soporte@ejemplo.test?subject=') && !m[0].includes(encodeURIComponent(u.email)), p + ' ' + m); } });
+  await conAjustes({ soporte_correo: '"><script>' }, async () => assert(!/"><script>/.test((await c.req('cuenta.php')).text)));
+});

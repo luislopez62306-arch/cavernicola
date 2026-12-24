@@ -21,9 +21,11 @@ App en PHP + MySQL para Hostinger. Tiene:
 
 ## Publicar en Hostinger
 
+**La guía completa y al día es `docs/fase-8/INSTALACION-HOSTINGER.md`** (con ensayo, tareas programadas y copias). Lo que sigue es el resumen.
+
 1. **Base de datos.** En hPanel → *Bases de datos → Bases de datos MySQL*, crea una base y un usuario. Abre **phpMyAdmin**, entra a la base, pestaña **SQL**, pega el contenido de `schema.sql` y ejecútalo.
 2. **Código desde GitHub.** En hPanel → *Avanzado → Git*:
-   - Repositorio: `https://github.com/luislopez62306-arch/cavernicola.git` (si es privado, agrega la *clave SSH de despliegue* que muestra Hostinger en GitHub → Settings → Deploy keys y usa la URL `git@github.com:...`).
+   - Repositorio: el tuyo en GitHub (si es privado, como se recomienda, agrega la *clave SSH de despliegue* que muestra Hostinger en GitHub → Settings → Deploy keys y usa la URL `git@github.com:...`).
    - Rama: la que tenga la app (por ahora `claude/awesome-mayer-rurr9a`).
    - Directorio: vacío (se instala en `public_html`).
    - La app queda en `https://tudominio.com/forja-app/`. Activa **Auto deployment** para que cada push se publique solo.
@@ -44,7 +46,7 @@ App en PHP + MySQL para Hostinger. Tiene:
 La misma clave activa el chat del coach (cada persona lo autoriza aparte). Los límites de consumo son las opciones `ia_*`
 de `config.php`; `php bin/ia.php apagar` corta la IA al momento. Pon además un límite de gasto en la consola de Anthropic.
 
-El modelo es `claude-opus-5-5`; cada rutina cuesta unos centavos de dólar. Puedes cambiar el modelo en `config.php`.
+El modelo se elige en `config.php` (`anthropic_model`). Mira el precio vigente en la página del proveedor y ponlo en `ia_tarifas`.
 
 ## Hacer Pro a un usuario (mientras no hay pagos en línea)
 

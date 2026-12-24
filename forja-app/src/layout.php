@@ -51,7 +51,7 @@ function page_start(string $title, ?array $user = null, array $links = []): void
 
 function page_end(): void {
     ?>
-<footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
+<footer><div class="wrap"><span><?= e(cfg('app_name', 'RIR Hipertrofia')) ?></span><span><a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a><?php $sop = (string)cfg('soporte_correo', ''); if (filter_var($sop, FILTER_VALIDATE_EMAIL)): ?> · <a href="mailto:<?= e($sop) ?>?subject=<?= rawurlencode('Aviso sobre ' . cfg('app_name', 'la app')) ?>">Avisar de un problema</a><?php endif; ?></span><span>Este plan no sustituye la valoración de un profesional de la salud. Ante dolor agudo, detén el ejercicio.</span></div></footer>
 <?php if (!empty($_SESSION['uid'])): ?>
 <script nonce="<?= csp_nonce() ?>">document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('a[href^="salir.php"]'))return;var u='<?= (int)$_SESSION['uid'] ?>',p=false;try{p=!!(localStorage.getItem('rir-pend-'+u)||localStorage.getItem('rir-modpend-'+u)||localStorage.getItem('rir-descartado-'+u)||localStorage.getItem('rir-conflictos-'+u));}catch(x){}if(p&&!confirm('Tienes cambios sin sincronizar o sin resolver en este dispositivo y se borrarán si sales. Para enviarlos, cancela y abre Mi plan. ¿Salir de todos modos?'))e.preventDefault();});</script>
 <?php endif; ?>

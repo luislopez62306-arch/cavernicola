@@ -4,11 +4,13 @@ Las pruebas automáticas pasan (también contra MariaDB 10.11). **Stripe, el cor
 ¿Ya tenías la app instalada? Sigue primero `docs/fase-1/INSTALACION-Y-REVERSION.md`, `docs/fase-1b/INSTALACION-Y-REVERSION.md`, `docs/fase-2a/`, `docs/fase-3/`, `docs/fase-4-5/`, `docs/fase-6b/` y `docs/fase-7/` (en cada una, `INSTALACION-Y-REVERSION.md`).
 Lo que sigue lo tienes que hacer tú, porque necesita tus cuentas.
 
+> **Guía actual: `docs/fase-8/INSTALACION-HOSTINGER.md`** (ensayo primero, con el ZIP limpio que genera `tools/empaquetar.sh`). Lo de abajo es el resumen anterior.
+
 ## A. App con cuentas en Hostinger (≈20 min)
 1. **Dominio + SSL:** hPanel → SSL → activa el certificado gratuito y fuerza HTTPS (sin HTTPS no se instala como app).
 2. **Base de datos:** hPanel → Bases de datos → MySQL → crea base y usuario. Abre phpMyAdmin → SQL → pega `forja-app/schema.sql` → Ejecutar.
-3. **Subir archivos:** sube el contenido de `forja-app/` (el zip, sin `vendor/` ni `config.php`).
-   El dominio debe apuntar a la carpeta `public/` (hPanel → Sitios web → Avanzado, o sube `public/` a `public_html` y el resto un nivel arriba).
+3. **Subir archivos:** sube el **contenido** de `forja-app/` a la carpeta del dominio (`public_html`). Su `.htaccess` sirve `public/` y bloquea lo demás;
+   no separes las carpetas. También funciona si el dominio apunta a `public/` (`tests/apache-rutas.sh`).
 4. **Configuración:** copia `config.example.php` a `config.php` y llena `db_dsn`, `db_user`, `db_pass`, `app_url` y `mail_from` (un correo de tu dominio, créalo en hPanel → Correos).
    Comprueba el servidor con `php bin/requisitos.php` (requisitos y ensayo: `docs/fase-7/REQUISITOS-HOSTINGER.md`; antes de abrir: `docs/fase-7/CHECKLIST-LANZAMIENTO.md`).
 5. **Prueba en vivo (checklist):**

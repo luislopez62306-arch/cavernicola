@@ -41,6 +41,8 @@ return [
     'stripe_reembolso_quita_pro' => true,    // un reembolso total suspende Pro
     'stripe_cancelar_duplicadas' => true,    // cancela sola la suscripción repetida (el reembolso se hace a mano)
 
+    'soporte_correo' => '',    // si lo pones, aparece «Avisar de un problema» al pie de cada página
+
     // Administración
     'alerta_correo' => '',     // a dónde avisar de errores, disputas, copias atrasadas... Vacío = solo quedan registrados
     'salud_token'   => '',     // 24+ caracteres al azar para ver el detalle en salud.php (cabecera X-Salud-Token)
