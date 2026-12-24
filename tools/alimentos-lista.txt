@@ -4,10 +4,15 @@ Tortillas y maíz
 28295|Tortilla de trigo integral|l|m
 18952|Tostada de maíz|l|m
 20019|Harina de maíz nixtamalizado (masa, en polvo)|c|m
+20316|Harina de maíz blanco integral (sin nixtamalizar)|c|m
+20315|Harina de maíz azul integral|c|m
+20314|Maíz blanco en grano, seco|c|m
 20030|Maíz pozolero en lata, blanco|l|m
 11167|Elote amarillo|c|m
 11168|Elote amarillo hervido|h|m
 19056|Totopos de maíz blanco, salados|l|m
+43566|Totopos de maíz horneados con menos aceite|l|m
+18360|Tortilla de maíz tostada en forma de taco|l|m
 36411|Tamal|l|m
 Frijoles y legumbres
 16014|Frijol negro, seco|c|m
@@ -23,6 +28,9 @@ Frijoles y legumbres
 16057|Garbanzo cocido|h|
 16108|Soya, seca|c|
 16109|Soya cocida|h|
+16018|Frijol negro en lata, con su líquido|l|m
+16146|Frijol pinto en lata, escurrido|l|m
+16358|Garbanzo en lata, escurrido|l|
 Verduras, nopales y chiles
 11963|Nopal|c|m
 11964|Nopal cocido|h|m
@@ -38,6 +46,11 @@ Verduras, nopales y chiles
 11428|Verdolagas hervidas|h|m
 11416|Flor de calabaza|c|m
 11417|Flor de calabaza hervida|h|m
+11962|Chile seco (secado al sol)|l|m
+11604|Jícama hervida|h|m
+11088|Haba verde|c|m
+11089|Haba verde hervida|h|m
+11134|Yuca|c|m
 11477|Calabacita (zucchini)|c|m
 11478|Calabacita hervida|h|m
 11979|Chile jalapeño|c|m
@@ -63,6 +76,10 @@ Frutas
 09139|Guayaba|c|m
 09314|Zapote mamey|c|m
 09322|Tamarindo|c|m
+09287|Tuna (fruta del nopal)|c|m
+09062|Chirimoya|c|m
+09447|Plátano macho maduro frito, de restaurante|h|m
+09311|Flor de jamaica fresca|c|m
 09277|Plátano macho|c|m
 09278|Plátano macho cocido|h|m
 09040|Plátano|c|
@@ -95,6 +112,7 @@ Cereales, papa y pan
 18069|Pan de caja blanco|l|
 18075|Pan de caja integral|l|
 18349|Pan tipo francés|l|
+18955|Pan dulce|l|m
 Huevo, leche y quesos
 01123|Huevo entero|c|
 01129|Huevo duro|h|
@@ -119,6 +137,8 @@ Carnes, pollo y pescado
 05064|Pechuga de pollo sin piel, asada al horno|h|
 05096|Muslo de pollo sin piel|c|
 05098|Muslo de pollo sin piel, asado al horno|h|
+05066|Pierna de pollo con piel|c|
+05069|Pierna de pollo con piel, asada al horno|h|
 23567|Carne molida de res (85 % magra)|c|
 23570|Carne molida de res (85 % magra), cocida en sartén|h|
 23562|Carne molida de res (90 % magra)|c|
@@ -127,10 +147,14 @@ Carnes, pollo y pescado
 13070|Falda de res (flank), solo magro, a la parrilla|h|
 13341|Panza de res (callo)|c|m
 23640|Panza de res (callo), cocida|h|m
+17168|Carne de chivo|c|m
+17169|Carne de chivo asada|h|m
 10060|Lomo fino de cerdo, solo magro|c|
 10061|Lomo fino de cerdo, solo magro, asado al horno|h|
 10219|Carne molida de cerdo|c|
 10220|Carne molida de cerdo, cocida|h|
+10085|Espaldilla de cerdo, solo magro, guisada|h|m
+10087|Espaldilla de cerdo, solo magro, asada al horno|h|m
 07019|Chorizo de cerdo y res|l|m
 19041|Chicharrón de cerdo (botana)|l|m
 05219|Pechuga de pavo sin piel|c|
@@ -145,6 +169,27 @@ Carnes, pollo y pescado
 15088|Sardina en aceite, escurrida|l|
 15270|Camarón|c|
 15271|Camarón cocido|h|
+15101|Huachinango (pargo)|c|m
+15102|Huachinango (pargo), cocido en calor seco|h|m
+15166|Pulpo|c|m
+15230|Pulpo cocido|h|m
+Platillos preparados
+36050|Enchilada de queso, de restaurante|h|m
+36052|Quesadilla de queso, de restaurante|h|m
+36056|Tamal de queso, de restaurante|h|m
+36412|Tamal de cerdo, de restaurante|h|m
+36061|Taco blando de res molida, queso y lechuga, de restaurante|h|m
+36417|Arroz a la mexicana (spanish rice), de restaurante|h|m
+36418|Frijoles refritos, de restaurante|h|m
+36405|Arroz con frijoles negros, de restaurante|h|m
+36413|Sopa de frijol negro, de restaurante|h|m
+36414|Sopa de panza (tipo menudo), de restaurante|h|m
+36401|Arroz con pollo, de restaurante|h|m
+36404|Arroz con leche, de restaurante|h|m
+36403|Empanada de res, de restaurante|h|m
+36408|Pupusa de frijol, de restaurante|h|
+36409|Pupusa de queso, de restaurante|h|
+14638|Agua de horchata, de restaurante|l|m
 Semillas, grasas y otros
 12006|Chía|l|m
 12014|Pepita de calabaza seca|l|m

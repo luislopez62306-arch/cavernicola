@@ -4,7 +4,14 @@
     const CAMPOS = ['kcal', 'p', 'c', 'g', 'fi'], ALIMENTOS = BASE ? BASE.alimentos : [], POR_ID = {}; ALIMENTOS.forEach(a => { POR_ID[a.id] = a; });
     const COMIDAS = { des: 'Desayuno', com: 'Comida', cen: 'Cena', col: 'Colaciones' }, ESTADOS = { c: 'crudo', h: 'cocido', l: 'listo para comer', '': 'sin indicar' };
     const LIM = { g: 5000, kcal: 950, macro: 100, ml: 10000, minObjetivo: 1200 };
-    const r1 = n => Math.round(n * 10) / 10, num = x => { const n = typeof x === 'number' ? x : parseFloat(String(x == null ? '' : x).replace(',', '.')); return isFinite(n) ? n : null; };
+    const r1 = n => Math.round(n * 10) / 10, FRAC = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3' };
+    /** Número escrito por una persona: acepta coma o punto, fracciones («1/2», «1 1/2», «½») y la unidad detrás («100 g»). Lo demás es null, nunca un número a medias. */
+    const num = x => {
+      if (typeof x === 'number') return isFinite(x) ? x : null;
+      const t = String(x == null ? '' : x).replace(/[½¼¾⅓⅔]/g, c => ' ' + FRAC[c]).trim().replace(',', '.').replace(/\s*(g|gr|ml|kcal)\.?$/i, ''), f = /^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(t);
+      if (f) return +f[3] ? (+f[1] || 0) + f[2] / f[3] : null;
+      return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : null;
+    };
     const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
     /** Comprueba un vector escrito a mano o traído de fuera. Devuelve el vector o null. */
@@ -40,7 +47,8 @@
     /** Receta: el peso ya cocinado reparte los nutrientes; sin él se usa la suma de los ingredientes. */
     function receta(r){
       const s = sumar(r.i), crudo = r1(r.i.reduce((a, x) => a + x.g, 0)), peso = r.tot || crudo, rac = r.rac || 1;
-      const v = s.t.map((n, i) => s.falta[i] ? null : Math.round(n / peso * 1e4) / 100);   // un dato que falta en un ingrediente falta en la receta
+      const suma = [0, 1, 2, 3, 4].map(i => r.i.reduce((n, x) => n + (x.v[i] || 0) * x.g / 100, 0));   // sin redondear antes de repartir
+      const v = suma.map((n, i) => s.falta[i] ? null : Math.round(n / peso * 1e4) / 100);   // un dato que falta en un ingrediente falta en la receta
       if (v[0] !== null) v[0] = r1(v[0]);
       return { v, peso, crudo, racion: r1(peso / rac), total: s };
     }
