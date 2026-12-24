@@ -3165,7 +3165,9 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   // Historial completo = lo archivado + lo que hay ahora en el registro. Se recalcula tras cada cambio.
   let HC = null;
   const histTodo = () => HC || (HC = Object.assign({}, S.hist, vivas()));
-  const porEj = id => Object.values(histTodo()).filter(e => e.ej === id);
+  // Índice por ejercicio de ese mismo historial: se rehace solo cuando HC es otro objeto. Con años de registro, filtrar cada vez era lo más lento al abrir.
+  let HI = null, HIde = null;
+  const porEj = id => { const h = histTodo(); if (HIde !== h) { HI = new Map(); Object.values(h).forEach(e => { const l = HI.get(e.ej); if (l) l.push(e); else HI.set(e.ej, [e]); }); HIde = h; } return (HI.get(id) || []).slice(); };
   /** Ejercicios que ahora están en el catálogo: sus sesiones pasan al identificador estable sin perder nada. */
   let histVisto = -1;
   function histCanon(){

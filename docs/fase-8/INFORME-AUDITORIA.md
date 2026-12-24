@@ -76,6 +76,8 @@ Detalle en `EVALUACION-COACH.md`: **102 casos** (dolor, fatiga, estancamiento, a
 * **Fallo de la fase 7, corregido:** al guardar una comida frecuente, el nombre a medio escribir se borraba si terminaba un guardado de fondo (UX7).
 * HEIC: se convierte donde el navegador sabe abrirla (Safari, sin probar); si no, no se envía y se explica qué hacer.
 * Carga: `app.js` pasa de 653 a 191 KB en la descarga gracias a la compresión.
+* Arranque con tres años de datos y la CPU 4 veces más lenta: mediana de 3,5–3,6 s en la fase 7 y de 1,2–1,4 s ahora (`evidencias/07-rendimiento.txt`). Es un
+  simulador, no un teléfono.
 * **Sin conexión:** con la app abierta funciona todo menos las fotos. Abrirla desde cero sin conexión muestra una página que lo explica: no se
   guardan páginas privadas en el aparato. Es una decisión de privacidad.
 
