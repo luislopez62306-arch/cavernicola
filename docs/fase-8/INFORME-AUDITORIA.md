@@ -49,7 +49,7 @@ Decisiones conocidas: el registro avisa si un correo ya existe (con límite de i
 
 * El exceso de dorsal estaba en la rutina original de seis días: 23 series; 18 en cuentas nuevas. **A quien ya la usa no se le cambia sola**:
   tiene un botón para aplicarlo.
-* Ninguna sesión pasa del tiempo pedido ni ningún músculo del máximo semanal. El servidor y la app dan la misma rutina en 4400 de 4400 perfiles.
+* Ninguna sesión pasa del tiempo pedido ni ningún músculo del máximo semanal. El servidor y la app dan la misma rutina en 2900 de 2900 perfiles de la batería.
 * Una rutina ya guardada no cambia hasta que la persona genere otra.
 
 ## 3 · Alimentación
@@ -98,3 +98,25 @@ Ninguna: las tablas son las de la fase 7. Cambian los archivos de fotos, que se 
 | Fase 4 E2 | Usa una cuenta con registros | A una cuenta nueva se le ofrece antes crear su rutina |
 | Fase 7 CE5 | La respuesta «buena» ya no menciona 80 kg | Esa cifra no estaba en los datos y ahora se descarta |
 
+## 9 · Validación final
+Código `e88b549`, desde un clon limpio. Lo posterior son documentos y evidencias.
+
+| Batería | SQLite | MariaDB 10.11 |
+|---|---|---|
+| Fase 1 (servidor · navegador) | 38/38 · 10/10 | 38/38 · 10/10 |
+| Fase 1B | 108/108 | 109/109 |
+| Fase 2A (motor · app) | 25/25 · 40/40 | 25/25 · 41/41 |
+| Fase 3 | 4/4 · 58/58 | 4/4 · 58/58 |
+| Fases 4 y 5 | 78/78 | 78/78 |
+| Fase 6B (unidad · app) | 24/24 · 20/20 | 24/24 · 20/20 |
+| Fase 7 | 22/22 · 4/4 · 51/51 | 22/22 · 4/4 · 51/51 |
+| Fase 8 (alimentos · unidad · app) | 6/6 · 8/8 · 50/50 | 6/6 · 8/8 · 50/50 |
+
+* Paquete para el hosting (`tools/empaquetar.sh`), probado extraído: fases 3 y 8 completas, con el código de `1747812`.
+* Apache: 75 comprobaciones de acceso y 24 de las tres colocaciones, sin fallos.
+* 235 pantallas medidas entre 320 y 1280 px, ninguna se desplaza en horizontal.
+
+La batería no salió limpia a la primera. En rondas anteriores destapó dos fallos reales, ya corregidos (la primera clave y el nombre que se borraba),
+una prueba antigua por actualizar (F2) y otra que esperaba un tiempo fijo (UX4).
+
+**Verificado** significa ejecutado en este contenedor con datos ficticios. **Pendiente**: todo lo de «Bloqueos» y `PENDIENTES.md`.

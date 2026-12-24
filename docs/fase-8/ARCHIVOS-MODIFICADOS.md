@@ -1,11 +1,12 @@
 # Archivos modificados desde la fase 7 (2f80bf5)
 
-`A` nuevo · `M` modificado · `D` borrado.
+`A` nuevo · `M` modificado. No se borró ninguno.
 
 ```
 A	--help
 M	.github/workflows/test.yml
 M	DEPLOY.md
+A	docs/fase-8/ARCHIVOS-MODIFICADOS.md
 A	docs/fase-8/CHECKLIST-REVISION.md
 A	docs/fase-8/CONTINUACION.md
 A	docs/fase-8/EVALUACION-COACH.md
@@ -21,7 +22,16 @@ A	docs/fase-8/RECUPERACION.md
 A	docs/fase-8/evidencias/01-rutinas-antes.txt
 A	docs/fase-8/evidencias/02-rutinas-despues.txt
 A	docs/fase-8/evidencias/03-coach-casos.txt
+A	docs/fase-8/evidencias/04-apache.txt
+A	docs/fase-8/evidencias/05-apache-rutas.txt
+A	docs/fase-8/evidencias/06-recorrido-botones.txt
+A	docs/fase-8/evidencias/07-rendimiento.txt
 A	docs/fase-8/evidencias/08-copias-entre-versiones.txt
+A	docs/fase-8/evidencias/09-dependencias.txt
+A	docs/fase-8/evidencias/10-carrera-clave.txt
+A	docs/fase-8/evidencias/11-anchos.txt
+A	docs/fase-8/evidencias/12-suite-sqlite.txt
+A	docs/fase-8/evidencias/13-suite-mariadb.txt
 M	forja-app/.htaccess
 M	forja-app/README.md
 M	forja-app/bin/backup.php
@@ -68,6 +78,7 @@ M	tests/fase4/experiencia.js
 M	tests/fase7/servidor-7e.js
 A	tests/fase8/app-8b.js
 A	tests/fase8/app-8d.js
+A	tests/fase8/arranque.js
 A	tests/fase8/capturas.js
 A	tests/fase8/carrera-clave.php
 A	tests/fase8/coach-casos.js
@@ -95,10 +106,10 @@ A	tools/empaquetar.sh
 M	tools/evolucion-ui.js
 M	tools/forja.tpl.html
 M	tools/generador.js
+M	tools/nutricion-ui.js
 M	tools/nutricion.js
 M	tools/programas-ui.js
 M	tools/reglas.json
 M	vercel-site/index.html
 M	vercel-site/sw.js
-A	docs/fase-8/ARCHIVOS-MODIFICADOS.md
 ```
