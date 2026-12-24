@@ -1,0 +1,58 @@
+Código de la RC1.
+== rejilla: masa, bajar y salud (1800)
+  sesión más larga > 1,6 × la más corta: 4.2 %
+  más de 20 min entre la sesión más larga y la más corta: 0.2 %
+  dorsal por encima de su objetivo: 0 %
+  dorsal más de 1,5 × pecho: 0 %
+  sin hombro posterior: 23.9 %
+  sin femoral: 0 %
+  sin biceps: 13.1 %
+  sin triceps: 2.9 %
+  sin pantorrilla: 3.2 %
+  sin abs: 4.9 %
+  sin hombro: 0.2 %
+  sesión que pasa del tiempo elegido: 0 %
+  algún músculo por encima del máximo semanal: 0 %
+  femoral por debajo del 60 % de cuádriceps: 2.9 %
+  femoral por debajo del 70 % de cuádriceps: 4 %
+  cuádriceps por debajo del 70 % de femoral: 2.1 %
+  diferencia media entre sesiones: 5.3 min · media por sesión: 44.2 min · ejercicios sin alternativa: 8.1 %
+  series frente al objetivo: pecho 82 %, dorsal 70 %, hombro 83 %, cuadriceps 82 %, femoral 86 %, gluteo 179 %, biceps 68 %, triceps 78 %, pantorrilla 80 %, abs 82 %
+== rejilla: todos los objetivos (4200)
+  sesión más larga > 1,6 × la más corta: 4.4 %
+  más de 20 min entre la sesión más larga y la más corta: 0.4 %
+  dorsal por encima de su objetivo: 2.3 %
+  dorsal más de 1,5 × pecho: 0.2 %
+  sin hombro posterior: 22.6 %
+  sin femoral: 0 %
+  sin biceps: 13.2 %
+  sin triceps: 3.9 %
+  sin pantorrilla: 4 %
+  sin abs: 5.7 %
+  sin hombro: 0.2 %
+  sesión que pasa del tiempo elegido: 0 %
+  algún músculo por encima del máximo semanal: 0 %
+  femoral por debajo del 60 % de cuádriceps: 3.6 %
+  femoral por debajo del 70 % de cuádriceps: 5.2 %
+  cuádriceps por debajo del 70 % de femoral: 2 %
+  diferencia media entre sesiones: 5.5 min · media por sesión: 45.1 min · ejercicios sin alternativa: 8.3 %
+  series frente al objetivo: pecho 80 %, dorsal 68 %, hombro 80 %, cuadriceps 81 %, femoral 86 %, gluteo 195 %, biceps 65 %, triceps 75 %, pantorrilla 78 %, abs 81 %
+== perfiles variados (2000)
+  sesión más larga > 1,6 × la más corta: 7.1 %
+  más de 20 min entre la sesión más larga y la más corta: 3.5 %
+  dorsal por encima de su objetivo: 1.8 %
+  sin hombro posterior: 43.9 %
+  sin femoral: 4.1 %
+  sin biceps: 21.9 %
+  sin triceps: 8 %
+  sin pantorrilla: 10.8 %
+  sin abs: 14.8 %
+  sin hombro: 7.7 %
+  sesión que pasa del tiempo elegido: 0 %
+  algún músculo por encima del máximo semanal: 0 %
+  femoral por debajo del 60 % de cuádriceps: 19.9 %
+  femoral por debajo del 70 % de cuádriceps: 26.4 %
+  cuádriceps por debajo del 70 % de femoral: 16.2 %
+  dorsal más de 1,5 × pecho: 2.8 %
+  diferencia media entre sesiones: 6 min · media por sesión: 43.8 min · ejercicios sin alternativa: 10.6 %
+  series frente al objetivo: pecho 75 %, dorsal 60 %, hombro 72 %, cuadriceps 73 %, femoral 76 %, gluteo 184 %, biceps 58 %, triceps 71 %, pantorrilla 73 %, abs 73 %, trapecio 267 %, aductor 80 %, antebrazo 205 %

@@ -303,7 +303,7 @@ test('F2 un fallo de base de datos da un error genérico y queda registrado', as
   try {
     const c = new Cliente(`http://127.0.0.1:${port}/`); const csrf = await c.csrf('entrar.php');
     const r = await c.form('entrar.php', { csrf, email: 'a@ejemplo.test', password: 'x' });
-    assert(r.status === 500, 'estado ' + r.status); assert(!/PDO|Stack trace|\/roto\/|sqlite/i.test(r.text), 'filtra detalles internos');
+    assert(r.status === 503, 'estado ' + r.status); assert(!/PDO|Stack trace|\/roto\/|sqlite/i.test(r.text), 'filtra detalles internos');
     assert(fs.existsSync(roto + '/var/log') && fs.readdirSync(roto + '/var/log').some(f => f.endsWith('.log')), 'no quedó registrado');
   } finally { srv.kill(); }
 });
