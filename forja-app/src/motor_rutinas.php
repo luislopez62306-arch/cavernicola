@@ -160,9 +160,10 @@ final class MotorRutinas {
     public function alternativas(string $id, array $perfil, array $evitar = [], int $n = 3): array {
         $x = $this->porId[$id] ?? null; if (!$x) return [];
         $q = $this->perfil($perfil); $out = []; $evitar[] = $id;
-        foreach ($this->lista as $y) {
+        // Si no queda ninguno del mismo movimiento o familia, vale otro que trabaje el mismo músculo antes que dejar el hueco
+        foreach ([false, true] as $amplio) if (!$out) foreach ($this->lista as $y) {
             if (in_array($y['id'], $evitar, true) || ($y['g'][0] ?? '') !== ($x['g'][0] ?? '') || !$this->apto($y, $q)) continue;
-            $mismo = $y['patron'] === $x['patron']; if (!$mismo && !$this->familia($x['patron'], $y['patron'])) continue;
+            $mismo = $y['patron'] === $x['patron']; if (!$mismo && !$this->familia($x['patron'], $y['patron']) && !($amplio && $y['musculo'] === $x['musculo'])) continue;
             $out[] = [($mismo ? 50 : 0) + ($y['musculo'] === $x['musculo'] ? 10 : 0) + ($y['tipo'] === $x['tipo'] ? 10 : 0) + (in_array($y['id'], $q['favoritos'], true) ? 20 : 0) - $y['orden'] * 2, $y['pos'], $y['id']];
         }
         usort($out, fn($a, $b) => $b[0] <=> $a[0] ?: $a[1] <=> $b[1]);
@@ -286,6 +287,8 @@ final class MotorRutinas {
         }
         $this->completar($dias, $p, $meta, $hechas, $semana, $suave);
         if ($this->equilibrar($dias, $p, $hechas)) $avisos[] = 'Se pasaron series de empuje a tracción para que la espalda no se quede atrás.';
+        if ($this->pierna($dias, $p, $hechas)) $avisos[] = 'Se repartieron las series de pierna para que el femoral no se quede atrás del cuádriceps.';
+        array_push($avisos, ...$this->nivelar($dias, $p, $clave));
         $fst = (object)['puesto' => false, 'm' => null];
         foreach ($dias as $d) { $this->tecnicas($d->ejercicios, $p, $hechas, $avisos, $fst); $this->ajustarTope($d->ejercicios, $p, $hechas, $recortes); }
         $this->equilibrar($dias, $p, $hechas);
@@ -389,6 +392,64 @@ final class MotorRutinas {
             if (!$hecho) return $hubo; $hubo = true;
         }
         return $hubo;
+    }
+
+    /** El femoral llega al menos al porcentaje de referencia del cuádriceps, salvo que el cuádriceps sea la prioridad. */
+    private function pierna(array $dias, array $p, array &$hechas): bool {
+        $E = $this->R['equilibrio']; $V = $this->R['volumen']; $nv = $p['nivel']; $hubo = false;
+        if (in_array('cuadriceps', $p['prioridades'], true)) return false;
+        while (($hechas['cuadriceps'] ?? 0) >= 6 && ($hechas['femoral'] ?? 0) * 100 < $hechas['cuadriceps'] * $E['femoral_cuadriceps']) {
+            $hecho = false;
+            foreach ([false, true] as $cambio) foreach ($dias as $d) {
+                if ($hecho) break;
+                $e = $a = null; $fem = 0;
+                foreach ($d->ejercicios as $x) {
+                    if ($x->m === 'femoral') $fem += $x->series;
+                    if ($x->m === 'cuadriceps' && !$x->cabeza && $x->series > 2) $a = $x;
+                    if (!$e && $x->m === 'femoral' && $x->series < $V['series_ejercicio'][$nv]) { $cabe = true; foreach ($this->porId[$x->id]['g'] as $g) if (($hechas[$g] ?? 0) >= $this->techo($p, $g)) $cabe = false; if ($cabe) $e = $x; }
+                }
+                if (!$e || $fem >= $V['sesion_musculo'][$nv] || ($cambio && !$a)) continue;
+                if (!$cambio) $a = null;
+                if ($a) { $a->series--; $this->suma($hechas, $a, -1); } $e->series++; $this->suma($hechas, $e, 1);
+                if ($this->minutosDe($d->ejercicios) > $p['minutos'] || array_sum(array_map(fn($x) => $x->series, $d->ejercicios)) > $V['sesion_series'][$nv]) { $e->series--; $this->suma($hechas, $e, -1); if ($a) { $a->series++; $this->suma($hechas, $a, 1); } continue; }
+                $hecho = true;
+            }
+            if (!$hecho) return $hubo; $hubo = true;
+        }
+        return $hubo;
+    }
+    /** Pasa trabajo de la sesión más larga a las cortas sin cambiar el total semanal ni la frecuencia de cada músculo. */
+    private function nivelar(array $dias, array $p, string $clave): array {
+        $E = $this->R['equilibrio']; $V = $this->R['volumen']; $nv = $p['nivel']; $movidos = [];
+        $min = fn($d) => $this->minutosDe($d->ejercicios); $sum = fn($d, $m = null) => array_sum(array_map(fn($e) => $m === null || $e->m === $m ? $e->series : 0, $d->ejercicios));
+        $frecuencia = fn($m) => count(array_filter($dias, fn($d) => $sum($d, $m) > 0)); $grupos = fn($e) => implode(',', $this->porId[$e->id]['g']);
+        $cabe = fn($d) => count($d->ejercicios) <= $V['sesion_ejercicios'][$nv] && $sum($d) <= $V['sesion_series'][$nv] && $min($d) <= $p['minutos'];
+        for ($vuelta = 0; $vuelta < 40; $vuelta++) {
+            $orden = array_values(array_filter($dias, fn($d) => (bool)$d->ejercicios)); usort($orden, fn($a, $b) => $min($a) <=> $min($b)); $hecho = false;
+            if (count($orden) < 2) return [];
+            $L = array_pop($orden);
+            foreach ($orden as $S) {
+                $l0 = $min($L); $dif = $l0 - $min($S); if ($dif <= $E['minutos']) break;
+                $mejora = fn() => abs($min($L) - $min($S)) < $dif && $min($S) < $l0;
+                for ($i = count($L->ejercicios) - 1; $i > 0 && !$hecho; $i--) {
+                    $e = $L->ejercicios[$i]; $x = $this->porId[$e->id]; $propio = in_array($e->m, $S->ms, true); $suelto = $clave !== 'custom' && $dif > $E['minutos_ajeno'] && in_array($e->m, $E['moviles'], true);
+                    if ($e->cabeza || count($L->ejercicios) <= 3 || !($propio || $suelto) || array_filter($S->ejercicios, fn($y) => $y->id === $e->id) || count(array_filter($S->ejercicios, fn($y) => $this->porId[$y->id]['patron'] === $x['patron'])) > 1 || $sum($S, $e->m) + $e->series > $V['sesion_musculo'][$nv]) continue;
+                    $antes = $frecuencia($e->m); array_splice($L->ejercicios, $i, 1); $S->ejercicios[] = $e;
+                    if ($cabe($S) && $mejora() && $frecuencia($e->m) >= min(2, $antes)) { $hecho = true; if (!$propio) { $S->ms[] = $e->m; $movidos[] = [$e->m, $S->nombre]; } }
+                    else { array_pop($S->ejercicios); array_splice($L->ejercicios, $i, 0, [$e]); }
+                }
+                // Si no se puede mover un ejercicio entero, se pasa una serie a otro del mismo músculo y los mismos grupos
+                for ($i = count($L->ejercicios) - 1; $i >= 0 && !$hecho; $i--) {
+                    $e = $L->ejercicios[$i]; if ($e->cabeza || $e->series < 3) continue;
+                    $y = null; foreach ($S->ejercicios as $z) if ($z->m === $e->m && !$z->cabeza && $z->series < $V['series_ejercicio'][$nv] && $grupos($z) === $grupos($e)) { $y = $z; break; }
+                    if (!$y || $sum($S, $e->m) >= $V['sesion_musculo'][$nv]) continue;
+                    $e->series--; $y->series++; if ($cabe($S) && $mejora()) $hecho = true; else { $e->series++; $y->series--; }
+                }
+                if ($hecho) break;
+            }
+            if (!$hecho) break;
+        }
+        return array_map(fn($x) => 'Para que las sesiones duren parecido, parte del trabajo de ' . $this->musculo($x[0]) . ' va en «' . $x[1] . '».', $movidos);
     }
 
     private function tecnicas(array &$ej, array $p, array &$hechas, array &$avisos, object $fst): void {

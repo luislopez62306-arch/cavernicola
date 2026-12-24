@@ -1407,6 +1407,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   }
   // Series del plan de ejemplo por encima del máximo semanal orientativo: solo cambian fuera del método clásico
   const AJUSTE_BASE = { '1|3':3, '3|3':2, '4|3':3, '6|2':2 };
+  // Dorsal: de 23 series a 18, el máximo orientativo de nivel intermedio. Quien ya usaba el plan conserva sus series y decide con un botón (d:1).
+  const AJUSTE_DORSAL = { '3|0':3, '3|2':2, '3|3':2, '6|0':3, '6|2':2 };
+  const dorsalLigero = () => !CUSTOM && !clasico() && (!('metodo' in S.over) || !!S.over['metodo'].d);
+  const ajusteBase = (d, i) => CUSTOM || clasico() ? 0 : dorsalLigero() && AJUSTE_DORSAL[d+'|'+i] || AJUSTE_BASE[d+'|'+i] || 0;
   /** Ejercicios de una sesión tal y como tocan esta semana, con los cambios que la persona aceptó solo para ese día. */
   function exFor(w, d){ return conSesion(w, d, clasico() ? exClasico(w, d) : exNuevo(w, d)); }
   function conSesion(w, d, lista){
@@ -1423,7 +1427,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     const deload = isDeload(w), fase = deload ? 'D' : (SEM[w-1] || [])[4] || 'P', tired = readyOf(w, d.n) === 'mal' && !deload;
     return d.ex.map((x, i) => {
       let [name, mus, series, reps, rir, tempo, rest, tec, alt] = x, tag = '', note = '';
-      const ov = S.over[d.n+'|'+i] || {}, base = !CUSTOM && AJUSTE_BASE[d.n+'|'+i]; if (base) series = base;
+      const ov = S.over[d.n+'|'+i] || {}, base = ajusteBase(d.n, i); if (base) series = base;
       if (ov.swap && alt && alt !== '—') { [name, alt] = [alt, name]; tag = 'Alternativa'; }
       if (ov.nombre) { alt = name; name = ov.nombre; tag = 'Sustituido'; mus = MOTOR.ejercicio(name).musculo || mus; }
       if (tag) { const f = GEN.ficha(MOTOR.ejercicio(name).id); if (f) tec = f.instrucciones; }
@@ -1505,7 +1509,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   }
   /** Único punto por el que se anota una serie: guarda ejercicio y fecha y actualiza su entrada del historial. */
   function registrar(w, d, x, j, cambio){
-    if (!planNuevo() && !('metodo' in S.over)) { S.over['metodo'] = { c: clasico() ? 1 : 0 }; persistPlan(); }
+    if (!planNuevo() && !('metodo' in S.over)) { S.over['metodo'] = clasico() ? { c: 1 } : { c: 0, d: 1 }; persistPlan(); }
     const k = key(d, x.i, j), previo = wk(w)[k], propio = previo && mia(previo, x) ? previo : null;
     const v = Object.assign({}, propio || {}, cambio, { ej: x.id });
     if (v.rir === '') delete v.rir;
@@ -2151,6 +2155,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       li.append(lab, val, bar); const notas = [m.ind ? '+'+m.ind+' indirectas' : '', m.plan < lo && !isDeload(w) ? 'por debajo de '+lo+' directas: mantenimiento' : '', m.plan > hi ? 'por encima de '+hi+': vigila la recuperación' : ''].filter(Boolean).join(' · '); if (notas) li.append(el('small',null,notas));
       ul.append(li); });
     mw.append(ul); box.append(mw);
+    const dors = ms.find(m => m.k === 'dorsal'), topeD = refVol('dorsal', lv)[1];
+    if (!CUSTOM && !dorsalLigero() && dors && dors.plan > topeD && !isDeload(w)) {
+      const b = el('button','btn','Bajar dorsal a 18 series'); b.type = 'button'; b.id = 'dorsalMenos';
+      b.addEventListener('click', () => { Object.keys(AJUSTE_DORSAL).forEach(k => { const o = S.over[k] || {}, n = AJUSTE_DORSAL[k], x = PLAN[+k[0]-1].ex[+k[2]]; if ((+o.n || x[2]) > n) S.over[k] = Object.assign({}, o, { n }); }); persistPlan(); renderAll(); });
+      mw.append(el('p','mut','Este plan lleva '+dors.plan+' series directas de dorsal; la referencia para tu nivel llega a '+topeD+'. Puedes quitar una o dos series en cinco ejercicios de espalda. Lo que ya anotaste no cambia y puedes volver a subirlas en cada ejercicio.'), b);
+    }
     if (prs.length) { const pw = el('div','ws-prs'); pw.append(el('h4',null,'Récords de esta semana')); const u = el('ul'); prs.sort((a, b) => b.gain/b.e - a.gain/a.e); if (prs.length > 4) pw.append(el('p','mut','Los 4 con más mejora de '+prs.length+'.')); prs.slice(0, 4).forEach(p => { const li = el('li'); li.append(el('b',null,p.name), el('span',null,fmtKg(p.kg)+' kg × '+p.r+' · +'+fmtKg(p.gain)+' kg de 1RM estimado')); u.append(li); }); pw.append(u); box.append(pw); }
   }
   function renderPRs(){

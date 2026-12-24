@@ -8,3 +8,10 @@ const ruta = (u, id) => `${DIR}/${u.id}/${id}.jpg`;
 /** Cuenta con permiso y n fotos subidas: {u, c, ids, orig}. */
 const conFotos = async (n = 1) => { const { u, c } = await logueado(); permitir(u, 'fotos'); const ids = [], orig = []; for (let i = 0; i < n; i++) { const r = await sube(c, gd(300, 300 + i * 10)); assert(r.status === 201, r.text); ids.push(r.j.id); orig.push((await bytes(c, r.j.id)).b); } return { u, c, ids, orig }; };
 module.exports = Object.assign({}, U, { DIR, CLAVES, KF, gd, sube, bytes, ruta, conFotos });
+// ---- navegador ----
+const espera = U.espera, plan0 = u => JSON.parse((sql('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = 0', [u.id])[0] || { datos: '{}' }).datos), sem = (u, w) => JSON.parse((sql('SELECT datos FROM progreso WHERE usuario_id = ? AND semana = ?', [u.id, w])[0] || { datos: '{}' }).datos);
+const semilla = (u, w, d) => sql('INSERT INTO progreso (usuario_id, semana, datos, actualizado) VALUES (?, ?, ?, ?)', [u.id, w, JSON.stringify(d), U.fecha()]);
+const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await espera(350); };
+const movil = async (u, ancla = 'plan', ancho = 390) => { const x = await U.abrir(Object.assign(u, { vistas: true })); await x.p.setViewportSize({ width: ancho, height: 844 }); await ir(x.p, ancla); return x; };
+const fin = async x => { U.sinErrores(x); await x.ctx.close(); };
+Object.assign(module.exports, { plan0, sem, semilla, ir, movil, fin });

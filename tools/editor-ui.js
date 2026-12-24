@@ -8,7 +8,7 @@
   /** El plan en uso tal y como está hoy, con los ajustes ya metidos en cada fila. */
   function borradorPlan(){
     return { modo: 'plan', nombre: CUSTOM ? CUSTOM.nombre : 'Mi plan', dias: PLAN.map(d => ({ o: d.n, t: d.t, base: d, ex: d.ex.map((x, i) => {
-      const v = S.over[d.n + '|' + i] || {}, ajuste = !CUSTOM && !clasico() && AJUSTE_BASE[d.n + '|' + i]; let row = x.slice();
+      const v = S.over[d.n + '|' + i] || {}, ajuste = ajusteBase(d.n, i); let row = x.slice();
       if (v.nombre) row = filaDe(v.nombre, row); else if (v.swap && row[8] && row[8] !== '—') row = filaDe(row[8], row);
       if (ajuste) row[2] = ajuste; if (v.n) row[2] = +v.n; if (v.reps) row[3] = v.reps; if (v.tech) row[10] = v.tech === 'none' ? '' : v.tech;
       return { o: i, row }; }) })), tocado: false };

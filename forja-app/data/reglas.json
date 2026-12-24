@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "claves_musculo": [["pecho","pecho"],["deltoides","hombro"],["hombro","hombro"],["bíceps","biceps"],["braquial","biceps"],["tríceps","triceps"],["cuádriceps","cuadriceps"],["femoral","femoral"],["glúteo","gluteo"],["dorsal","dorsal"],["espalda","dorsal"],["trapecio","trapecio"],["romboides","trapecio"],["gastrocnemio","pantorrilla"],["sóleo","pantorrilla"],["pantorrilla","pantorrilla"],["abdomen","abs"],["aductores","aductor"],["antebrazo","antebrazo"]],
  "musculos": {"pecho":"Pecho","dorsal":"Dorsal","hombro":"Hombros","cuadriceps":"Cuádriceps","femoral":"Femoral","gluteo":"Glúteo","biceps":"Bíceps","triceps":"Tríceps","pantorrilla":"Pantorrillas","abs":"Abdomen","trapecio":"Trapecio","aductor":"Aductores","antebrazo":"Antebrazos"},
  "niveles": {"principiante":"Principiante","intermedio":"Intermedio","avanzado":"Avanzado"},
@@ -92,6 +92,7 @@
   "power": {"l":"Powerbuilding","t":"Cada día abre con un básico pesado y sigue con trabajo de hipertrofia.","base":{"3":"full","4":"ul","5":"ul_ppl","6":"ppl"},"principal":"powerbuilding"},
   "custom": {"l":"Rutina personalizada","t":"Tú eliges qué músculos van cada día y la app reparte las series y los ejercicios."}
  },
+ "equilibrio": {"femoral_cuadriceps":70,"minutos":8,"minutos_ajeno":15,"moviles":["abs","pantorrilla","biceps","triceps"]},
  "principales": {"pecho":"empuje-horizontal","dorsal":"traccion-vertical","hombro":"empuje-vertical","cuadriceps":"sentadilla","femoral":"bisagra","gluteo":"empuje-cadera"},
  "periodos": {
   "4": ["A","P","P","R"],

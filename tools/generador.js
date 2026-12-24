@@ -113,10 +113,11 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
   /** Otros ejercicios que cumplen la misma función y se pueden hacer con el equipo indicado, del más al menos parecido. */
   function alternativas(id, p, evitar, n) {
     const x = porId[id]; if (!x) return [];
-    const q = perfil(p), fuera = [id].concat(evitar || []), out = [];
-    LISTA.forEach(y => {
+    const q = perfil(p), fuera = [id].concat(evitar || []); let out = [];
+    // Si no queda ninguno del mismo movimiento o familia, vale otro que trabaje el mismo músculo antes que dejar el hueco
+    for (const amplio of [false, true]) if (!out.length) LISTA.forEach(y => {
       if (fuera.includes(y.id) || y.g[0] !== x.g[0] || !apto(y, q)) return;
-      const mismo = y.patron === x.patron; if (!mismo && !familia(x.patron, y.patron)) return;
+      const mismo = y.patron === x.patron; if (!mismo && !familia(x.patron, y.patron) && !(amplio && y.musculo === x.musculo)) return;
       out.push([(mismo ? 50 : 0) + (y.musculo === x.musculo ? 10 : 0) + (y.tipo === x.tipo ? 10 : 0) + (q.favoritos.includes(y.id) ? 20 : 0) - y.orden * 2, y.pos, y.id]);
     });
     out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
@@ -239,6 +240,8 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
     });
     completar(dias, p, meta, hechas, semana, principal, suave);
     if (equilibrar(dias, p, hechas)) avisos.push('Se pasaron series de empuje a tracción para que la espalda no se quede atrás.');
+    if (pierna(dias, p, hechas)) avisos.push('Se repartieron las series de pierna para que el femoral no se quede atrás del cuádriceps.');
+    nivelar(dias, p, clave).forEach(t => avisos.push(t));
     const fst = { puesto: false, m: null };
     dias.forEach(d => { tecnicas(d.ejercicios, p, hechas, avisos, fst); ajustarTope(d.ejercicios, p, hechas, recortes); });
     equilibrar(dias, p, hechas);
@@ -324,6 +327,58 @@ function crearGenerador(CATALOGO, R, PROGRAMAS) {
       if (!hecho) return hubo; hubo = true;
     }
     return hubo;
+  }
+
+  // ---------- equilibrio de pierna y duración pareja ----------
+  /** El femoral llega al menos al porcentaje de referencia del cuádriceps, salvo que el cuádriceps sea la prioridad. */
+  function pierna(dias, p, hechas) {
+    const E = R.equilibrio, corto = () => (hechas.cuadriceps || 0) >= 6 && (hechas.femoral || 0) * 100 < hechas.cuadriceps * E.femoral_cuadriceps;
+    const pon = (e, n) => porId[e.id].g.forEach(g => { hechas[g] = (hechas[g] || 0) + n; }), nv = p.nivel; let hubo = false;
+    if (p.prioridades.includes('cuadriceps')) return false;
+    while (corto()) {
+      let hecho = false;
+      for (const cambio of [false, true]) for (const d of dias) {
+        if (hecho) break;
+        const e = d.ejercicios.find(x => x.m === 'femoral' && x.series < V.series_ejercicio[nv] && porId[x.id].g.every(g => (hechas[g] || 0) < V.techo[nv][g])); if (!e) continue;
+        if (d.ejercicios.reduce((n, x) => n + (x.m === 'femoral' ? x.series : 0), 0) >= V.sesion_musculo[nv]) continue;
+        const a = cambio ? d.ejercicios.filter(x => x.m === 'cuadriceps' && !x.cabeza && x.series > 2).pop() : null; if (cambio && !a) continue;
+        if (a) { a.series--; pon(a, -1); } e.series++; pon(e, 1);
+        if (minutosDe(d.ejercicios) > p.minutos || d.ejercicios.reduce((n, x) => n + x.series, 0) > V.sesion_series[nv]) { e.series--; pon(e, -1); if (a) { a.series++; pon(a, 1); } continue; }
+        hecho = true;
+      }
+      if (!hecho) return hubo; hubo = true;
+    }
+    return hubo;
+  }
+  /** Pasa trabajo de la sesión más larga a las cortas sin cambiar el total semanal ni la frecuencia de cada músculo. */
+  function nivelar(dias, p, clave) {
+    const E = R.equilibrio, nv = p.nivel, movidos = [], min = d => minutosDe(d.ejercicios), sum = (d, m) => d.ejercicios.reduce((n, e) => n + (!m || e.m === m ? e.series : 0), 0);
+    const frecuencia = m => dias.filter(d => sum(d, m) > 0).length;
+    const cabe = d => d.ejercicios.length <= V.sesion_ejercicios[nv] && sum(d) <= V.sesion_series[nv] && min(d) <= p.minutos;
+    for (let vuelta = 0; vuelta < 40; vuelta++) {
+      const orden = dias.filter(d => d.ejercicios.length).sort((a, b) => min(a) - min(b)), L = orden[orden.length - 1]; let hecho = false;
+      if (orden.length < 2) return [];
+      for (const S of orden.slice(0, -1)) {
+        const l0 = min(L), s0 = min(S), dif = l0 - s0; if (dif <= E.minutos) break;
+        const mejora = () => Math.abs(min(L) - min(S)) < dif && min(S) < l0;
+        for (let i = L.ejercicios.length - 1; i > 0 && !hecho; i--) {
+          const e = L.ejercicios[i], x = porId[e.id], propio = S.ms.includes(e.m), suelto = clave !== 'custom' && dif > E.minutos_ajeno && E.moviles.includes(e.m);
+          if (e.cabeza || L.ejercicios.length <= 3 || !(propio || suelto) || S.ejercicios.some(y => y.id === e.id) || S.ejercicios.filter(y => porId[y.id].patron === x.patron).length > 1 || sum(S, e.m) + e.series > V.sesion_musculo[nv]) continue;
+          const antes = frecuencia(e.m); L.ejercicios.splice(i, 1); S.ejercicios.push(e);
+          if (cabe(S) && mejora() && frecuencia(e.m) >= Math.min(2, antes)) { hecho = true; if (!propio) { S.ms = S.ms.concat([e.m]); movidos.push([e.m, S.nombre]); } }
+          else { S.ejercicios.pop(); L.ejercicios.splice(i, 0, e); }
+        }
+        // Si no se puede mover un ejercicio entero, se pasa una serie a otro del mismo músculo y los mismos grupos
+        for (let i = L.ejercicios.length - 1; i >= 0 && !hecho; i--) {
+          const e = L.ejercicios[i]; if (e.cabeza || e.series < 3) continue;
+          const y = S.ejercicios.find(z => z.m === e.m && !z.cabeza && z.series < V.series_ejercicio[nv] && porId[z.id].g.join() === porId[e.id].g.join()); if (!y || sum(S, e.m) >= V.sesion_musculo[nv]) continue;
+          e.series--; y.series++; if (cabe(S) && mejora()) hecho = true; else { e.series++; y.series--; }
+        }
+        if (hecho) break;
+      }
+      if (!hecho) break;
+    }
+    return movidos.map(([m, d]) => 'Para que las sesiones duren parecido, parte del trabajo de ' + R.musculos[m].toLowerCase() + ' va en «' + d + '».');
   }
 
   /** Técnicas avanzadas: solo las que la persona activó, con tope por sesión y contando sus series en el presupuesto. */
