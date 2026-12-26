@@ -1,0 +1,23 @@
+# Copia hecha con la fase 3, restaurada con el código 2A
+AVISO: copia sin cifrar (contiene datos personales).
+OK /tmp/claude-0/-home-user-cavernicola/f3b85a7e-2284-5607-b8ca-ddad7b17b76d/scratchpad/copias3/forja-2026-12-22.json.gz (7216 bytes; usuarios: 43, progreso: 32, progreso_historial: 8, rutinas: 2, stripe_eventos: 0, consentimientos: 25, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 34, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0)
+Copia no válida: el contenido no coincide con su huella (corrupta o modificada).
+salida 1
+usuarios tras el intento: 43
+
+# Copia hecha con el código 2A, restaurada con la fase 3
+AVISO: copia sin cifrar (contiene datos personales).
+OK /tmp/claude-0/-home-user-cavernicola/f3b85a7e-2284-5607-b8ca-ddad7b17b76d/scratchpad/copias2a/forja-2026-12-22.json.gz (7171 bytes; usuarios: 43, progreso: 32, progreso_historial: 8, rutinas: 2, stripe_eventos: 0, consentimientos: 25, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 34)
+Restaurado (usuarios: 43, progreso: 32, progreso_historial: 8, rutinas: 2, stripe_eventos: 0, consentimientos: 25, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 34, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0).
+salida 0
+usuarios tras restaurar: 43
+
+# Copia y restauración con la fase 3, con datos del coach
+AVISO: copia sin cifrar (contiene datos personales).
+OK /tmp/claude-0/-home-user-cavernicola/f3b85a7e-2284-5607-b8ca-ddad7b17b76d/scratchpad/copias3b/forja-2026-12-22.json.gz (7406 bytes; usuarios: 43, progreso: 32, progreso_historial: 8, rutinas: 2, stripe_eventos: 0, consentimientos: 25, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 34, ia_consumo: 1, coach_mensajes: 1, coach_memoria: 1, coach_propuestas: 1, coach_perfil: 1)
+Restaurado (usuarios: 43, progreso: 32, progreso_historial: 8, rutinas: 2, stripe_eventos: 0, consentimientos: 25, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 34, ia_consumo: 1, coach_mensajes: 1, coach_memoria: 1, coach_propuestas: 1, coach_perfil: 1).
+salida 0
+texto
+hola ñandú
+memoria	propuestas	perfil	consumo
+1	1	1	1

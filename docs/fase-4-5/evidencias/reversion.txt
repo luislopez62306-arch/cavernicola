@@ -1,0 +1,69 @@
+Código de la fase 3 (b94ef19) sobre el schema.sql de esta versión: sus propias pruebas.
+ok   P1 el filtro de tolerancia al dolor coincide en JavaScript y en PHP, y no toca las frases seguras
+ok   P2 el generador del servidor no tolera dolor y, con molestia, no vuelve a meter el ejercicio retirado (288 combinaciones)
+ok   P3 el coach de rutinas no pide tolerar dolor y filtra lo que devuelva el modelo
+ok   P4 ningún texto que se publica conserva el umbral de dolor
+
+4/4 pruebas pasan
+ok   H1 pasado el límite de la cuenta se dice qué no entró; corregir y quitar siguen funcionando
+ok   H2 ya no hay tope de 5000: la sesión 5001 se guarda
+ok   H3 un envío con más registros de los admitidos se rechaza entero, no se recorta
+ok   H4 la lectura va por páginas, sin huecos ni duplicados, y cada quien solo lo suyo
+ok   H5 la app junta todas las páginas antes de calcular sugerencias
+ok   H6 con la cuenta llena la app avisa, conserva la sesión en el dispositivo y la envía cuando cabe
+ok   H7 cerca del límite se avisa antes de llegar
+ok   H8 exportar entrega todas las sesiones aunque haya muchas páginas
+ok   H9 en el artefacto el historial se reparte en varios documentos: nada se cae por antiguo
+ok   C1 sin autorización el servidor no guarda el cansancio, ni en el plan ni en el historial
+ok   C2 al retirar la autorización deja de mostrarse y usarse, sin borrar lo guardado
+ok   C3 borrar las respuestas quita el cansancio del plan, del historial y de las copias
+ok   C4 en la app sin autorización «Cansado» ajusta la sesión de hoy pero no se guarda
+ok   C5 con autorización se guarda y sigue ahí al recargar
+ok   C6 si se borra en otro dispositivo, lo pendiente sin enviar no vuelve a la cuenta
+ok   C7 retirar la autorización con cambios sin enviar: el entrenamiento llega, las respuestas no
+ok   C8 borrar los datos de salud con cambios sin enviar: no vuelven medidas ni molestias, sí las series
+ok   M1 la misma serie con valores distintos es un conflicto y la cuenta no se pisa
+ok   M2 cambios en campos distintos de la misma serie se combinan sin preguntar
+ok   M3 el mismo cambio dos veces no es conflicto, y un cliente anterior (sin base) sigue funcionando
+ok   M4 notas y mediciones del mismo día también avisan en vez de pisarse
+ok   M5 en la app el conflicto se muestra y se elige la versión de este dispositivo
+ok   M6 series distintas de la misma sesión en dos dispositivos quedan las dos, también en el historial
+ok   M7 el conflicto sobrevive a recargar, avisa al salir y se puede dejar la de la cuenta
+ok   M8 en la app una nota distinta también se pregunta, y nada del texto se pierde
+ok   M9 un valor imposible no se convierte en otro al guardarlo ni vuelve cambiado a la pantalla
+ok   U1 con las dependencias del proyecto la IA responde de verdad y queda registrado lo consumido
+ok   U2 repetir el mismo envío no vuelve a llamar ni a cobrar, y con otros datos se rechaza
+ok   U3 un doble envío a la vez llama una sola vez
+ok   U4 solo una consulta en marcha por persona
+ok   U5 límites diario, mensual y de tokens: al llegar no se llama y se usan las reglas
+ok   U6 el límite se respeta con muchas peticiones simultáneas
+ok   U7 hay un tope para toda la web, no solo por persona
+ok   U8 el interruptor global apaga la IA al momento, desde consola o desde la configuración
+ok   U9 un error del proveedor no gasta cupo; una respuesta cobrada pero inservible sí
+ok   U10 si el proveedor no contesta a tiempo se cuenta como consumido
+ok   U11 una reserva abandonada caduca: no bloquea para siempre y sigue contando
+ok   U12 la respuesta guardada se borra al día, al retirar el permiso de salud y al borrar la cuenta
+ok   U13 un modelo con rechazos de seguridad pide el respaldo automático; los demás no
+sh: 1: /usr/sbin/sendmail: not found
+ok   U14 las respuestas guardadas de cualquiera caducan a las 24 horas, aunque su dueño no vuelva
+ok   K1 sin autorización no sale nada hacia la IA y el coach responde con los datos del registro
+ok   K2 el contexto lo arma el servidor: lo que inventa el navegador no llega a la IA
+ok   K3 las propuestas se validan en el servidor y nada cambia hasta confirmar
+ok   K4 las instrucciones escondidas en los datos no salen del bloque de datos y la respuesta se limpia
+ok   K5 dolor y cansancio sin su autorización no se guardan ni se envían; urgencias y fármacos no van a la IA
+ok   K6 la regla de dolor se impone también sobre lo que escriba la IA
+ok   K7 si la IA falla o no está disponible, el coach sigue respondiendo
+ok   K8 el análisis semanal separa las cifras, que salen del registro, del texto
+ok   K9 explicar una recomendación usa la del motor y nunca un peso inventado
+ok   K10 repetir un envío no duplica mensajes ni consultas
+ok   K11 memoria y perfil se editan, tienen tope y nadie toca lo de otra cuenta
+ok   K12 retirar el permiso corta el envío; borrar datos, exportar y eliminar la cuenta alcanzan al coach
+ok   K13 sin sesión o sin token no se puede hacer nada
+ok   K14 sin autorización, ni los nombres de la rutina ni los motivos de salud salen o se guardan
+ok   W1 sin autorizar responde con reglas; al autorizar usa la IA y el texto se muestra como texto
+ok   W2 una propuesta no cambia nada hasta pulsar Aplicar
+ok   W3 análisis semanal y explicación de una sugerencia
+ok   W4 en móvil y en ambos temas el coach cabe y no tiene fallos de accesibilidad
+
+58/58 pruebas pasan
+salida 0

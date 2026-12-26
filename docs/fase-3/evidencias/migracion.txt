@@ -1,0 +1,7 @@
+# bin/migrar.php sobre una base 2A (dos veces)
+Migración aplicada: ia_consumo, coach_mensajes, coach_memoria, coach_propuestas, coach_perfil, idx_ia_creado
+La base ya estaba al día.
+columnas iguales a schema.sql
+# migracion-fase3.sql sobre una base 2A (dos veces)
+aplicada
+columnas iguales a schema.sql

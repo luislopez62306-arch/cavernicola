@@ -1,0 +1,12 @@
+SQLite, datos ficticios. 'v' = 6B (335c9f6), 'n' = fase 7.
+Se creó la clave de cifrado en claves-rir/backup.key. Guarda una copia FUERA de este servidor y ejecuta: php bin/clave.php confirmar
+OK bv/forja-2026-12-23.json.gz.enc (521 bytes; usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 0, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0, mediciones: 0, admins: 0, admin_auditoria: 0, actividad: 0, pagos: 0, cuotas: 0, incidencias: 0)
+OK bn/forja-2026-12-23.json.gz.enc (580 bytes; usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 0, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0, mediciones: 0, admins: 0, admin_auditoria: 0, actividad: 0, pagos: 0, cuotas: 0, incidencias: 0, registros: 1, fotos: 0; fotografías copiadas ahora: 0)
+== copia de la 6B restaurada con la fase 7
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 0, ia_consumo: 0, coach_mensajes: 0, coach_memoria: 0, coach_propuestas: 0, coach_perfil: 0, mediciones: 0, admins: 0, admin_auditoria: 0, actividad: 0, pagos: 0, cuotas: 0, incidencias: 0, registros: 0, fotos: 0; fotografías repuestas: 0).
+salida 0
+[('vieja@ejemplo.test',)]
+== copia de la fase 7 restaurada con la 6B
+Copia no válida: el contenido no coincide con su huella (corrupta o modificada).
+salida 1
+[('vieja@ejemplo.test',)]

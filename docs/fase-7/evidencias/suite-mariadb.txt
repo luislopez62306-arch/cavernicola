@@ -1,0 +1,16 @@
+MariaDB 10.11.14, clon limpio de f6dbf94, datos ficticios. Una base nueva por conjunto.
+run-php: salida 0 · 
+run-fase1: salida 0 · 38/38 pruebas pasan 10/10 pruebas de navegador pasan 
+run-fase1b: salida 1 · 108/109 pruebas pasan 
+FAIL M3 migracion-fase1b.sql hace lo mismo en MariaDB  ·  Command failed: mysql -e DROP DATABASE IF EXISTS t_fase1b_mig; CREATE DATABASE t_fase1b_mig CHARACTER SET utf8mb4 | ERROR 2002 (HY000): Can't connect to local server through socket '/run/mysqld/mysqld.sock' (2) | 
+run-fase2a: salida 1 · 25/25 pruebas del motor pasan 40/41 pruebas pasan 
+FAIL H7 migracion-fase2a.sql hace lo mismo en MariaDB  ·  Command failed: mysql -e DROP DATABASE IF EXISTS t_fase2a_mig; CREATE DATABASE t_fase2a_mig CHARACTER SET utf8mb4 | ERROR 2002 (HY000): Can't connect to local server through socket '/run/mysqld/mysqld.sock' (2) | 
+run-fase3: salida 0 · 4/4 pruebas pasan 58/58 pruebas pasan 
+run-fase4: salida 0 · 78/78 pruebas pasan 
+run-fase6b: salida 0 · 24/24 pruebas de unidad de la fase 6B pasan ok paridad JS/PHP: 2900/2900 perfiles iguales 20/20 pruebas pasan 
+run-fase7: salida 0 · 22/22 pruebas de unidad de la fase 7 pasan 51/51 pruebas pasan 
+
+Los dos fallos (M3 y H7) eran del entorno: esas pruebas llaman al cliente mysql por el socket por defecto y el servidor usaba otro.
+Repetidos los dos conjuntos enteros, mismo código, base nueva y el socket correcto:
+run-fase1b: salida 0 · 109/109 pruebas pasan 
+run-fase2a: salida 0 · 25/25 pruebas del motor pasan 41/41 pruebas pasan 

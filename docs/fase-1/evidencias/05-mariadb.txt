@@ -1,0 +1,40 @@
+== MariaDB 10.11.14-MariaDB-0ubuntu0.24.04.1
+Migración aplicada: usuarios.stripe_estado, usuarios.stripe_ts, usuarios.gen, progreso_historial, intentos, stripe_eventos, idx_usu_customer, idx_usu_sub, idx_hist_usuario
+La base ya estaba al día.
+ok   datos previos intactos (script)
+-- suite completa sobre la base migrada (script)
+34/34 pruebas pasan
+9/9 pruebas de navegador pasan
+migracion-fase1.sql aplicada
+ok   datos previos intactos (sql)
+-- suite completa sobre la base migrada (sql)
+34/34 pruebas pasan
+9/9 pruebas de navegador pasan
+== Recuperación ante desastre: copia → base nueva vacía → restaurar
+/tmp/claude-0/-home-user-cavernicola/f3b85a7e-2284-5607-b8ca-ddad7b17b76d/scratchpad/copia-desastre es accesible desde la web. Elige una carpeta fuera de public_html.
+ls: cannot access '/tmp/claude-0/-home-user-cavernicola/f3b85a7e-2284-5607-b8ca-ddad7b17b76d/scratchpad/copia-desastre/forja-*.json.gz': No such file or directory
+Copia no válida: no es un archivo de copia de RIR o está corrupto.
+FAIL la base restaurada difiere
+== Suite anterior (tests/run-php.sh) en MariaDB
+ok   sin sesión → redirige a entrar
+ok   app muestra ejercicios
+ok   enlace de video de técnica
+ok   progreso persiste en el servidor
+ok   exportación JSON con cuenta y progreso
+ok   webhook con firma inválida → 400
+ok   webhook firmado → 200
+ok   cuenta pasa a Pro tras el pago
+ok   webhook de cancelación → 200
+ok   cuenta vuelve a Gratis al cancelar
+ok   backup.php genera .json.gz
+ok   borrado rechazado con contraseña errónea
+ok   la cuenta borrada ya no puede entrar
+ok   sin errores de JS []
+== (repetido tras corregir copias.php) Recuperación ante desastre en MariaDB
+OK /tmp/claude-0/-home-user-cavernicola/f3b85a7e-2284-5607-b8ca-ddad7b17b76d/scratchpad/copia-desastre2/forja-2026-12-22.json.gz (5898 bytes; usuarios: 35, progreso: 15, progreso_historial: 2, rutinas: 5, stripe_eventos: 14)
+Restaurado (usuarios: 35, progreso: 15, progreso_historial: 2, rutinas: 5, stripe_eventos: 14).
+FAIL la base restaurada difiere
+usuarios restaurados: 35
+La comparación anterior usaba SELECT *, y el orden de columnas de una base migrada (ALTER añade al final) no coincide con schema.sql.
+Comparación columna a columna:
+ok   base restaurada idéntica (71 filas)

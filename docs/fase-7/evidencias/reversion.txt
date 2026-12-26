@@ -1,0 +1,14 @@
+Código de la 6B (335c9f6) sobre una base con el esquema de la fase 7, MariaDB 10.11.14. Datos ficticios.
+== cuenta usada con la fase 7
+plan nuevo: Entrenamiento en casa · 4 días 4 días; aductores o antebrazos: true
+Entrena semana a semana / Elige la semana y el día. Anota kg y reps de cada serie y márcala como hecha. El campo de kg te muestra lo que levantaste la semana anterior. / Siguiente sesión · semana 1 / D1 ·
+ajustes nuevos tras guardar con la 6B: {"inicio":{"a":["coach"]},"metodo":"pct","lugares":{}}
+errores de página: []
+ok   la 6B abre una cuenta usada con la fase 7 sin errores y sin borrar nada
+
+1/1 pruebas pasan
+== pruebas propias de la 6B
+
+24/24 pruebas de unidad de la fase 6B pasan
+
+20/20 pruebas pasan

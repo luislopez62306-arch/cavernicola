@@ -1,0 +1,18 @@
+Copias entre versiones (datos ficticios, SQLite). v1b = código 65d26dc; v2a = código de la fase 2A.
+-- copia con 1B
+Se creó la clave de cifrado en <tmp>/backup.key. Guarda una copia FUERA de este servidor y ejecuta: php bin/clave.php confirmar
+OK <tmp>/b1/forja-2026-12-22.json.gz.enc (423 bytes; usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0)
+-- restaurar la copia 1B con 2A (--reemplazar)
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 0).
+exit 0
+usuarios [('de-1b',)] entrenos 0
+-- copia con 2A
+OK <tmp>/b2/forja-2026-12-22.json.gz.enc (474 bytes; usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 1)
+-- restaurar la copia 2A con 1B (no compatible)
+Copia no válida: el contenido no coincide con su huella (corrupta o modificada).
+exit 1
+usuarios [('de-1b',)] entrenos 0
+-- restaurar la copia 2A con 2A
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0, consentimientos: 0, stripe_disputas: 0, stripe_duplicadas: 0, entrenos: 1).
+exit 0
+usuarios [('de-1b',)] entrenos 1

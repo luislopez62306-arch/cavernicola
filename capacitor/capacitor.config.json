@@ -1,0 +1,7 @@
+{
+  "appId": "com.tuempresa.forja",
+  "appName": "RIR Hipertrofia",
+  "webDir": "../vercel-site",
+  "server": { "androidScheme": "https" },
+  "ios": { "contentInset": "always" }
+}

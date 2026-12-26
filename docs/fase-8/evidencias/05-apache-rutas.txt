@@ -1,0 +1,28 @@
+Tres colocaciones de la carpeta en Apache
+== raiz
+ok   raiz 200 /
+ok   raiz 200 /entrar.php
+ok   raiz 200 /assets/app.js?v=25
+ok   raiz 200 /sw.js
+ok   raiz 401 /api/progreso.php
+ok   raiz 403 /.htaccess
+ok   raiz 404 /no-existe.php
+ok   raiz 403 /config.php
+ok   raiz 403 /src/bootstrap.php
+ok   raiz 403 /bin/backup.php
+ok   raiz 403 /schema.sql
+ok   raiz sin HTTPS redirige
+== public
+ok   public 200 /
+ok   public 200 /entrar.php
+ok   public 200 /assets/app.js?v=25
+ok   public 200 /sw.js
+ok   public 401 /api/progreso.php
+ok   public 403 /.htaccess
+ok   public 404 /no-existe.php
+ok   public 404 /config.php
+ok   public 404 /src/bootstrap.php
+ok   public 404 /bin/backup.php
+ok   public 404 /schema.sql
+ok   public sin HTTPS redirige
+salida 0

@@ -1,0 +1,7 @@
+// Fase 7E en el navegador: preguntas rápidas y qué se comparte.
+const U = require('./util'), { test, assert, espera, abrir, sinErrores, hace, permitir, poner, nuevoUsuario, D } = U, hoy = hace(0);
+test('EC1 las preguntas rápidas dependen de los módulos activos y se contestan sin IA', async () => {
+  let u = nuevoUsuario(), x = await abrir(Object.assign(u, { vistas: true })), p = x.p; await p.setViewportSize({ width: 320, height: 800 }); await p.evaluate(() => { location.hash = 'coach'; }); const R = p.locator('.coach-rapidas'); await R.getByRole('button').first().waitFor(); assert(await R.getByRole('button').count() === 3, 'sin módulos'); await x.ctx.close();
+  u = nuevoUsuario(); ['nutricion', 'descanso', 'coach', 'coach_descanso'].forEach(t => permitir(u, t)); poner(u, 'nutri', { ['d|' + hoy + '|aaaa']: D() }); x = await abrir(Object.assign(u, { vistas: true })); p = x.p; await p.setViewportSize({ width: 320, height: 800 }); await p.evaluate(() => { location.hash = 'coach'; }); const S = p.locator('.coach-rapidas'); await S.getByRole('button', { name: 'Mi alimentación' }).click(); await p.locator('.msg-coach').first().waitFor(); assert(/g de proteína/.test(await p.locator('.msg-coach').first().textContent()));
+  const t = await p.locator('.coach-permiso').textContent(); assert(/También los promedios de tu descanso/.test(t) && /No se envía tu alimentación/.test(t), t); assert(await p.evaluate(() => document.documentElement.scrollWidth) <= 320); sinErrores(x); await x.ctx.close();
+});

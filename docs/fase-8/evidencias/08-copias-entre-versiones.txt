@@ -1,0 +1,24 @@
+SQLite, datos ficticios. 'v7' = fase 7 (2f80bf5), 'rc' = 1.0.0-rc1.
+Se creó la clave de cifrado en …/clave.key. Guarda una copia FUERA de este 
+OK …/c-v7/forja-2026-12-24.json.gz.enc (584 bytes; usuarios: 1, progreso: 0,
+OK …/c-rc/forja-2026-12-24.json.gz.enc (601 bytes; usuarios: 1, progreso: 0,
+== copia de la fase 7 restaurada con la RC1
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0
+[('cuenta-v7@ejemplo.test',)] [(1,)]
+== copia de la RC1 restaurada con la fase 7
+Restaurado (usuarios: 1, progreso: 0, progreso_historial: 0, rutinas: 0, stripe_eventos: 0
+[('cuenta-rc@ejemplo.test',)] [(1,)]
+find: '…/fotos-rc': No such file or directory
+en disco con la RC1: 
+[201,{"ok":true,"id":"9e911012486997161feaa53f6557a777"}]
+en disco con la RC1: RIRFT1
+fotografías copiadas ahora: 1)
+== copia de la RC1 con una foto, restaurada con la fase 7
+Restaurado
+fotografías repuestas: 1).
+en disco con la fase 7: JPEG image data, JFIF standard 1.01, res
+== vuelta: copia de la fase 7 con esa foto, restaurada con la RC1
+fotografías copiadas ahora: 1)
+Restaurado
+fotografías repuestas: 0).
+Fotografías: 1. Sin cifrar: 0. Sin archivo: 0.

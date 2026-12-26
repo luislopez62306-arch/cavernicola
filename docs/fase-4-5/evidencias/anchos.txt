@@ -1,0 +1,5 @@
+ok   capturas
+ok   capturas de planes, cuenta y administración
+220 pantallas medidas en 320, 375, 390, 430, 1280 px; 0 con desbordamiento
+ok   ninguna pantalla capturada se desplaza en horizontal
+3/3 pruebas pasan

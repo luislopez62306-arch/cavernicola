@@ -1,0 +1,8 @@
+== copia de la fase 4-5 restaurada con esta versión
+Restaurado (usuarios: 1, progreso: 0, …)
+salida 0
+['vieja@ejemplo.test']
+== copia de esta versión (con una semana 12) restaurada con la fase 4-5
+Restaurado (usuarios: 2, progreso: 1, …)
+salida 0
+['solo-en-la-6b@ejemplo.test', 'vieja@ejemplo.test']

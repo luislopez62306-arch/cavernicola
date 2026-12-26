@@ -1,0 +1,5 @@
+== tests/fase1/pwa.js (después)
+ok   al activarse no borra cachés de otras aplicaciones
+ok   un archivo que falló (404) se vuelve a pedir
+ok   sin conexión abre la app (no la página de error)
+ok   sin conexión guarda y conserva lo anotado

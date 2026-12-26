@@ -1,0 +1,12 @@
+== php -l
+archivos PHP: 49, errores: 0
+== node --check
+ok forja-app/public/assets/app.js
+ok forja-app/public/sw.js
+ok vercel-site/sw.js
+ok tools/motor.js
+== npm audit
+found 0 vulnerabilities
+== generados al día (build + git diff)
+OK: tools/dist/forja.html, vercel-site/index.html, forja-app/public/assets/app.js
+sin diferencias

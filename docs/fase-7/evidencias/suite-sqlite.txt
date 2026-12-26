@@ -1,0 +1,17 @@
+SQLite, clon limpio de f6dbf94, datos ficticios.
+estatica: salida 0 · 
+fase1: salida 0 · 38/38 pruebas pasan 10/10 pruebas de navegador pasan 
+fase1b: salida 0 · 108/108 pruebas pasan 
+fase2a: salida 0 · 25/25 pruebas del motor pasan 40/40 pruebas pasan 
+fase3: salida 0 · 4/4 pruebas pasan 58/58 pruebas pasan 
+fase6b: salida 0 · 24/24 pruebas de unidad de la fase 6B pasan ok paridad JS/PHP: 2900/2900 perfiles iguales 20/20 pruebas pasan 
+fase4: salida 0 · 78/78 pruebas pasan 
+fase7: salida 0 · 22/22 pruebas de unidad de la fase 7 pasan 51/51 pruebas pasan 
+
+Añadida después, con el mismo código de la app (solo cambió la batería):
+ok   CL1 activar y anotar una comida la guarda en la cuenta, y se ve en otro dispositivo
+ok   CL2 si la cuenta no responde se avisa, y el siguiente cambio sube los dos
+ok   CL3 descanso y orden del inicio también se guardan; las series anteriores no cambian
+ok   CL4 borrar el módulo vacía la cuenta y no vuelve al abrir en otro sitio
+
+4/4 pruebas pasan

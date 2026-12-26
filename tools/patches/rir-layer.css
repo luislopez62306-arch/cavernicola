@@ -1,0 +1,133 @@
+/* ===== RIR · capa de diseño =====
+   Idea: los colores de los discos olímpicos (25 rojo, 20 azul, 15 amarillo, 10 verde) son la escala de esfuerzo RIR 0–3.
+   El resto de la interfaz es monocromo (goma de suelo + tiza) para que el color siempre signifique esfuerzo o hecho.
+   Tipografía: Archivo, una sola familia; el ancho (75 % ↔ 125 %) hace el contraste en titulares y cifras. */
+:root{
+  --bg:#191C1F; --surface:#212528; --surface-2:#2A2F33; --line:#353B40; --line-2:#4C545A;
+  --fg:#ECEEEA; --fg2:#C8CDCF; --mut:#A7AEB2; --dim:#949CA1;
+  --gold:#ECEEEA; --gold-soft:#2A2F33; --ink:#191C1F; --gold-ink:#191C1F;
+  --p0:#E5483D; --p1:#4A86E8; --p2:#F0BE2E; --p3:#33A86A; --p4:#ECEEEA; --done:#33A86A;
+  --ember:#F0665C; --ember-soft:color-mix(in srgb,#E5483D 12%,var(--surface));
+  --display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"Archivo",system-ui,sans-serif;
+  --r-lg:16px; --r-md:10px; --r-sm:6px;
+  color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#E3E6E4; --surface:#F4F5F3; --surface-2:#EAEDEB; --line:#CBD1CE; --line-2:#A9B2AE;
+  --fg:#16191C; --fg2:#343A3F; --mut:#4F575C; --dim:#5B6368;
+  --gold:#16191C; --gold-soft:#EAEDEB; --ink:#F4F5F3; --gold-ink:#F4F5F3;
+  --p0:#D63A2F; --p1:#2F6FD6; --p2:#D9A514; --p3:#23874F; --p4:#FFFFFF; --done:#23874F;
+  --ember:#C8322A; --ember-soft:color-mix(in srgb,#D63A2F 10%,var(--surface));
+  color-scheme:light;
+}
+body{font-family:var(--body);font-size:16px;line-height:1.55;font-stretch:100%;background:var(--bg);color:var(--fg)}
+.num,.kpi b,.strip b,.sh-stat b,.kbox b,#restT{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:none;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
+h1{font-size:clamp(40px,6.2vw,74px);letter-spacing:-.035em;line-height:.96}
+h1 span{display:block;color:var(--fg);font-stretch:75%;font-weight:300;letter-spacing:-.01em;margin-top:.06em}
+h2{font-size:clamp(30px,4.2vw,46px)}
+h3{font-size:20px;font-stretch:110%;letter-spacing:-.01em}
+.eyebrow{font-family:var(--body);font-size:13.5px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0}
+.eyebrow::before{display:none!important}
+.lead{font-size:18px;line-height:1.55;color:var(--fg2);max-width:34em}
+a{color:var(--fg);text-decoration-thickness:1px;text-underline-offset:3px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+::selection{background:var(--p2);color:#16191C}
+
+/* etiquetas pequeñas: frase normal, sin tracking */
+.strip span,.sh-stat span,.sh-cap,.sh-tags span,.edit>span,.mine,.rest span,.spark,.tch small,.tech b,.tf,.kbox span,.mtbl th,.chg b,.vrow b,.pcard>b,.wu-n,.kpi span,.ring .v small,.tip small,.phase .tag,.mtag{font-family:var(--body);letter-spacing:0;text-transform:none}
+
+/* navegación */
+.nav{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-stretch:125%;font-weight:900;font-size:24px;letter-spacing:-.03em;color:var(--fg)}
+.brand b{display:none}
+.nav ul a{color:var(--mut);font-weight:500;font-size:14.5px}
+.nav ul a:hover,.nav ul a[aria-current]{color:var(--fg)}
+.theme-btn{flex-shrink:0;min-height:36px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--fg2);font:500 13.5px var(--body)}
+.theme-btn:hover{border-color:var(--line-2);color:var(--fg)}
+
+/* superficies: planas, el color se reserva para esfuerzo */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.hero-bg{background:none}
+.hero-bg::before,.hero-bg::after,.session-head::before,.session-head::after,.stat-card::before,.stat-card::after{display:none!important}
+.session-head,.stat-card{background:var(--surface);border:1px solid var(--line)}
+.wk,.day,.ex{background:var(--surface)}
+.phase,.next,.wu,.variant,.ex-note{background:var(--surface-2);border-color:var(--line)}
+.ex-note{color:var(--fg);border-left-color:var(--p2)}
+.m:hover,.tip:hover{border-color:var(--line-2)}
+.sh-ghost{color:var(--fg);opacity:.04}
+
+/* botones */
+.btn{border-radius:var(--r-md);border:1px solid var(--line-2);background:transparent;color:var(--fg);font-weight:600}
+.btn:hover{border-color:var(--fg2)}
+.btn.gold{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.btn.gold:hover{background:var(--fg2);border-color:var(--fg2)}
+.tick[aria-pressed="true"]{background:var(--done);border-color:var(--done);color:#fff}
+.ex.complete{border-color:color-mix(in srgb,var(--done) 55%,var(--line))}
+.wu-item[aria-pressed=true] .wu-c{background:var(--done);border-color:var(--done);color:#fff}
+.chip{color:var(--fg2);border-color:var(--line-2)}
+.chip.gold{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.sh-bar i,.bar i{background:var(--done)}
+.mz.on{fill:var(--p2);stroke:var(--p2);filter:none}
+
+/* portada */
+.hero{padding-top:clamp(40px,7vw,88px);padding-bottom:clamp(32px,5vw,56px);align-items:start}
+.hero .cta{margin-top:28px}
+.strip{border-color:var(--line)}
+.strip b{font-family:var(--display);font-stretch:125%;font-weight:800;color:var(--fg);letter-spacing:-.03em}
+.strip span{font-size:13.5px;color:var(--mut)}
+.kpi{background:var(--surface-2);border-radius:var(--r-md)}
+.kpi b{font-stretch:112%;font-weight:700;color:var(--fg)}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.ring .v b{font-stretch:112%}
+
+/* el elemento propio: la manga de la barra con discos 0–4 */
+.reserve{margin-top:36px;padding-top:24px;border-top:1px solid var(--line);max-width:520px}
+.reserve>p:first-child{font-weight:600;font-size:15px;margin-bottom:14px}
+.sleeve{display:flex;align-items:center;gap:6px;position:relative}
+.sleeve::before{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:var(--line-2)}
+.sleeve button{position:relative;width:52px;border-radius:7px;border:2px solid transparent;display:flex;align-items:center;justify-content:center;padding:0;transition:transform .15s}
+.sleeve button b{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:18px;color:#fff}
+.sleeve [data-r="0"]{height:96px;background:var(--p0)}
+.sleeve [data-r="1"]{height:84px;background:var(--p1)}
+.sleeve [data-r="2"]{height:72px;background:var(--p2)} .sleeve [data-r="2"] b{color:#16191C}
+.sleeve [data-r="3"]{height:60px;background:var(--p3)}
+.sleeve [data-r="4"]{height:48px;background:var(--p4);border-color:var(--line-2)} .sleeve [data-r="4"] b{color:#16191C}
+.sleeve button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:3px}
+.sleeve button:hover{transform:translateY(-2px)}
+.res-out{margin-top:16px;color:var(--fg2);font-size:15px;min-height:3em;max-width:32em}
+
+/* insignia RIR por ejercicio y escala del método */
+.rirb{--c:var(--p2);padding-left:11px!important;box-shadow:inset 4px 0 0 var(--c);font-weight:600;color:var(--fg)!important}
+.rirb[data-r="0"]{--c:var(--p0)} .rirb[data-r="1"]{--c:var(--p1)} .rirb[data-r="3"]{--c:var(--p3)} .rirb[data-r="4"]{--c:var(--line-2)}
+.rir-scale b{color:#fff;font-family:var(--display);font-stretch:112%}
+.rir-scale b[data-r="0"]{background:var(--p0)} .rir-scale b[data-r="1"]{background:var(--p1)} .rir-scale b[data-r="2"]{background:var(--p2);color:#16191C} .rir-scale b[data-r="3"]{background:var(--p3)}
+.rx .big{font-family:var(--display);font-stretch:112%;font-weight:700}
+.mtag{font-size:12.5px;color:var(--mut);font-weight:500}
+.ex-name{font-stretch:106%;font-weight:700;letter-spacing:-.01em}
+
+/* descanso */
+.rest{background:var(--surface-2);border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.rest span{font-size:13px;color:var(--mut)}
+#restT{font-family:var(--display);font-stretch:112%;font-weight:800;color:var(--fg)}
+
+/* fases y técnicas */
+.phase .tag{background:var(--fg);color:var(--bg);font-size:13px;font-weight:700;border-radius:var(--r-sm)}
+.tech{border-color:var(--line);background:var(--surface-2)} .tech b{color:var(--fg);font-size:13px} .tech span{color:var(--fg2)}
+.tip-day{background:var(--surface-2);color:var(--fg);border:1px solid var(--line)}
+.tip-day .eyebrow{color:var(--mut)} .tip-day .btn{background:transparent;color:var(--fg);border-color:var(--line-2)}
+.tab[aria-selected=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.day[aria-pressed="true"],.seg button[aria-pressed="true"],.wk[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.save-state i{background:var(--dim)} .save-state.ok i{background:var(--done)}
+@media (max-width:640px){
+  .sleeve button{width:auto;flex:1}
+  .sleeve [data-r="0"]{height:80px}.sleeve [data-r="1"]{height:70px}.sleeve [data-r="2"]{height:60px}.sleeve [data-r="3"]{height:50px}.sleeve [data-r="4"]{height:40px}
+  .theme-btn{order:2}
+}
+.sh-stat b{font-stretch:100%;letter-spacing:-.01em}
+.mz.on{fill:var(--fg);stroke:var(--fg)}
+.wk[aria-pressed="true"] *,.day[aria-pressed="true"] *{color:inherit!important;opacity:.85}
+.wk[aria-pressed="true"] b,.day[aria-pressed="true"] b{opacity:1}
+.toolrow .mut.small{flex-basis:100%;font-size:14px}
+.sh-ghost{display:none}
+.fin{border-left:4px solid var(--p0)} .fin b{color:var(--fg)}

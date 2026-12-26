@@ -1,0 +1,13 @@
+# php -l
+56 archivos PHP, 0 con errores
+# composer audit
+Composer plugins have been disabled for safety in this non-interactive session.
+Set COMPOSER_ALLOW_SUPERUSER=1 if you want to allow plugins to run as root/super user.
+Do not run Composer as root/super user! See https://getcomposer.org/root for details
+No security vulnerability advisories found.
+# npm audit
+found 0 vulnerabilities
+# fuentes y generados coinciden
+sin diferencias
+# archivos con posibles secretos (git ls-files)
+ninguno

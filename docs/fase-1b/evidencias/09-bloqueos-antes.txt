@@ -1,0 +1,8 @@
+FAIL X1 con su cuenta bajo ataque, la persona sigue entrando desde su dispositivo  ·  sin marca de dispositivo
+FAIL X2 un dispositivo desconocido sigue frenado y la recuperación por correo lo desbloquea  ·  sigue fuera tras recuperar
+ok   X3 la marca inventada o de otra cuenta no salta el freno
+ok   X4 con la marca también hay límite de intentos
+FAIL X5 cambiar la contraseña anula las marcas anteriores  ·  no se renovó: 200
+ok   X6 pedir muchos enlaces a nombre de otro no invalida el último que recibió
+
+3/6 pruebas pasan

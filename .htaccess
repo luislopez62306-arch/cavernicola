@@ -1,0 +1,10 @@
+# Para cuando se despliega el repositorio entero en public_html (Git de Hostinger):
+# solo se publican forja-app/ y la portada; nada de historial, pruebas ni herramientas.
+Options -Indexes
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule ^(tools|tests|docs|node_modules|capacitor|vercel-site|claves-rir|backups-rir|fotos-rir)(/|$) - [F,L]
+RewriteRule \.key$ - [F,L]
+RewriteRule (^|/)(package(-lock)?\.json|[^/]+\.(md|py|sh))$ - [F,L]
+</IfModule>

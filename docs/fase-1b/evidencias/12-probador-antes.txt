@@ -1,0 +1,8 @@
+FAIL T1 sin credenciales se informa OMITIDO y no se llama a nada  ·  stripe: 1 Could not open input file: /tmp/tmp.vrN7LitjTd/app/bin/probar-servicios.php | 
+FAIL T2 con una clave real de cobro se niega a probar  ·  Could not open input file: /tmp/tmp.vrN7LitjTd/app/bin/probar-servicios.php | 
+FAIL T3 Stripe en modo prueba: precio, avisos y sesión de prueba que se cierra  ·  Could not open input file: /tmp/tmp.vrN7LitjTd/app/bin/probar-servicios.php | 
+FAIL T4 si faltan eventos en el webhook lo dice  ·  Could not open input file: /tmp/tmp.vrN7LitjTd/app/bin/probar-servicios.php | 
+FAIL T5 el correo de prueba exige destinatario y sale por el transporte configurado  ·  Could not open input file: /tmp/tmp.vrN7LitjTd/app/bin/probar-servicios.php | 
+FAIL T6 la IA cuesta dinero: sin --confirmo-coste no se llama; con un doble de la librería se valida la respuesta  ·  Could not open input file: /tmp/tmp.vrN7LitjTd/app/bin/probar-servicios.php | 
+
+0/6 pruebas pasan

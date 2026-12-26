@@ -1,0 +1,15 @@
+== Reversión: código de e768fdd (anterior a la fase 1) sobre una base con el esquema NUEVO (SQLite)
+ok   sin sesión → redirige a entrar
+ok   app muestra ejercicios
+ok   enlace de video de técnica
+ok   progreso persiste en el servidor
+ok   exportación JSON con cuenta y progreso
+ok   webhook con firma inválida → 400
+ok   webhook firmado → 200
+ok   cuenta pasa a Pro tras el pago
+ok   webhook de cancelación → 200
+ok   cuenta vuelve a Gratis al cancelar
+ok   backup.php genera .json.gz
+ok   borrado rechazado con contraseña errónea
+ok   la cuenta borrada ya no puede entrar
+ok   sin errores de JS []

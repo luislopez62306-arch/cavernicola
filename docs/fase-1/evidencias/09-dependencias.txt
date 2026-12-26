@@ -1,0 +1,6 @@
+== composer audit (forja-app)
+No security vulnerability advisories found.
+== npm audit
+found 0 vulnerabilities
+== php -l
+sin errores de sintaxis si no hay líneas ERROR

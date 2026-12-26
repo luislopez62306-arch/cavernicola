@@ -1,0 +1,71 @@
+# Fase 3 · Archivos modificados (respecto a la 2A final, 09c37d3)
+
+A = nuevo · M = modificado. Los generados (`app.js`, `app_body.html`, `vercel-site/index.html`, `tools/dist`, `data/`) salen de `python3 tools/build.py`.
+
+```
+M	.claude/skills/entrenador-hipertrofia/SKILL.md
+M	.claude/skills/entrenador-hipertrofia/plantilla-plan.json
+M	.github/workflows/test.yml
+M	DEPLOY.md
+M	docs/ARQUITECTURA.md
+M	forja-app/README.md
+M	forja-app/bin/backup.php
+A	forja-app/bin/ia.php
+M	forja-app/bin/migrar.php
+M	forja-app/bin/probar-servicios.php
+M	forja-app/composer.json
+M	forja-app/composer.lock
+M	forja-app/config.example.php
+A	forja-app/data/ejercicios.json
+M	forja-app/data/plan.json
+A	forja-app/data/seguridad.json
+A	forja-app/migracion-fase3.sql
+A	forja-app/public/api/coach.php
+M	forja-app/public/api/progreso.php
+M	forja-app/public/app.php
+M	forja-app/public/assets/app.js
+A	forja-app/public/assets/coach.js
+M	forja-app/public/assets/style.css
+M	forja-app/public/exportar.php
+M	forja-app/public/generador.php
+M	forja-app/public/privacidad.php
+M	forja-app/public/sw.js
+M	forja-app/schema.sql
+M	forja-app/src/bootstrap.php
+A	forja-app/src/coach.php
+A	forja-app/src/coach_contexto.php
+M	forja-app/src/consentimiento.php
+M	forja-app/src/copias.php
+M	forja-app/src/generador.php
+M	forja-app/src/historial.php
+M	forja-app/src/ia.php
+A	forja-app/src/ia_consumo.php
+A	forja-app/src/ia_proveedor.php
+M	forja-app/src/layout.php
+M	forja-app/src/progreso.php
+A	forja-app/src/texto_seguro.php
+M	package.json
+M	tests/fase1b/servicios.js
+A	tests/fase3/app.js
+A	tests/fase3/casos-dolor.json
+A	tests/fase3/coach.js
+A	tests/fase3/comun.js
+A	tests/fase3/conflictos.js
+A	tests/fase3/consentimiento.js
+A	tests/fase3/consumo.js
+A	tests/fase3/historial.js
+A	tests/fase3/ia_falsa.js
+A	tests/fase3/main.js
+A	tests/fase3/unit.js
+M	tests/run-fase1b.sh
+A	tests/run-fase3.sh
+M	tools/build.py
+M	tools/dist/forja.html
+M	tools/forja.tpl.html
+M	tools/motor-ui.js
+M	tools/php-sync.js
+A	tools/seguridad.js
+A	tools/seguridad.json
+M	vercel-site/index.html
+M	vercel-site/sw.js
+```

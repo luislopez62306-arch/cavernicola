@@ -1,0 +1,4 @@
+FAIL al activarse no borra cachés de otras aplicaciones
+FAIL un archivo que falló (404) se vuelve a pedir
+FAIL sin conexión abre la app (no la página de error)
+FAIL sin conexión guarda y conserva lo anotado

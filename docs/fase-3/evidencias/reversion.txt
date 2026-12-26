@@ -1,0 +1,76 @@
+ok   M1 todos los ejercicios del plan y del generador tienen identificador de catálogo, único y corto
+ok   M2 los nombres antiguos o equivalentes comparten identificador y los desconocidos tienen uno estable
+ok   M3 series directas e indirectas por músculo
+ok   M4 descarta cargas, repeticiones y RIR imposibles sin romperse
+ok   M5 sin historial no inventa una carga; con datos de otro bloque la estima y lo dice
+ok   M6 tope del rango en todas las series: subir un paso, con explicación
+ok   M7 dentro del rango: mantener el peso y sumar una repetición
+ok   M8 muy por debajo del rango, o dos sesiones seguidas por debajo: bajar, sin pasarse del 10 %
+ok   M9 series sin completar o al fallo cuando pedía margen: no subir
+ok   M10 principiante frente a avanzado
+ok   M11 con molestia en el ejercicio no propone carga y manda parar y consultar
+ok   M12 cansado hoy: no sube; semana de descarga: igual o menos
+ok   M13 las sesiones de descarga no cuentan para progresar
+ok   M14 ejercicios asistidos, con peso corporal y combinados
+ok   M15 determinista y sin modificar lo que recibe
+ok   M16 estancamiento solo con varias sesiones comparables
+ok   M17 historial de récords en orden, sin repetir marcas iguales
+ok   M18 el historial se deriva de las series, conserva el ejercicio de cada serie y sobrevive a un cambio de rutina
+ok   M19 la recuperación es una estimación y sin datos no se inventa
+ok   M20 la descarga solo se sugiere con dos señales, más exigente para principiantes
+ok   M21 equipamiento: avisa y propone otro ejercicio del mismo músculo que sí se puede hacer
+ok   M22 adherencia: semanas con entrenamiento y días por semana
+ok   M23 informe para el coach IA: sin datos personales ni de salud si no se autorizan
+ok   M24 quien llega al tope del rango no está estancado: le toca subir
+ok   M25 una serie de 0 kg en un ejercicio con peso no cuenta; en uno corporal sí
+
+25/25 pruebas del motor pasan
+ok   S1 la serie marcada queda en el historial del navegador
+ok   S2 el historial sobrevive a un bloque nuevo y a recargar
+ok   S3 la sugerencia usa el historial
+ok   S4 sin cuentas, las respuestas quedan solo en este navegador
+ok   S5 390px sin desplazamiento lateral
+ok   S6 sin errores de JavaScript 
+ok   G1 rutina_sin_salud borra de verdad las indicaciones de cada ejercicio y el finisher (IA)
+ok   G2 en rutinas por reglas se borran las indicaciones de la molestia y se conservan las normales
+ok   G3 borrar datos de salud limpia la rutina de la IA guardada
+ok   G4 borrar datos de salud limpia el plan adoptado y sus copias anteriores, sin tocar las series
+ok   G5 con la autorización retirada el plan adoptado se sirve sin la indicación, pero no se borra
+ok   G6 sin autorización el servidor no guarda un plan con indicaciones de molestia
+ok   G7 la migración termina de borrar lo que la versión 1B dejó a medias
+ok   G8 un plan normal no se altera aunque una indicación mencione la zona lumbar
+ok   G9 sin autorización la app no usa la molestia; con ella adopta el plan marcado como dato de salud
+ok   G10 un dispositivo con una medición sin enviar no la recupera después de borrar los datos de salud
+ok   H1 el historial se guarda, es repetible, se puede quitar un registro y cada quien ve solo lo suyo
+ok   H2 entradas inválidas o maliciosas no se guardan y no provocan errores
+ok   H3 las series conservan RIR, fecha e identificador; lo demás se descarta
+ok   H4 reiniciar no borra el historial y el servidor anota lo que el dispositivo no traía
+ok   H10 la red de seguridad descarta un peso que no es un número
+ok   H5 copia y restauración incluyen el historial; exportar lo entrega; borrar la cuenta lo elimina
+ok   H6 migrar una base de la fase 1B crea la tabla del historial sin tocar los datos
+ok   H7 migracion-fase2a.sql hace lo mismo en MariaDB
+ok   H8 sin autorización de recuperación el servidor no guarda ni muestra esas respuestas
+ok   H9 borrar las respuestas de recuperación (o los datos de salud) las quita también de las copias, sin tocar lo demás
+ok   A1 marcar series guarda RIR, fecha y ejercicio, y arma el historial; desmarcar lo corrige
+ok   A2 la sugerencia explica, no rellena nada y solo muestra la subida cuando se acepta
+ok   A3 se puede rechazar o cambiar la sugerencia, y una sesión nueva la recalcula
+ok   A4 el historial sobrevive a "volver al plan original" y a empezar otro bloque
+ok   A5 cambiar un ejercicio no mezcla sus registros con los del otro
+ok   A6 marcar molestia quita la carga y avisa; sin autorización no se guarda
+ok   A7 sueño, agujetas y cansancio solo se piden con autorización y no cambian cargas solos
+ok   A8 con equipo limitado propone otro ejercicio y sus series quedan a su nombre
+ok   A9 la descarga se sugiere con varias señales y solo se aplica si se acepta
+ok   A10 historial por ejercicio: récords, estimación con sus límites, estancamiento y borrar un registro
+ok   A11 sin conexión el historial queda pendiente y llega después, incluso si hubo un reinicio en otro dispositivo
+ok   A12 en móvil el panel y la sugerencia caben sin desplazamiento lateral y sin fallos de accesibilidad
+ok   A13 el registro anterior a la 2A (sin ejercicio ni fecha) se sigue viendo y pasa al historial al cambiar de rutina
+ok   A14 cargas y repeticiones imposibles no entran en el historial ni en las sugerencias
+ok   A15 con la misma sesión, a quien empieza se le pide repetirla y a quien tiene experiencia se le propone subir
+ok   A16 la exportación incluye el historial y el informe para el coach no lleva datos personales
+ok   A17 el generador de rutinas respeta el equipo marcado
+ok   A18 cambiar un ejercicio no le pasa a la alternativa los registros anteriores a la 2A
+ok   A19 importar un archivo con historial mal formado no rompe la app y solo entra lo válido
+ok   A20 un registro sin nombre se muestra con el del catálogo, no en blanco
+ok   A21 la experiencia y los días guardados preseleccionan el generador también al volver a abrir
+
+41/41 pruebas pasan

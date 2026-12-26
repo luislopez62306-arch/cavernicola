@@ -1,0 +1,4 @@
+FAIL H10 la red de seguridad no inventa un peso de 0 kg a partir de un texto  ·  {"ej":"press-banca-inclinado","n":"","m":"","f":"2026-03-09","w":2,"b":1,"d":1,"obj":null,"np":null,"dl":0,"c":0,"s":[[0,8,null],[42.5,8,null]]}
+FAIL A20 un registro sin nombre se muestra con el del catálogo, no en blanco  ·  [""]
+
+0/2 pruebas pasan

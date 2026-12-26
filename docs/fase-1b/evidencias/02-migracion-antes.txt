@@ -1,0 +1,6 @@
+FAIL M1 migrar una base de la fase 1 conserva los datos, es repetible y no inventa verificaciones  ·  Command failed: php /home/user/cavernicola/tests/fase1/sql.php /tmp/tmp.64Zk8pITXz/m1/config.php SELECT email, email_estado, verificado_en, pro_hasta, pro_bloqueo, checkout_n FROM usuarios ORDER BY id [] | PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such column: email_estado in /home/user/cavernicola/tests/fase1/sql.php:6 | Stack trace:
+FAIL M2 migrar directamente desde la versión original (antes de la fase 1)  ·  Command failed: php /home/user/cavernicola/tests/fase1/sql.php /tmp/tmp.64Zk8pITXz/m2/config.php SELECT email_estado, gen FROM usuarios [] | PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such column: email_estado in /home/user/cavernicola/tests/fase1/sql.php:6 | Stack trace:
+     (M3 omitida: requiere MariaDB; no cuenta como verificada en SQLite)
+ok   M3 migracion-fase1b.sql hace lo mismo en MariaDB
+
+1/3 pruebas pasan

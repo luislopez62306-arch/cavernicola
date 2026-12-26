@@ -1,0 +1,11 @@
+{
+  "name": "forja",
+  "private": true,
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "test": "node tests/e2e-static.js && node tests/fase1/pwa.js && bash tests/run-php.sh && bash tests/run-fase1.sh && bash tests/run-fase1b.sh && bash tests/run-fase2a.sh && bash tests/run-fase3.sh && bash tests/run-fase4.sh && bash tests/run-fase6b.sh && bash tests/run-fase7.sh && bash tests/run-fase8.sh"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.2"
+  }
+}

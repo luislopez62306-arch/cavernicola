@@ -1,0 +1,11 @@
+FAIL H1 el historial se guarda, es repetible, se puede quitar un registro y cada quien ve solo lo suyo  ·  condición falsa
+FAIL H2 entradas inválidas o maliciosas no se guardan y no provocan errores  ·  422
+FAIL H3 las series conservan RIR, fecha e identificador; lo demás se descarta  ·  {"kg":"60","r":"8","ok":true}
+FAIL H4 reiniciar no borra el historial y el servidor anota lo que el dispositivo no traía  ·  Cannot convert undefined or null to object
+FAIL H5 copia y restauración incluyen el historial; exportar lo entrega; borrar la cuenta lo elimina  ·  Command failed: php /home/user/cavernicola/tests/fase1/sql.php /tmp/tmp.YIXtSCvidH/app/config
+FAIL H6 migrar una base de la fase 1B crea la tabla del historial sin tocar los datos  ·  condición falsa
+skip H7 migracion-fase2a.sql hace lo mismo en MariaDB  ·  requiere MariaDB; NO verificada en esta ejecución
+FAIL H8 sin autorización de recuperación el servidor no guarda ni muestra esas respuestas  ·  {"ok":true,"gen":0}
+FAIL H9 borrar las respuestas de recuperación (o los datos de salud) las quita también de las copias, sin tocar lo demás  ·  recup_borrar dejó respuestas
+
+0/8 pruebas pasan

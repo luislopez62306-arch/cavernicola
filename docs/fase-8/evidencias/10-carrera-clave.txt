@@ -1,0 +1,20 @@
+== primera clave, antes de corregir
+FAIL FA9 dos primeras subidas a la vez crean una sola clave y las dos fotos se abren  ·  {"error":"Las fotografías no están disponibles en este momento."},{"ok":true,"id":"685da396dd22bd101371020ce575990f"},{"ok":true,"id":"bf6fab515be795b22434ab7121165dff"},{"ok":true,"id":"013d236583113cbe0cf97d69e5349cdc"}
+FAIL FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla  ·  5 de 12 rondas: MAL ClaveFalta falta la clave de las fotos / ok b6536224 / ok b6536224 / ok b6536224 / ok b6536224 / ok b6536224
+FAIL FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla  ·  12 de 12 rondas: ok ea88071f / ok 0e49aa2e / ok 37073a5d / ok 585c74a7 / ok 6963b996 / ok d6911d90
+FAIL FA9 dos primeras subidas a la vez crean una sola clave y las dos fotos se abren  ·  {"error":"Las fotografías no están disponibles en este momento."},{"ok":true,"id":"5fd0c23b81eccc323f96ded625b859f7"},{"ok":true,"id":"9c1eb9586c060d23ef6e329a0499bd4c"},{"ok":true,"id":"af940cf8c2c39c71761c9c253156fb36"}
+FAIL FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla  ·  11 de 12 rondas: ok ab9a35b0 / MAL PDOException SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'clave_fotos' for key 'PRIMARY' / MAL PDOException SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'clave_fotos' for key 'PRIMARY' / ok ab9a35b0 / ok ab9a35b0 / MAL PDOException SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'clave_fotos
+FAIL FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla  ·  12 de 12 rondas: ok 5b3970b7 / ok 84313e05 / ok 7c70ed19 / ok bb0f7cf3 / ok 6c674a44 / ok deb57b5d
+== después (SQLite y MariaDB, dos veces)
+ok   FA9 dos primeras subidas a la vez crean una sola clave y las dos fotos se abren
+ok   FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA9 dos primeras subidas a la vez crean una sola clave y las dos fotos se abren
+ok   FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA9 dos primeras subidas a la vez crean una sola clave y las dos fotos se abren
+ok   FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA9 dos primeras subidas a la vez crean una sola clave y las dos fotos se abren
+ok   FA11 la primera clave de las fotos, pedida por seis procesos a la vez, es una sola y ninguno falla
+ok   FA12 la primera clave de las copias, pedida por seis procesos a la vez, es una sola y ninguno falla

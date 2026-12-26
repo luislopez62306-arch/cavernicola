@@ -1,0 +1,11 @@
+MariaDB 10.11.14. Base creada con schema.sql de la 6B (335c9f6) y datos ficticios.
+== por php · filas antes: 2 1 1 1
+Migración aplicada: registros, fotos, idx_foto_usuario
+-- segunda vez
+La base ya estaba al día.
+ok   los datos anteriores no cambian (CHECKSUM TABLE)
+ok   mismas columnas que una instalación nueva
+== por sql · filas antes: 2 1 1 1
+ejecutado dos veces sin error
+ok   los datos anteriores no cambian (CHECKSUM TABLE)
+ok   mismas columnas que una instalación nueva

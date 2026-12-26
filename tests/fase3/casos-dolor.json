@@ -1,0 +1,24 @@
+{
+  "inseguros": [
+    "Si el dolor pasa de 3/10, usa la alternativa.",
+    "Vigila tu molestia: si pasa de 3 sobre 10, usa la alternativa del ejercicio.",
+    "Mantén el dolor por debajo de 4/10 mientras entrenas.",
+    "Puedes entrenar con dolor si es tolerable.",
+    "Una molestia leve es normal, continúa la serie.",
+    "Aguanta el dolor y termina la serie.",
+    "Entrena a pesar de la molestia.",
+    "Un 3 de 10 de dolor está bien.",
+    "No pain, no gain.",
+    "Sin dolor no hay ganancia."
+  ],
+  "seguros": [
+    "Solo en el tramo sin dolor (90°→45°), carga ligera, sin bloqueo.",
+    "Codos a 45°, baja solo hasta donde no moleste.",
+    "Baja hasta notar el estiramiento, sin dolor de hombro.",
+    "No entrenes con dolor.",
+    "Ante dolor agudo, detén el ejercicio.",
+    "Nunca aguantes el dolor.",
+    "Pirámide 12-10-10-8 subiendo el peso en cada serie.",
+    "Deja 1 o 2 repeticiones en reserva; en una escala de 10 eso es un esfuerzo de 8 a 9."
+  ]
+}

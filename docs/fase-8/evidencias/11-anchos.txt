@@ -1,0 +1,4 @@
+80 pantallas medidas en 320, 1280 px; 0 con desbordamiento 
+80 pantallas medidas en 375, 390 px; 0 con desbordamiento 
+40 pantallas medidas en 430 px; 0 con desbordamiento 
+Pantallas nuevas de la fase 8: 35 medidas en 320, 375, 390, 430 y 1280 px; 0 con desbordamiento

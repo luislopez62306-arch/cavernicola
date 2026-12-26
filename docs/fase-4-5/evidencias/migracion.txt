@@ -1,0 +1,15 @@
+Comprobado en MariaDB sobre el esquema de la fase 3 (commit b94ef19), comparando columnas con una instalación nueva.
+mig_sql: 154 columnas
+mig_php: 154 columnas
+mig_nuevo: 154 columnas
+== migracion-fase4.sql frente a instalación nueva
+sin diferencias
+== bin/migrar.php frente a instalación nueva (solo cambia el signo de dos enteros)
+137c137
+< usuarios	pago_fallido_ts	int(11)	NO	0
+---
+> usuarios	pago_fallido_ts	int(10) unsigned	NO	0
+143c143
+< usuarios	stripe_cancela	int(11)	NO	0
+---
+> usuarios	stripe_cancela	int(10) unsigned	NO	0

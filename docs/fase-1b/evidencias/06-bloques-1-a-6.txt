@@ -1,0 +1,62 @@
+ok   H1 sin autorización no se guardan medidas, y lo demás sí
+ok   H2 lo que ya estaba guardado no se muestra sin autorización, pero tampoco se pierde
+ok   H3 al autorizar en Cuenta se ven y se pueden añadir
+ok   H4 autorizar exige marcar la casilla y el token del formulario
+ok   H5 retirar la autorización oculta sin borrar y deja constancia
+ok   H6 borrar mis datos de salud los quita también de las copias y rutinas, sin tocar el entrenamiento ni a otros
+ok   H7 el generador no usa una lesión sin autorización, ni gasta cupo
+ok   H8 un reinicio desde un dispositivo que no veía las medidas no las borra
+ok   H9 la descarga de datos incluye las medidas guardadas y el historial de autorizaciones
+ok   H10 en el navegador: sin autorizar no hay formulario de medidas; al autorizar aparece
+ok   M1 migrar una base de la fase 1 conserva los datos, es repetible y no inventa verificaciones
+ok   M2 migrar directamente desde la versión original (antes de la fase 1)
+skip M3 migracion-fase1b.sql hace lo mismo en MariaDB  ·  requiere MariaDB; NO verificada en esta ejecución
+ok   S1 pulsar pagar dos veces reutiliza la misma sesión abierta
+ok   S2 seis pagos simultáneos desde sesiones distintas dan una sola sesión de Stripe
+ok   S3 si Stripe ya tiene una suscripción viva (se perdieron los avisos), no se crea otra y se activa Pro
+ok   S4 quien canceló puede volver a suscribirse
+ok   S5 pago completado cuyo aviso no llegó: volver a pulsar no cobra otra vez
+ok   S6 una segunda suscripción pagada se cancela en Stripe, se conserva la primera y se avisa
+ok   S7 si la "primera" ya estaba cancelada en Stripe, se adopta la nueva sin cancelarla
+ok   S8 si no se puede cancelar la duplicada, queda pendiente y la reconciliación la reintenta
+ok   S9 el checkout da una fecha de fin desde el primer momento (la real si Stripe responde)
+ok   S10 un Pro de Stripe sin fecha no es Pro indefinido; uno puesto a mano sí se respeta
+ok   S11 una suscripción activa sin fecha de periodo recibe un máximo de 35 días
+ok   S12 un cobro atrasado da 7 días de gracia, no el periodo entero, y repetirlo no los alarga
+ok   S13 un reembolso total suspende Pro aunque la suscripción siga activa; uno parcial no
+ok   S14 un pago posterior levanta el reembolso; un reembolso atrasado no bloquea a quien ya volvió a pagar
+ok   S15 una disputa suspende Pro y si se gana lo devuelve
+ok   S16 una disputa perdida mantiene el bloqueo y cancela la suscripción
+ok   S17 si el cierre de la disputa llega antes que la apertura, gana el cierre
+ok   S18 si no se puede consultar el cargo, se responde error para que Stripe reintente
+ok   S19 borrar la cuenta cierra la sesión de pago abierta
+ok   S20 borrar la cuenta cancela todas las suscripciones vivas del cliente
+ok   S21 la reconciliación corrige cancelaciones, renovaciones y pagos cuyo aviso no llegó
+ok   S22 --solo-comprobar informa sin cambiar nada
+ok   S23 con Stripe caído no se quita ni se da acceso, se avisa y sale con error
+ok   S24 una suscripción que Stripe no conoce no se toca: se avisa (p. ej. claves de otro modo)
+ok   S25 un pago sin cuenta correspondiente genera una alerta
+ok   R1 la copia sale cifrada: no se lee ni un correo en el archivo
+ok   R2 copia cifrada y restauración devuelven los mismos datos
+ok   R3 un solo byte cambiado (cabecera o contenido) hace que se rechace sin tocar la base
+ok   R4 con otra clave no se abre y el mensaje lo explica
+ok   R5 la clave queda fuera de la web, aparte de las copias y con permisos 600
+ok   R6 si la clave desaparece no se genera otra en silencio
+ok   R7 al rotar la clave, las copias viejas siguen abriendo y las nuevas usan la nueva
+ok   R8 una copia hecha con el código de la fase 1 (sin cifrar) se restaura
+ok   R9 --sin-cifrar sigue disponible y avisa
+ok   R10 --cifrar-antiguas convierte las copias en claro, verificadas
+ok   R11 confirmar la copia externa de la clave quita el aviso
+ok   R12 al restaurar, un Pro de Stripe sin fecha recibe una provisional y no queda indefinido
+ok   V1 al registrarse queda pendiente y llega un enlace; en la base solo se guarda su huella
+ok   V2 sin confirmar se puede entrenar, pero no pagar ni usar el coach IA
+ok   V3 abrir el enlace sin sesión pide entrar y después lo confirma
+ok   V4 el enlace de una cuenta no sirve dentro de otra
+ok   V5 un enlace caducado o ya usado no vale
+ok   V6 reenviar tiene límite y solo vale el último enlace
+ok   V7 reenviar exige el token del formulario (CSRF)
+ok   V8 recuperar la contraseña por correo también confirma la cuenta
+ok   V9 el aviso sale solo en cuentas pendientes; las anteriores siguen igual
+ok   V10 con verificar_correo desactivado nada se restringe
+
+59/59 pruebas pasan

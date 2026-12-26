@@ -1,0 +1,31 @@
+Contenedor de desarrollo, SQLite, servidor de PHP integrado. No representa a Hostinger ni a un móvil real.
+== medidas generales (1747812, antes de indexar el historial)
+filas: 7665 registros de módulos, 4698 de entrenamiento, 365 mediciones
+app.php: mediana 9 ms, peor 18 ms, 35 KB sin comprimir
+api/progreso.php: mediana 14 ms, peor 16 ms, 216 KB sin comprimir
+api/modulos.php?m=nutri (una página): mediana 7 ms, peor 8 ms, 67 KB sin comprimir
+api/modulos.php?m=desc: mediana 6 ms, peor 9 ms, 18 KB sin comprimir
+api/fotos.php (lista): mediana 5 ms, peor 7 ms, 0 KB sin comprimir
+coach: análisis semanal sin IA: mediana 36 ms, peor 44 ms
+subir una foto de 12 MP (1850 KB, sin reducir en el teléfono): mediana 335 ms, peor 551 ms
+abrir la app en Chromium con la CPU 4 veces más lenta: 2874 ms hasta ver «Hoy»
+cambiar a nutricion: 32 ms
+cambiar a descanso: 31 ms
+cambiar a evolucion: 332 ms
+cambiar a progreso: 167 ms
+ok   medidas
+
+1/1 pruebas pasan
+
+== arranque con tres años de datos, 11 veces por línea, alternando fase 7 (v7) y RC1 (rc)
+v7 arranque (11 veces): mínimo 1296 ms, mediana 4013 ms, máximo 5534 ms ok   arranque 
+rc arranque (11 veces): mínimo 1637 ms, mediana 4214 ms, máximo 4764 ms ok   arranque 
+v7 arranque (11 veces): mínimo 2609 ms, mediana 4300 ms, máximo 6041 ms ok   arranque 
+rc arranque (11 veces): mínimo 1066 ms, mediana 4003 ms, máximo 4966 ms ok   arranque 
+rc con 4 procesos de PHP: arranque (11 veces): mínimo 1839 ms, mediana 3517 ms, máximo 6013 ms
+v7 con 4 procesos de PHP: arranque (11 veces): mínimo 1086 ms, mediana 3820 ms, máximo 5242 ms
+== con el historial indexado
+rc arranque (11 veces): mínimo 616 ms, mediana 1197 ms, máximo 3427 ms
+v7 arranque (11 veces): mínimo 2135 ms, mediana 3524 ms, máximo 8408 ms
+rc arranque (11 veces): mínimo 903 ms, mediana 1353 ms, máximo 2172 ms
+v7 arranque (11 veces): mínimo 1612 ms, mediana 3647 ms, máximo 4657 ms

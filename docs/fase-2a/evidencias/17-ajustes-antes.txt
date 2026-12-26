@@ -1,0 +1,3 @@
+FAIL A21 la experiencia y los días guardados preseleccionan el generador también al volver a abrir  ·  intermedio / 5
+
+0/1 pruebas pasan

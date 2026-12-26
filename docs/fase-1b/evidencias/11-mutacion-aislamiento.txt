@@ -1,0 +1,5 @@
+Mutación deliberada: sin filtro por usuario en rutina.php y con uid tomado de la URL en la API (copia temporal).
+FAIL I1 la API ignora cualquier identificador de usuario que mande el navegador  ·  {"progreso":{"w1":{"1|0|0":{"kg":"102","r":"7","ok":true}}},"gen":0,"salud":false}
+FAIL I2 la rutina de otra persona no existe para mí  ·  estado 200
+
+0/2 pruebas pasan

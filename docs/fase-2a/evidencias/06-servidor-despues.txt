@@ -1,0 +1,21 @@
+ok   G1 rutina_sin_salud borra de verdad las indicaciones de cada ejercicio y el finisher (IA)
+ok   G2 en rutinas por reglas se borran las indicaciones de la molestia y se conservan las normales
+ok   G3 borrar datos de salud limpia la rutina de la IA guardada
+ok   G4 borrar datos de salud limpia el plan adoptado y sus copias anteriores, sin tocar las series
+ok   G5 con la autorización retirada el plan adoptado se sirve sin la indicación, pero no se borra
+ok   G6 sin autorización el servidor no guarda un plan con indicaciones de molestia
+ok   G7 la migración termina de borrar lo que la versión 1B dejó a medias
+ok   G8 un plan normal no se altera aunque una indicación mencione la zona lumbar
+ok   G9 sin autorización la app no usa la molestia; con ella adopta el plan marcado como dato de salud
+ok   G10 un dispositivo con una medición sin enviar no la recupera después de borrar los datos de salud
+ok   H1 el historial se guarda, es repetible, se puede quitar un registro y cada quien ve solo lo suyo
+ok   H2 entradas inválidas o maliciosas no se guardan y no provocan errores
+ok   H3 las series conservan RIR, fecha e identificador; lo demás se descarta
+ok   H4 reiniciar no borra el historial y el servidor anota lo que el dispositivo no traía
+ok   H5 copia y restauración incluyen el historial; exportar lo entrega; borrar la cuenta lo elimina
+ok   H6 migrar una base de la fase 1B crea la tabla del historial sin tocar los datos
+skip H7 migracion-fase2a.sql hace lo mismo en MariaDB  ·  requiere MariaDB; NO verificada en esta ejecución
+ok   H8 sin autorización de recuperación el servidor no guarda ni muestra esas respuestas
+ok   H9 borrar las respuestas de recuperación (o los datos de salud) las quita también de las copias, sin tocar lo demás
+
+18/18 pruebas pasan

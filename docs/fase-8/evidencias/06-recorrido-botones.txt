@@ -1,0 +1,49 @@
+Cuenta nueva
+{
+ "vistas": {
+  "n-nutricion": 1,
+  "n-hoy": 15,
+  "n-descanso": 1,
+  "n-evolucion": 2,
+  "n-mas": 1,
+  "n-plan": 63,
+  "n-perfil": 4,
+  "n-progreso": 8,
+  "n-coach": 74,
+  "n-programas": 36,
+  "n-biblioteca": 250
+ },
+ "sinEfecto": [],
+ "sinNombre": [],
+ "errores": [],
+ "axe": [],
+ "vacios": []
+}
+ok   recorrido
+
+1/1 pruebas pasan
+
+Cuenta con datos
+{
+ "vistas": {
+  "d-nutricion": 11,
+  "d-hoy": 13,
+  "d-descanso": 20,
+  "d-evolucion": 3,
+  "d-plan": 69,
+  "d-mas": 1,
+  "d-progreso": 13,
+  "d-perfil": 4,
+  "d-coach": 52,
+  "d-programas": 36,
+  "d-biblioteca": 250
+ },
+ "sinEfecto": [],
+ "sinNombre": [],
+ "errores": [],
+ "axe": [],
+ "vacios": []
+}
+ok   recorrido
+
+1/1 pruebas pasan

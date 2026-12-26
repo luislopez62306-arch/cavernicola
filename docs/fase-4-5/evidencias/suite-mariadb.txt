@@ -1,0 +1,413 @@
+== run-php
+ok   sin sesión → redirige a entrar
+ok   app muestra ejercicios
+ok   enlace de video de técnica
+ok   progreso persiste en el servidor
+ok   exportación JSON con cuenta y progreso
+ok   webhook con firma inválida → 400
+ok   webhook firmado → 200
+ok   cuenta pasa a Pro tras el pago
+ok   webhook de cancelación → 200
+ok   cuenta vuelve a Gratis al cancelar
+ok   backup.php genera .json.gz.enc (cifrada)
+ok   borrado rechazado con contraseña errónea
+ok   la cuenta borrada ya no puede entrar
+ok   sin errores de JS []
+salida 0
+== run-fase1
+ok   A1 cambiar contraseña cierra las demás sesiones
+ok   A2 restablecer contraseña cierra las sesiones abiertas y el enlace es de un solo uso
+ok   A3 la fuerza bruta se frena aunque se borren las cookies
+ok   A4 pedir muchos enlaces de recuperación no genera más de 3 por hora
+ok   A5 cabeceras de seguridad en las páginas
+ok   A6 un identificador de sesión inventado no se acepta
+ok   A7 salir.php sin token no cierra la sesión (CSRF)
+ok   A8 datos con forma inesperada no provocan errores
+ok   A9 contraseñas de más de 72 bytes se rechazan (bcrypt las truncaría)
+ok   A10 cambiar la contraseña no deja sin poder guardar a otra pestaña de la misma sesión
+ok   B1 dos dispositivos guardando la misma semana conservan ambas series
+ok   B2 un guardado vacío no borra la semana
+ok   B3 reiniciar el bloque guarda copia anterior y rechaza escrituras antiguas
+ok   B4 mediciones y notas de dos dispositivos se combinan
+ok   B5 una rutina mal formada se rechaza
+ok   C1 un checkout sin pagar no activa Pro
+ok   C2 un checkout pagado activa Pro
+ok   C3 repetir un evento ya procesado no vuelve a activar Pro
+ok   C4 un evento atrasado no revive una suscripción cancelada
+ok   C5 cancelar otra suscripción antigua no quita Pro
+ok   C6 un cobro atrasado (past_due) conserva el acceso hasta fin de periodo
+ok   C7 fin de periodo en items (API nueva de Stripe)
+ok   C8 un usuario Pro que pulsa pagar va al portal, no crea otra suscripción
+ok   C9 el checkout usa clave de idempotencia y reutiliza el cliente
+ok   C10 borrar la cuenta cancela la suscripción en Stripe
+ok   C11 si Stripe falla, la cuenta no se borra (evita cobros huérfanos)
+ok   C12 firma inválida o GET no cambian nada
+ok   C13 quien canceló antes de la migración puede volver a suscribirse
+ok   D1 el coach IA es Pro por defecto: un usuario gratis no lo ve ni lo usa
+ok   D2 peticiones simultáneas no superan el límite gratis
+ok   E1 la carpeta por defecto de copias queda fuera de la web
+ok   E2 copia y restauración devuelven exactamente los mismos datos
+ok   E3 restaurar no pisa datos sin --reemplazar y rechaza archivos corruptos
+ok   E4 la copia funciona con public/ instalado aparte (contenido en public_html)
+ok   E5 una copia con el formato anterior (sin huella) se puede restaurar
+ok   F1 los fallos de acceso quedan registrados sin el correo en claro
+ok   F2 un fallo de base de datos da un error genérico y queda registrado
+ok   G1 migrar una base de la versión anterior conserva los datos y es repetible
+
+38/38 pruebas pasan
+ok   K1 dos dispositivos abiertos a la vez no se pisan
+ok   K2 lo anotado sin conexión se envía al volver
+ok   K3 si falla el guardado y se recarga, no se pierde
+ok   K4 cerrar la pestaña justo después de anotar no lo pierde
+ok   K5 si falla la carga inicial, lo anotado se conserva y se combina
+ok   K6 empezar un bloque nuevo: guarda copia y el dispositivo atrasado no revive lo viejo
+ok   K7 mediciones corporales: se guardan y se pueden borrar
+ok   K8 ninguna página viola la política de seguridad de contenido ni da errores de JS
+ok   K9 recargar u abrir otro dispositivo no mueve ni borra series
+ok   K10 si se pierde la respuesta al empezar un bloque, lo que se anota después se conserva
+
+10/10 pruebas de navegador pasan
+salida 0
+== run-fase1b
+ok   I1 la API ignora cualquier identificador de usuario que mande el navegador
+ok   I2 la rutina de otra persona no existe para mí
+ok   I3 la descarga de datos solo trae lo propio
+ok   I4 borrar mi cuenta no toca la de nadie más
+ok   I5 el enlace de recuperación de una cuenta solo cambia esa contraseña
+ok   I6 cada cuenta tiene su propia sesión de pago
+ok   I7 sin sesión no se llega a ningún dato
+ok   I8 el plan Pro de una cuenta no se contagia a otra
+ok   O1 un error no controlado crea una alerta y avisa por correo, sin datos personales
+ok   O2 el mismo error repetido es una sola alerta y un solo correo
+ok   O3 sin token, el estado solo dice ok y no crea sesión
+ok   O4 con el token correcto se ve el detalle; con uno malo, no
+ok   O5 sin base de datos responde 503 sin revelar nada
+ok   O6 la vigilancia avisa de una copia atrasada y la cierra cuando se hace
+ok   O7 la vigilancia detecta cobros dobles pendientes y reconciliación parada
+ok   O8 las alertas se listan y se cierran desde la consola
+ok   O9 si el correo falla, la petición y la alerta siguen
+ok   O10 los archivos de consola no se ejecutan desde la web
+ok   X1 con su cuenta bajo ataque, la persona sigue entrando desde su dispositivo
+ok   X2 un dispositivo desconocido sigue frenado y la recuperación por correo lo desbloquea
+ok   X3 la marca inventada o de otra cuenta no salta el freno
+ok   X4 con la marca también hay límite de intentos
+ok   X5 cambiar la contraseña anula las marcas anteriores
+ok   X6 pedir muchos enlaces a nombre de otro no invalida el último que recibió
+ok   H1 sin autorización no se guardan medidas, y lo demás sí
+ok   H2 lo que ya estaba guardado no se muestra sin autorización, pero tampoco se pierde
+ok   H3 al autorizar en Cuenta se ven y se pueden añadir
+ok   H4 autorizar exige marcar la casilla y el token del formulario
+ok   H5 retirar la autorización oculta sin borrar y deja constancia
+ok   H6 borrar mis datos de salud los quita también de las copias y rutinas, sin tocar el entrenamiento ni a otros
+ok   H7 el generador no usa una lesión sin autorización, ni gasta cupo
+ok   H8 un reinicio desde un dispositivo que no veía las medidas no las borra
+ok   H9 la descarga de datos incluye las medidas guardadas y el historial de autorizaciones
+ok   H10 en el navegador: sin autorizar no hay formulario de medidas; al autorizar aparece
+ok   H11 retirar la autorización oculta la molestia en las rutinas guardadas, sin borrarla
+ok   M1 migrar una base de la fase 1 conserva los datos, es repetible y no inventa verificaciones
+ok   M2 migrar directamente desde la versión original (antes de la fase 1)
+ok   M3 migracion-fase1b.sql hace lo mismo en MariaDB
+ok   S1 pulsar pagar dos veces reutiliza la misma sesión abierta
+ok   S2 seis pagos simultáneos desde sesiones distintas dan una sola sesión de Stripe
+ok   S3 si Stripe ya tiene una suscripción viva (se perdieron los avisos), no se crea otra y se activa Pro
+ok   S4 quien canceló puede volver a suscribirse
+ok   S5 pago completado cuyo aviso no llegó: volver a pulsar no cobra otra vez
+ok   S6 una segunda suscripción pagada se cancela en Stripe, se conserva la primera y se avisa
+ok   S7 si la "primera" ya estaba cancelada en Stripe, se adopta la nueva sin cancelarla
+ok   S8 si no se puede cancelar la duplicada, queda pendiente y la reconciliación la reintenta
+ok   S9 el checkout da una fecha de fin desde el primer momento (la real si Stripe responde)
+ok   S10 un Pro de Stripe sin fecha no es Pro indefinido; uno puesto a mano sí se respeta
+ok   S11 una suscripción activa sin fecha de periodo recibe un máximo de 35 días
+ok   S12 un cobro atrasado da 7 días de gracia, no el periodo entero, y repetirlo no los alarga
+ok   S13 un reembolso total suspende Pro aunque la suscripción siga activa; uno parcial no
+ok   S14 un pago posterior levanta el reembolso; un reembolso atrasado no bloquea a quien ya volvió a pagar
+ok   S15 una disputa suspende Pro y si se gana lo devuelve
+ok   S16 una disputa perdida mantiene el bloqueo y cancela la suscripción
+ok   S17 si el cierre de la disputa llega antes que la apertura, gana el cierre
+ok   S18 si no se puede consultar el cargo, se responde error para que Stripe reintente
+ok   S19 borrar la cuenta cierra la sesión de pago abierta
+ok   S20 borrar la cuenta cancela todas las suscripciones vivas del cliente
+ok   S21 la reconciliación corrige cancelaciones, renovaciones y pagos cuyo aviso no llegó
+ok   S22 --solo-comprobar informa sin cambiar nada
+ok   S23 con Stripe caído no se quita ni se da acceso, se avisa y sale con error
+ok   S24 una suscripción que Stripe no conoce no se toca: se avisa (p. ej. claves de otro modo)
+ok   S25 un pago sin cuenta correspondiente genera una alerta
+ok   S26 un cliente que Stripe no conoce (otra cuenta o modo) no impide borrar la cuenta
+ok   S27 si Stripe no responde no se borra una cuenta cliente, y queda avisado
+ok   S28 quien administra puede ver una cuenta y levantar una suspensión a mano
+ok   U1 tras un reinicio en otro dispositivo, lo pendiente aparece en pantalla con sus nombres
+ok   U2 "Añadir a mi registro" lo guarda en la cuenta y el aviso desaparece
+ok   U3 añadir nunca pisa una serie que ya tiene datos
+ok   U4 si el ejercicio de ese hueco cambió, no se mezcla: solo se puede descargar
+ok   U5 un segundo conflicto no borra lo del primero
+ok   U6 lo descartado con el formato anterior también se puede descargar
+ok   U7 descartar pide una segunda pulsación
+ok   U8 si el guardado se atasca aparece "Reintentar ahora" y funciona
+ok   U9 datos de antes de cambiar de bloque: no se mezclan con el bloque nuevo
+ok   R1 la copia sale cifrada: no se lee ni un correo en el archivo
+ok   R2 copia cifrada y restauración devuelven los mismos datos
+ok   R3 un solo byte cambiado (cabecera o contenido) hace que se rechace sin tocar la base
+ok   R4 con otra clave no se abre y el mensaje lo explica
+ok   R5 la clave queda fuera de la web, aparte de las copias y con permisos 600
+ok   R6 si la clave desaparece no se genera otra en silencio
+ok   R7 al rotar la clave, las copias viejas siguen abriendo y las nuevas usan la nueva
+ok   R8 una copia hecha con el código de la fase 1 (sin cifrar) se restaura
+ok   R9 --sin-cifrar sigue disponible y avisa
+ok   R10 --cifrar-antiguas convierte las copias en claro, verificadas
+ok   R11 confirmar la copia externa de la clave quita el aviso
+ok   R12 al restaurar, un Pro de Stripe sin fecha recibe una provisional y no queda indefinido
+ok   L1 salir borra lo local de la cuenta y conserva el tema
+ok   L2 con cambios sin enviar pide confirmación; cancelar no sale ni borra
+ok   L3 otra pestaña abierta deja de guardar y va a la pantalla de entrada
+ok   L4 quien entra después en el mismo navegador no ve nada de la cuenta anterior
+ok   L5 borrar la cuenta también limpia el dispositivo
+ok   L6 salir no borra lo que otra cuenta dejó sin enviar en este equipo
+ok   T1 sin credenciales se informa OMITIDO y no se llama a nada
+ok   T2 con una clave real de cobro se niega a probar
+ok   T3 Stripe en modo prueba: precio, avisos y sesión de prueba que se cierra
+ok   T4 si faltan eventos en el webhook lo dice
+ok   T5 el correo de prueba exige destinatario y sale por el transporte configurado
+ok   T6 la IA cuesta dinero: sin --confirmo-coste no se llama; con un doble de la librería se valida la respuesta
+ok   V1 al registrarse queda pendiente y llega un enlace; en la base solo se guarda su huella
+ok   V2 sin confirmar se puede entrenar, pero no pagar ni usar el coach IA
+ok   V3 abrir el enlace sin sesión pide entrar y después lo confirma
+ok   V4 el enlace de una cuenta no sirve dentro de otra
+ok   V5 un enlace caducado o ya usado no vale
+ok   V6 reenviar tiene límite y solo vale el último enlace
+ok   V7 reenviar exige el token del formulario (CSRF)
+ok   V8 recuperar la contraseña por correo también confirma la cuenta
+ok   V9 el aviso sale solo en cuentas pendientes; las anteriores siguen igual
+ok   V10 con verificar_correo desactivado nada se restringe
+
+109/109 pruebas pasan
+salida 0
+== run-fase2a
+ok   M1 todos los ejercicios del plan y del generador tienen identificador de catálogo, único y corto
+ok   M2 los nombres antiguos o equivalentes comparten identificador y los desconocidos tienen uno estable
+ok   M3 series directas e indirectas por músculo
+ok   M4 descarta cargas, repeticiones y RIR imposibles sin romperse
+ok   M5 sin historial no inventa una carga; con datos de otro bloque la estima y lo dice
+ok   M6 tope del rango en todas las series: subir un paso, con explicación
+ok   M7 dentro del rango: mantener el peso y sumar una repetición
+ok   M8 muy por debajo del rango, o dos sesiones seguidas por debajo: bajar, sin pasarse del 10 %
+ok   M9 series sin completar o al fallo cuando pedía margen: no subir
+ok   M10 principiante frente a avanzado
+ok   M11 con molestia en el ejercicio no propone carga y manda parar y consultar
+ok   M12 cansado hoy: no sube; semana de descarga: igual o menos
+ok   M13 las sesiones de descarga no cuentan para progresar
+ok   M14 ejercicios asistidos, con peso corporal y combinados
+ok   M15 determinista y sin modificar lo que recibe
+ok   M16 estancamiento solo con varias sesiones comparables
+ok   M17 historial de récords en orden, sin repetir marcas iguales
+ok   M18 el historial se deriva de las series, conserva el ejercicio de cada serie y sobrevive a un cambio de rutina
+ok   M19 la recuperación es una estimación y sin datos no se inventa
+ok   M20 la descarga solo se sugiere con dos señales, más exigente para principiantes
+ok   M21 equipamiento: avisa y propone otro ejercicio del mismo músculo que sí se puede hacer
+ok   M22 adherencia: semanas con entrenamiento y días por semana
+ok   M23 informe para el coach IA: sin datos personales ni de salud si no se autorizan
+ok   M24 quien llega al tope del rango no está estancado: le toca subir
+ok   M25 una serie de 0 kg en un ejercicio con peso no cuenta; en uno corporal sí
+
+25/25 pruebas del motor pasan
+ok   S1 la serie marcada queda en el historial del navegador
+ok   S2 el historial sobrevive a un bloque nuevo y a recargar
+ok   S3 la sugerencia usa el historial
+ok   S4 sin cuentas, las respuestas quedan solo en este navegador
+ok   S5 390px sin desplazamiento lateral
+ok   S6 sin errores de JavaScript 
+ok   G1 rutina_sin_salud borra de verdad las indicaciones de cada ejercicio y el finisher (IA)
+ok   G2 en rutinas por reglas se borran las indicaciones de la molestia y se conservan las normales
+ok   G3 borrar datos de salud limpia la rutina de la IA guardada
+ok   G4 borrar datos de salud limpia el plan adoptado y sus copias anteriores, sin tocar las series
+ok   G5 con la autorización retirada el plan adoptado se sirve sin la indicación, pero no se borra
+ok   G6 sin autorización el servidor no guarda un plan con indicaciones de molestia
+ok   G7 la migración termina de borrar lo que la versión 1B dejó a medias
+ok   G8 un plan normal no se altera aunque una indicación mencione la zona lumbar
+ok   G9 sin autorización la app no usa la molestia; con ella adopta el plan marcado como dato de salud
+ok   G10 un dispositivo con una medición sin enviar no la recupera después de borrar los datos de salud
+ok   H1 el historial se guarda, es repetible, se puede quitar un registro y cada quien ve solo lo suyo
+ok   H2 entradas inválidas o maliciosas no se guardan y no provocan errores
+ok   H3 las series conservan RIR, fecha e identificador; lo demás se descarta
+ok   H4 reiniciar no borra el historial y el servidor anota lo que el dispositivo no traía
+ok   H10 la red de seguridad descarta un peso que no es un número
+ok   H5 copia y restauración incluyen el historial; exportar lo entrega; borrar la cuenta lo elimina
+ok   H6 migrar una base de la fase 1B crea la tabla del historial sin tocar los datos
+ok   H7 migracion-fase2a.sql hace lo mismo en MariaDB
+ok   H8 sin autorización de recuperación el servidor no guarda ni muestra esas respuestas
+ok   H9 borrar las respuestas de recuperación (o los datos de salud) las quita también de las copias, sin tocar lo demás
+ok   A1 marcar series guarda RIR, fecha y ejercicio, y arma el historial; desmarcar lo corrige
+ok   A2 la sugerencia explica, no rellena nada y solo muestra la subida cuando se acepta
+ok   A3 se puede rechazar o cambiar la sugerencia, y una sesión nueva la recalcula
+ok   A4 el historial sobrevive a "volver al plan original" y a empezar otro bloque
+ok   A5 cambiar un ejercicio no mezcla sus registros con los del otro
+ok   A6 marcar molestia quita la carga y avisa; sin autorización no se guarda
+ok   A7 sueño, agujetas y cansancio solo se piden con autorización y no cambian cargas solos
+ok   A8 con equipo limitado propone otro ejercicio y sus series quedan a su nombre
+ok   A9 la descarga se sugiere con varias señales y solo se aplica si se acepta
+ok   A10 historial por ejercicio: récords, estimación con sus límites, estancamiento y borrar un registro
+ok   A11 sin conexión el historial queda pendiente y llega después, incluso si hubo un reinicio en otro dispositivo
+ok   A12 en móvil el panel y la sugerencia caben sin desplazamiento lateral y sin fallos de accesibilidad
+ok   A13 el registro anterior a la 2A (sin ejercicio ni fecha) se sigue viendo y pasa al historial al cambiar de rutina
+ok   A14 cargas y repeticiones imposibles no entran en el historial ni en las sugerencias
+ok   A15 con la misma sesión, a quien empieza se le pide repetirla y a quien tiene experiencia se le propone subir
+ok   A16 la exportación incluye el historial y el informe para el coach no lleva datos personales
+ok   A17 el generador de rutinas respeta el equipo marcado
+ok   A18 cambiar un ejercicio no le pasa a la alternativa los registros anteriores a la 2A
+ok   A19 importar un archivo con historial mal formado no rompe la app y solo entra lo válido
+ok   A20 un registro sin nombre se muestra con el del catálogo, no en blanco
+ok   A21 la experiencia y los días guardados preseleccionan el generador también al volver a abrir
+
+41/41 pruebas pasan
+salida 0
+== run-fase3
+ok   P1 el filtro de tolerancia al dolor coincide en JavaScript y en PHP, y no toca las frases seguras
+ok   P2 el generador del servidor no tolera dolor y, con molestia, no vuelve a meter el ejercicio retirado (288 combinaciones)
+ok   P3 el coach de rutinas no pide tolerar dolor y filtra lo que devuelva el modelo
+ok   P4 ningún texto que se publica conserva el umbral de dolor
+
+4/4 pruebas pasan
+ok   H1 pasado el límite de la cuenta se dice qué no entró; corregir y quitar siguen funcionando
+ok   H2 ya no hay tope de 5000: la sesión 5001 se guarda
+ok   H3 un envío con más registros de los admitidos se rechaza entero, no se recorta
+ok   H4 la lectura va por páginas, sin huecos ni duplicados, y cada quien solo lo suyo
+ok   H5 la app junta todas las páginas antes de calcular sugerencias
+ok   H6 con la cuenta llena la app avisa, conserva la sesión en el dispositivo y la envía cuando cabe
+ok   H7 cerca del límite se avisa antes de llegar
+ok   H8 exportar entrega todas las sesiones aunque haya muchas páginas
+ok   H9 en el artefacto el historial se reparte en varios documentos: nada se cae por antiguo
+ok   C1 sin autorización el servidor no guarda el cansancio, ni en el plan ni en el historial
+ok   C2 al retirar la autorización deja de mostrarse y usarse, sin borrar lo guardado
+ok   C3 borrar las respuestas quita el cansancio del plan, del historial y de las copias
+ok   C4 en la app sin autorización «Cansado» ajusta la sesión de hoy pero no se guarda
+ok   C5 con autorización se guarda y sigue ahí al recargar
+ok   C6 si se borra en otro dispositivo, lo pendiente sin enviar no vuelve a la cuenta
+ok   C7 retirar la autorización con cambios sin enviar: el entrenamiento llega, las respuestas no
+ok   C8 borrar los datos de salud con cambios sin enviar: no vuelven medidas ni molestias, sí las series
+ok   M1 la misma serie con valores distintos es un conflicto y la cuenta no se pisa
+ok   M2 cambios en campos distintos de la misma serie se combinan sin preguntar
+ok   M3 el mismo cambio dos veces no es conflicto, y un cliente anterior (sin base) sigue funcionando
+ok   M4 notas y mediciones del mismo día también avisan en vez de pisarse
+ok   M5 en la app el conflicto se muestra y se elige la versión de este dispositivo
+ok   M6 series distintas de la misma sesión en dos dispositivos quedan las dos, también en el historial
+ok   M7 el conflicto sobrevive a recargar, avisa al salir y se puede dejar la de la cuenta
+ok   M8 en la app una nota distinta también se pregunta, y nada del texto se pierde
+ok   M9 un valor imposible no se convierte en otro al guardarlo ni vuelve cambiado a la pantalla
+ok   U1 con las dependencias del proyecto la IA responde de verdad y queda registrado lo consumido
+ok   U2 repetir el mismo envío no vuelve a llamar ni a cobrar, y con otros datos se rechaza
+ok   U3 un doble envío a la vez llama una sola vez
+ok   U4 solo una consulta en marcha por persona
+ok   U5 límites diario, mensual y de tokens: al llegar no se llama y se usan las reglas
+ok   U6 el límite se respeta con muchas peticiones simultáneas
+ok   U7 hay un tope para toda la web, no solo por persona
+ok   U8 el interruptor global apaga la IA al momento, desde consola o desde la configuración
+ok   U9 un error del proveedor no gasta cupo; una respuesta cobrada pero inservible sí
+ok   U10 si el proveedor no contesta a tiempo se cuenta como consumido
+ok   U11 una reserva abandonada caduca: no bloquea para siempre y sigue contando
+ok   U12 la respuesta guardada se borra al día, al retirar el permiso de salud y al borrar la cuenta
+ok   U13 no se pide respaldo de modelo; a haiku 4 no se le manda el ajuste de esfuerzo
+sh: 1: /usr/sbin/sendmail: not found
+ok   U14 las respuestas guardadas de cualquiera caducan a las 24 horas, aunque su dueño no vuelva
+ok   K1 sin autorización no sale nada hacia la IA y el coach responde con los datos del registro
+ok   K2 el contexto lo arma el servidor: lo que inventa el navegador no llega a la IA
+ok   K3 las propuestas se validan en el servidor y nada cambia hasta confirmar
+ok   K4 las instrucciones escondidas en los datos no salen del bloque de datos y la respuesta se limpia
+ok   K5 dolor y cansancio sin su autorización no se guardan ni se envían; urgencias y fármacos no van a la IA
+ok   K6 la regla de dolor se impone también sobre lo que escriba la IA
+ok   K7 si la IA falla o no está disponible, el coach sigue respondiendo
+ok   K8 el análisis semanal separa las cifras, que salen del registro, del texto
+ok   K9 explicar una recomendación usa la del motor y nunca un peso inventado
+ok   K10 repetir un envío no duplica mensajes ni consultas
+ok   K11 memoria y perfil se editan, tienen tope y nadie toca lo de otra cuenta
+ok   K12 retirar el permiso corta el envío; borrar datos, exportar y eliminar la cuenta alcanzan al coach
+ok   K13 sin sesión o sin token no se puede hacer nada
+ok   K14 sin autorización, ni los nombres de la rutina ni los motivos de salud salen o se guardan
+ok   W1 sin autorizar responde con reglas; al autorizar usa la IA y el texto se muestra como texto
+ok   W2 una propuesta no cambia nada hasta pulsar Aplicar
+ok   W3 análisis semanal y explicación de una sugerencia
+ok   W4 en móvil y en ambos temas el coach cabe y no tiene fallos de accesibilidad
+
+58/58 pruebas pasan
+salida 0
+== run-fase4
+ok   D1 no hay reintentos automáticos: un error del proveedor es una sola llamada y no cuesta
+ok   D2 nunca se pide cambiar de modelo, ni con la opción antigua en la configuración
+ok   D3 un rechazo de seguridad se cuenta con su consumo real, se explica y no se repite
+ok   D4 el coste confirmado sale del consumo real y la tarifa configurada; la reserva cubre el peor caso
+ok   D5 con presupuesto y sin tarifa para el modelo no se llama
+ok   D6 el presupuesto por persona y el global se respetan, y sin tarifas ni presupuesto se sigue como antes
+ok   D7 sin respuesta a tiempo el consumo queda como desconocido y se puede conciliar
+ok   D8 una reserva no puede caducar antes de que termine la llamada más larga
+ok   D9 si una reserva se dio por caducada y luego llega la respuesta, se registra lo real
+ok   D10 reenviar lo que caducó o cuya respuesta ya se borró no vuelve a llamar
+ok   D11 muchas peticiones a la vez no superan el presupuesto global
+ok   J1 cambios en campos distintos del mismo ejercicio se combinan
+ok   J2 el mismo campo con valores distintos es un conflicto y la cuenta no se pisa
+ok   J3 quitar un ajuste que el otro dispositivo cambió se pregunta; quitar uno intacto, no
+ok   J4 el perfil de entrenamiento y las decisiones sobre sugerencias también se combinan o se preguntan
+ok   J5 en la app el ajuste en conflicto se muestra con palabras y se puede elegir
+ok   J6 ajustes distintos en dos dispositivos quedan los dos sin preguntar
+ok   Y1 se guardan todas las mediciones y la app las pide por páginas
+ok   Y2 al llegar al tope se avisa de cuáles no entraron y se pueden seguir corrigiendo las que hay
+ok   Y3 las mediciones que ya estaban en el plan pasan a la tabla sin perder ninguna
+ok   Y4 sin permiso no se muestran, se cuentan, y borrar los datos de salud las elimina también de las copias
+ok   Y5 al importar datos con permiso se reemplazan y las anteriores quedan en la copia recuperable
+ok   Y6 antes de volver a la versión anterior se pueden devolver al plan
+ok   Y7 en la app se cargan todas las páginas, la tabla se pagina y lo que no cabe se queda con aviso
+ok   Z1 un solo «Coach» en el menú, con pestañas para conversar y para crear rutina, en las dos páginas
+ok   X1 ninguna página pide nada a servidores externos
+ok   X2 la tipografía propia se carga desde el mismo sitio en todas las páginas
+ok   X3 el botón principal es verde lima con texto oscuro en claro y en oscuro
+ok   X4 contraste suficiente en todas las páginas, en oscuro y en claro
+ok   X5 nada se sale de la pantalla a 320, 375, 390, 430 y 1280 px
+ok   X6 con «reducir movimiento» no hay animaciones ni transiciones
+ok   E1 barra inferior: cinco destinos y solo se ve la vista elegida
+ok   E2 «Hoy» muestra el entrenamiento del día y lleva al modo enfocado, un ejercicio cada vez
+ok   E3 registro rápido: ajustar kilos y repeticiones, marcar, repetir la anterior y guardar en la cuenta
+ok   E4 bienvenida: tres primeros pasos que se van marcando y se pueden ocultar
+ok   E5 biblioteca: buscar, filtrar por músculo y equipo, y abrir la ficha con claves e historial
+ok   E6 calendario: marca los días entrenados, permite cambiar de mes y ver qué se hizo
+ok   E7 centro de recomendaciones: vacío al empezar; con historial, explica y lleva al ejercicio
+ok   E8 sin conexión: se avisa mientras dura y se quita al volver
+ok   E12 los avisos de la cuenta (cupo del historial) se ven en cualquier vista
+ok   E13 en modo enfocado las series se ven sin desplazarse, también en un móvil pequeño
+ok   E14 cada vista muestra solo lo suyo: ni la franja de cifras de la portada ni un segundo menú en el móvil
+ok   E9 «Más» agrupa lo demás, lleva a la suscripción y permite verlo todo en una página
+ok   E10 cada vista pasa axe (WCAG AA) en móvil, sin desbordar a 320 px, y el foco va al título al navegar
+ok   E11 la versión estática tiene la misma navegación, biblioteca y modo enfocado
+ok   G1 la racha cuenta semanas cumplidas; una semana de descanso o incompleta no la rompe, dos vacías sí
+ok   G2 logros personales: constancia, récords y descargas; ninguno premia más volumen o entrenar sin descanso
+ok   G3 récord nuevo: solo si supera algo anterior, nunca en la primera sesión
+ok   G4 el recordatorio se exporta como calendario semanal, sin servicios externos
+ok   G5 «Hoy» muestra la semana y la racha; la meta semanal se elige, se guarda en la cuenta y persiste
+ok   G6 meta de peso en un ejercicio: avance visible y se puede quitar
+ok   G7 al batir un récord aparece un aviso discreto, una sola vez y sin tapar el entrenamiento
+ok   G8 recordatorios: apagados de partida; al activarlos avisa en «Hoy» ese día y descarga el calendario
+ok   G9 muchos días seguidos: se sugiere descansar en vez de celebrar
+ok   G10 las metas y el recordatorio sobreviven a cambiar de rutina
+ok   G11 «Metas y logros» pasa axe en los dos temas y no desborda a 320 px
+ok   N1 solo un administrador puede ver el panel; los demás reciben 404 y el permiso se puede retirar
+ok   N2 nadie puede darse permisos desde la web
+ok   N3 resumen: registrados, activos, gratis, Pro y conversión salen de la base
+ok   N4 la actividad se anota una vez por día y sin más datos
+ok   N5 ingresos confirmados: solo de avisos firmados de Stripe, sin duplicar y restando devoluciones
+ok   N6 consumo de IA por certeza, con su coste
+ok   N7 cuotas por cuenta: con CSRF, quedan auditadas y el coach las respeta
+ok   N8 interruptor general de IA desde el panel
+ok   N9 el panel nunca muestra conversaciones, medidas, notas ni datos de salud
+ok   N10 lista de usuarios paginada, con búsqueda por correo y sin inyectar HTML
+ok   N11 el panel pasa axe en móvil y escritorio, en los dos temas, sin desbordar
+ok   O1 incidencias: abrir, anotar y cerrar, con auditoría
+ok   O2 alertas: se ven las abiertas, se marcan como resueltas y se convierten en incidencia
+ok   O3 estado de servicios y configuración: se sabe qué falta sin ver ningún secreto
+ok   O4 las copias incluyen administradores, pagos, cuotas, incidencias y actividad, y se restauran
+ok   V1 comparación de planes pública, con moneda y precio configurables y sin precio fijado
+ok   V2 «Tu suscripción»: gratis ofrece Pro; Pro puede cancelar al final del periodo y reactivar
+ok   V3 la cancelación hecha desde el portal de Stripe también se refleja
+ok   V4 si Stripe no responde, no se finge la cancelación
+ok   V5 nadie puede cancelar la suscripción de otra cuenta
+ok   V6 un cobro fallido avisa en la cuenta y en la app, y el aviso se va al cobrar
+ok   V7 «Tu suscripción» y los planes pasan axe y no desbordan a 320 px
+
+78/78 pruebas pasan
+salida 0
+fin

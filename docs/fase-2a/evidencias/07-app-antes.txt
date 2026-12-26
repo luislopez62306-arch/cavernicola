@@ -1,0 +1,14 @@
+FAIL A1 marcar series guarda RIR, fecha y ejercicio, y arma el historial; desmarcar lo corrige  ·  locator.fill: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#exList .ex').fir
+FAIL A2 la sugerencia explica, no rellena nada y solo muestra la subida cuando se acepta  ·  locator.textContent: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#exList .ex').fi
+FAIL A3 se puede rechazar o cambiar la sugerencia, y una sesión nueva la recalcula  ·  locator.click: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#exList .ex').first().locat
+FAIL A4 el historial sobrevive a "volver al plan original" y a empezar otro bloque  ·  locator.fill: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#exList .ex').first().locator
+FAIL A5 cambiar un ejercicio no mezcla sus registros con los del otro  ·  muestra datos del otro ejercicio
+FAIL A6 marcar molestia quita la carga y avisa; sin autorización no se guarda  ·  locator.click: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#exList .ex').first().getByRole(
+FAIL A7 sueño, agujetas y cansancio solo se piden con autorización y no cambian cargas solos  ·  locator.click: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('details.rec').lo
+FAIL A8 con equipo limitado propone otro ejercicio y sus series quedan a su nombre  ·  locator.click: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#mtPrefs summary')[22m
+FAIL A9 la descarga se sugiere con varias señales y solo se aplica si se acepta  ·  locator.textContent: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#mtDescarga')[22m
+FAIL A10 historial por ejercicio: récords, estimación con sus límites, estancamiento y borrar un registro  ·  locator.textContent: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locat
+FAIL A11 sin conexión el historial queda pendiente y llega después, incluso si hubo un reinicio en otro dispositivo  ·  se perdió la sesión hecha sin conexión
+ok   A12 en móvil el panel y la sugerencia caben sin desplazamiento lateral y sin fallos de accesibilidad
+
+1/12 pruebas pasan

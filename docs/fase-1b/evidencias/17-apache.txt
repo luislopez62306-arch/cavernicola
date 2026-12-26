@@ -1,0 +1,46 @@
+ok   403 /.git/config
+ok   403 /.gitignore
+ok   403 /.claude/skills/entrenador-hipertrofia/SKILL.md
+ok   403 /tools/build.py
+ok   403 /tools/plan-data.json
+ok   403 /tests/run-php.sh
+ok   403 /docs/fase-1/AUDITORIA-INICIAL.md
+ok   403 /DEPLOY.md
+ok   403 /README.md
+ok   403 /package.json
+ok   403 /vercel-site/index.html
+ok   403 /forja-app/config.php
+ok   403 /forja-app/config.example.php
+ok   403 /forja-app/schema.sql
+ok   403 /forja-app/migracion-fase1.sql
+ok   403 /forja-app/composer.json
+ok   403 /forja-app/src/bootstrap.php
+ok   403 /forja-app/data/plan.json
+ok   403 /forja-app/bin/backup.php
+ok   403 /forja-app/var/log/app.log
+ok   403 /forja-app/.gitignore
+ok   403 /forja-app/migracion-fase1b.sql
+ok   403 /forja-app/bin/clave.php
+ok   403 /forja-app/bin/reconciliar.php
+ok   403 /forja-app/bin/vigilar.php
+ok   403 /forja-app/bin/alertas.php
+ok   403 /forja-app/bin/probar-servicios.php
+ok   403 /forja-app/bin/pro.php
+ok   403 /forja-app/var/claves/app_secret
+ok   403 /claves-rir/backup.key
+ok   403 /backups-rir/forja-2026-01-01.json.gz.enc
+ok   403 /suelta.key
+ok   200 /forja-app/salud.php
+ok   302 /forja-app/verificar.php
+ok   200 /forja-app/index.php
+ok   200 /forja-app/entrar.php
+ok   200 /forja-app/assets/app.js
+ok   200 /forja-app/sw.js
+ok   302 /forja-app/app.php
+ok   404 /forja-app/no-existe.php
+ok   301 sin HTTPS redirige
+ok   cabecera Content-Security-Policy
+ok   cabecera Strict-Transport-Security
+ok   cabecera X-Frame-Options
+ok   cabecera secure; HttpOnly; SameSite=Lax
+exit 0

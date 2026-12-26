@@ -1,0 +1,27 @@
+FAIL S1 pulsar pagar dos veces reutiliza la misma sesión abierta  ·  sesiones creadas: 2
+ok   S2 seis pagos simultáneos desde sesiones distintas dan una sola sesión de Stripe
+FAIL S3 si Stripe ya tiene una suscripción viva (se perdieron los avisos), no se crea otra y se activa Pro  ·  creó un segundo cobro
+ok   S4 quien canceló puede volver a suscribirse
+FAIL S5 pago completado cuyo aviso no llegó: volver a pulsar no cobra otra vez  ·  creó otra sesión o no activó
+FAIL S6 una segunda suscripción pagada se cancela en Stripe, se conserva la primera y se avisa  ·  la duplicada sigue cobrando
+FAIL S7 si la "primera" ya estaba cancelada en Stripe, se adopta la nueva sin cancelarla  ·  condición falsa
+FAIL S8 si no se puede cancelar la duplicada, queda pendiente y la reconciliación la reintenta  ·  Cannot read properties of undefined (reading 'estado')
+FAIL S9 el checkout da una fecha de fin desde el primer momento (la real si Stripe responde)  ·  provisional: null
+FAIL S10 un Pro de Stripe sin fecha no es Pro indefinido; uno puesto a mano sí se respeta  ·  Pro indefinido
+FAIL S11 una suscripción activa sin fecha de periodo recibe un máximo de 35 días  ·  fecha: null
+FAIL S12 un cobro atrasado da 7 días de gracia, no el periodo entero, y repetirlo no los alarga  ·  gracia: 791.9998861111111
+FAIL S13 un reembolso total suspende Pro aunque la suscripción siga activa; uno parcial no  ·  sigue Pro
+FAIL S14 un pago posterior levanta el reembolso; un reembolso atrasado no bloquea a quien ya volvió a pagar  ·  una factura anterior levantó el bloqueo
+FAIL S15 una disputa suspende Pro y si se gana lo devuelve  ·  sigue Pro
+FAIL S16 una disputa perdida mantiene el bloqueo y cancela la suscripción  ·  sigue cobrando
+ok   S17 si el cierre de la disputa llega antes que la apertura, gana el cierre
+FAIL S18 si no se puede consultar el cargo, se responde error para que Stripe reintente  ·  estado 200
+FAIL S19 borrar la cuenta cierra la sesión de pago abierta  ·  se podría pagar una cuenta borrada
+FAIL S20 borrar la cuenta cancela todas las suscripciones vivas del cliente  ·  quedó una cobrando
+FAIL S21 la reconciliación corrige cancelaciones, renovaciones y pagos cuyo aviso no llegó  ·  Could not open input file: /tmp/tmp.tuZq2b4DC3/app/bin/reconciliar.php | 
+FAIL S22 --solo-comprobar informa sin cambiar nada  ·  Could not open input file: /tmp/tmp.tuZq2b4DC3/app/bin/reconciliar.php | 
+FAIL S23 con Stripe caído no se quita ni se da acceso, se avisa y sale con error  ·  Could not open input file: /tmp/tmp.tuZq2b4DC3/app/bin/reconciliar.php | 
+FAIL S24 una suscripción que Stripe no conoce no se toca: se avisa (p. ej. claves de otro modo)  ·  condición falsa
+FAIL S25 un pago sin cuenta correspondiente genera una alerta  ·  condición falsa
+
+3/25 pruebas pasan

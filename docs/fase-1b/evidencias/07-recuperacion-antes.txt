@@ -1,0 +1,11 @@
+FAIL U1 tras un reinicio en otro dispositivo, lo pendiente aparece en pantalla con sus nombres  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U2 "Añadir a mi registro" lo guarda en la cuenta y el aviso desaparece  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U3 añadir nunca pisa una serie que ya tiene datos  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U4 si el ejercicio de ese hueco cambió, no se mezcla: solo se puede descargar  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U5 un segundo conflicto no borra lo del primero  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U6 lo descartado con el formato anterior también se puede descargar  ·  locator.waitFor: Timeout 5000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U7 descartar pide una segunda pulsación  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+FAIL U8 si el guardado se atasca aparece "Reintentar ahora" y funciona  ·  locator.waitFor: Timeout 6000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Reintentar ahora' }) to be visible[22m
+FAIL U9 datos de antes de cambiar de bloque: no se mezclan con el bloque nuevo  ·  locator.waitFor: Timeout 8000ms exceeded. | Call log: | [2m  - waiting for locator('#recuperar') to be visible[22m
+
+0/9 pruebas pasan
